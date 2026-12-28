@@ -157,6 +157,17 @@ def _widget_names(graph: dict) -> list[str]:
     return [entry[1] for entry in infer_suite_inputs(graph, spec)]
 
 
+def _graphs_carrying(ntype: str) -> list[tuple[str, dict]]:
+    """Every stamped graph whose canvas carries a node of ``ntype``."""
+    out: list[tuple[str, dict]] = []
+    for rel, _path, graph in cached_lab_graph_rows():
+        if rel not in STAMP_SPECS:
+            continue
+        if any(node.get("type") == ntype for node in graph.get("nodes") or []):
+            out.append((rel, graph))
+    return out
+
+
 def test_still_draft_app_inputs_are_prompt_first_with_format() -> None:
     names = _widget_names(_load("photos/still-draft.json"))
     assert names[:9] == [
@@ -174,9 +185,9 @@ def test_still_draft_app_inputs_are_prompt_first_with_format() -> None:
     assert "height" in names
     assert "batch_size" in names
     assert names.index("seed") > names.index("enhance")
-    assert "look" not in names
+    assert "look" in names
     assert "shot" not in names
-    assert "unet_name" not in names
+    assert "unet_name" in names
 
 
 def test_image_studio_exposes_mode_look_size_and_unet() -> None:
@@ -196,7 +207,7 @@ def test_image_studio_exposes_mode_look_size_and_unet() -> None:
     ]
     assert "look" in names
     assert "filename" in names
-    assert "unet_name" not in names
+    assert "unet_name" in names
     assert names.index("category") < names.index("mode")
     assert names.index("mode") < names.index("style")
 
@@ -220,15 +231,77 @@ def test_still_studio_exposes_format_look_and_size() -> None:
     assert "width" in names
     assert "height" in names
     assert "batch_size" in names
-    assert "unet_name" not in names
+    assert "unet_name" in names
     assert "steps" in names
     assert "cfg" in names
     assert names.index("look") < names.index("seed")
 
 
+def test_the_look_row_is_on_every_app_that_carries_an_image_format() -> None:
+    """``look`` is a widget the Run reads, so the panel lists it everywhere.
+
+    Two of the shipped Apps carried it because their spec asked for it, which
+    left the other 190 silent about a starter the node still applies. The row
+    follows the node, not the spec.
+    """
+    checked = _graphs_carrying("EZImageFormat")
+    assert len(checked) >= 100, checked
+    for rel, graph in checked:
+        assert "look" in _widget_names(graph), rel
+
+
+def test_the_family_row_is_on_every_app_that_picks_a_model_family() -> None:
+    """``EZVideoFormat.family`` carries the model choice, so it leads the rows.
+
+    It was listed nowhere while it decided whether the clip is Wan 5B or
+    LTX-2.5. Slot 0 on the canvas, first among the format rows here.
+    """
+    checked = _graphs_carrying("EZVideoFormat")
+    assert len(checked) >= 100, checked
+    for rel, graph in checked:
+        names = _widget_names(graph)
+        assert "family" in names, rel
+        assert names.index("family") < names.index("format"), rel
+
+
+def test_a_detail_rung_written_field_is_a_row_and_says_so() -> None:
+    """The four fields a rung rewrites are on the panel, in the rung's words.
+
+    A Detail rung writes ``unet_name``, ``clip_name``, the CLIPLoader ``type``
+    widget and ``vae_name``, and nothing else, so those four are the only
+    loader widgets an App may show: a row for ``weight_dtype`` would offer a
+    swap the ladder never makes.
+    """
+    graph = _load("audio/albums/drive-through/afterparty/cover.json")
+    names = _widget_names(graph)
+    for widget in ("unet_name", "clip_name", "type", "vae_name"):
+        assert widget in names, widget
+    for widget, ntype in (
+        ("unet_name", "UNETLoader"),
+        ("clip_name", "CLIPLoader"),
+        ("type", "CLIPLoader"),
+        ("vae_name", "VAELoader"),
+    ):
+        text = widget_description(widget, {"type": ntype}) or ""
+        assert "Detail" in text, (widget, text)
+
+
+def test_the_sampler_rows_name_what_the_run_walks_with() -> None:
+    """Steps and CFG have the Detail caption; these three have nothing.
+
+    Queue sends sampler, scheduler and denoise on every Run, and no row carried
+    them, so 1552 KSampler nodes showed the operator none of the three.
+    """
+    names = _widget_names(_load("photos/still-draft.json"))
+    for widget in ("sampler_name", "scheduler", "denoise"):
+        assert widget in names, widget
+    assert names.index("seed") < names.index("sampler_name")
+
+
 def test_no_app_spec_exposes_a_loader_widget() -> None:
-    # A loader combo lists every weight on disk, so an App that showed it could
-    # point one graph at another stack's weights. Quality is the swap.
+    # Loader rows come from the node dispatch in _collect_raw_inputs, never from
+    # a per-graph flag: a spec that could switch them on would let one graph
+    # expose a weight its neighbours hide.
     for rel in ("photos/still-daily", "photos/still-studio", "photos/image-studio"):
         assert rel in STAMP_SPECS, rel
     for rel, spec in STAMP_SPECS.items():
@@ -244,7 +317,7 @@ def test_daily_still_exposes_sampler_and_size_after_prompt() -> None:
     assert names.index("style") < names.index("enhance")
     assert "width" in names
     assert "height" in names
-    assert "unet_name" not in names
+    assert "unet_name" in names
     assert "steps" in names
     assert "cfg" in names
 
@@ -259,7 +332,7 @@ def test_dream_house_hides_join_shots_and_keeps_one_prompt() -> None:
         assert hidden not in names
     assert "format" in names
     assert "width" in names
-    assert "look" not in names
+    assert "look" in names
 
 
 def test_dream_house_clay_hides_images_and_keeps_one_prompt() -> None:

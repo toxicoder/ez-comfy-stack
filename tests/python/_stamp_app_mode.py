@@ -251,6 +251,16 @@ ENHANCE_TYPES = (
     "EZAppForge",
 )
 
+LOADER_NODE_TYPES = ("UNETLoader", "CLIPLoader", "VAELoader")
+"""Node types whose Detail-rung widgets the App panel lists.
+
+Keep in step with ``OVERLAY_NODE_TYPES`` in
+``custom_nodes/ez_quality/presets.py``: a Detail rung writes those nodes and
+nothing else, so a row on each one is what stops the panel and the wire from
+disagreeing about the weights a Run sends. ``KSampler`` is the fourth type
+there; its rows come from the sampler branch.
+"""
+
 
 def _graph_hides_sample(graph: Mapping[str, Any]) -> bool:
     extra = graph.get("extra") or {}
@@ -282,6 +292,7 @@ WIDGET_ORDER = (
     "prompt",
     "other_characters",
     "background_characters",
+    "family",
     "format",
     "size_mode",
     "duration_s",
@@ -364,7 +375,13 @@ WIDGET_ORDER = (
     "batch_size",
     "steps",
     "cfg",
+    "sampler_name",
+    "scheduler",
+    "denoise",
     "unet_name",
+    "clip_name",
+    "vae_name",
+    "type",
     "filename",
 )
 HIDDEN_APP_WIDGETS = frozenset({"shot", "inventory", "lock", "catalog"})
@@ -391,6 +408,7 @@ GENERIC_LABELS = {
     "prompt": "Prompt",
     "other_characters": "Other characters",
     "background_characters": "Background characters",
+    "family": "Model family",
     "size_mode": "Output size",
     "upscale": "Upscale",
     "enable": "Describe image",
@@ -450,7 +468,11 @@ GENERIC_LABELS = {
     "batch_size": "Batch",
     "steps": "Steps",
     "cfg": "CFG",
-    "unet_name": "Image model",
+    "sampler_name": "Sampler",
+    # One word for every family: UNETLoader carries Klein, Wan 5B, LTX-2.5 and
+    # TRELLIS weights depending on the graph, so an "Image model" label would be
+    # a lie on the video and 3D Apps.
+    "unet_name": "Model weights",
     "mode": "Mode",
     "duration_hint": "Duration / framing",
     "value": "Shot card",
@@ -562,7 +584,21 @@ DEFAULT_WIDGET_DESCRIPTIONS = {
     "batch_size": "How many stills in one Run.",
     "steps": "Sampler steps. Distilled Klein stays at 4 unless you swapped to base.",
     "cfg": "Guidance. Distilled Klein stays at 1.0 unless you swapped to base.",
-    "unet_name": "Click to swap Klein 4B distilled / NVFP4 / base.",
+    "sampler_name": (
+        "Sampling algorithm the Run walks with. The Detail ladder moves steps "
+        "and CFG only, so this stays what the graph was tuned on."
+    ),
+    "scheduler": (
+        "Noise schedule under the sampler. The Detail ladder does not change it."
+    ),
+    "denoise": (
+        "How far the Run moves from the latent it is given. 1.0 redraws it from "
+        "noise; lower keeps more of the image that feeds it."
+    ),
+    "unet_name": (
+        "The weights this Run samples with. The Detail ladder swaps these: the "
+        "rung you pick names the file Queue sends."
+    ),
     "mode": "Rewrite family for this encoder.",
     "duration_hint": "Aspect or duration the rewriter should target.",
     "value": "Shot card. Paste into workflows/shorts/<slug>.shots.yaml.",
@@ -955,6 +991,18 @@ def display_label(
             "include_announcer": "Include announcer",
             "speed": "Speaking speed",
         }.get(name, generic)
+    if ntype in LOADER_NODE_TYPES:
+        # Two VAELoaders on one graph (LTX video + audio, TRELLIS shape +
+        # texture) are told apart by the title the builder typed, and that title
+        # already reads as words a person would read. ``unet_name`` keeps the
+        # shared table's wording.
+        if collide and title:
+            return title
+        return {
+            "clip_name": "CLIP model",
+            "vae_name": "VAE",
+            "type": "CLIP type",
+        }.get(name, generic)
     if ntype == "EZAceStepPromptEnhance":
         kind = ""
         if "sting" in title_l:
@@ -1083,6 +1131,28 @@ def widget_description(name: str, node: Mapping[str, Any] | None = None) -> str 
             "as_app": "On: write *.app.json for the Apps sidebar. Off: graph-only *.json.",
             "overwrite": "On: replace an existing _user file with this slug.",
         }.get(name)
+    if ntype in LOADER_NODE_TYPES:
+        # Class-scoped because ``type`` is a word any node could own. The row
+        # says the Detail ladder moves it: the combo names a weight, the rung
+        # decides which one Queue sends. ``unet_name`` keeps its copy in the
+        # shared table.
+        copy = {
+            "clip_name": (
+                "The text encoder that reads the prompt. The Detail ladder swaps "
+                "this with the model: the rung you pick names the file Queue "
+                "sends."
+            ),
+            "vae_name": (
+                "Decodes latents into pixels. The Detail ladder swaps this with "
+                "the model, so the rung you pick names the file Queue sends."
+            ),
+            "type": (
+                "Encoder family the CLIP file expects (wan, ltxv, flux2, "
+                "qwen_image). The Detail ladder sets it with clip_name."
+            ),
+        }.get(name)
+        if copy:
+            return copy
     if name == "mode" and ntype == "EZAceStepPromptEnhance":
         return (
             "Vocal vs instrumental. Instrumental forces no-vocals tags and "
@@ -1139,6 +1209,10 @@ def widget_description(name: str, node: Mapping[str, Any] | None = None) -> str 
         }.get(name)
     if ntype == "EZVideoFormat":
         return {
+            "family": (
+                "The clip model family this App runs: Wan 5B for silent motion, "
+                "LTX-2.5 when the clip carries audio."
+            ),
             "format": (
                 "Aspect or named platform job. Sets clip width and height on the "
                 "Wan div16 or LTX div32 grid. Custom uses Width x Height. Length stays "
@@ -1361,7 +1435,6 @@ def _spec(
     primitive_strings: bool = False,
     hide_images: bool = False,
     ace_instrumental_score: bool = False,
-    expose_look: bool = False,
     hide_style: bool = False,
     clip_chain_widgets: bool = False,
 ) -> dict[str, Any]:
@@ -1381,7 +1454,6 @@ def _spec(
         "primitive_strings": primitive_strings,
         "hide_images": hide_images,
         "ace_instrumental_score": ace_instrumental_score,
-        "expose_look": expose_look,
         "hide_style": hide_style,
         "clip_chain_widgets": clip_chain_widgets,
     }
@@ -1476,7 +1548,6 @@ STAMP_SPECS: dict[str, dict[str, Any]] = {
         "motion/silent/still-to-video-5s",
         "motion/av/still-to-video-8s",
         "stills/text-swap",
-        expose_look=True,
         sampler_steps_cfg=True,
     ),
     "stills/image-studio": _spec(
@@ -1485,7 +1556,6 @@ STAMP_SPECS: dict[str, dict[str, Any]] = {
         "motion/av/still-to-video-8s",
         "stills/text-swap",
         "stills/still-studio",
-        expose_look=True,
         sampler_steps_cfg=True,
     ),
     "stills/still-hero": _spec(
@@ -2216,8 +2286,9 @@ def _collect_raw_inputs(
         elif ntype == "EZImageFormat":
             raw.append((nid, "format", node))
             raw.append((nid, "size_mode", node))
-            if spec.get("expose_look"):
-                raw.append((nid, "look", node))
+            # The look starter is a widget the Run reads on every graph that
+            # carries the node, so the panel lists it everywhere the wire does.
+            raw.append((nid, "look", node))
             raw.extend(
                 (
                     (nid, "width", node),
@@ -2245,6 +2316,10 @@ def _collect_raw_inputs(
         elif ntype == "EZVideoFormat":
             raw.extend(
                 (
+                    # Slot 0, and the widget that carries the model choice: an
+                    # App that hid it showed size and length for a family the
+                    # operator never picked.
+                    (nid, "family", node),
                     (nid, "format", node),
                     (nid, "size_mode", node),
                     (nid, "duration_s", node),
@@ -2275,6 +2350,17 @@ def _collect_raw_inputs(
                         (nid, "cfg", node),
                     )
                 )
+            # Steps and CFG stay behind the flag because the Detail caption
+            # already names them. The other three have no caption to stand in
+            # for them, so the panel has to carry them or the Run's sampler is
+            # invisible on the App.
+            raw.extend(
+                (
+                    (nid, "sampler_name", node),
+                    (nid, "scheduler", node),
+                    (nid, "denoise", node),
+                )
+            )
             saw_seed = True
         elif ntype == "EZDCCLoadGuideStill":
             raw.extend(
@@ -2302,9 +2388,24 @@ def _collect_raw_inputs(
         elif ntype == "LoadAudio":
             if _node_always(node) and _audio_output_linked(node):
                 raw.append((nid, "audio", node))
-        # A loader widget is never an App input. Its combo lists every weight in
-        # the models dir, so an App that showed it would let one graph reach
-        # another stack's weights; the Quality combo is the stack-scoped swap.
+        # Only the widgets a Detail rung writes are App inputs here. Their
+        # combos list every weight in the models dir, so a row has to say the
+        # rung moves it (see widget_description), and every other loader widget
+        # - weight_dtype, the CLIPLoader device - stays off the panel.
+        elif ntype == "UNETLoader":
+            raw.append((nid, "unet_name", node))
+        elif ntype == "CLIPLoader":
+            raw.extend(
+                (
+                    (nid, "clip_name", node),
+                    # The frontend spells this widget "type"
+                    # (FIELD_WIDGET_NAMES["clip_type"] in
+                    # custom_nodes/ez_quality/presets.py).
+                    (nid, "type", node),
+                )
+            )
+        elif ntype == "VAELoader":
+            raw.append((nid, "vae_name", node))
         elif ntype == "EZDubIngest":
             raw.extend(
                 (
@@ -2438,6 +2539,9 @@ def _clip_chain_input_specs(
         specs.append((node_ref, name, cfg))
     specs.extend(
         [
+            # Slot 0 of the node, and the widget that carries the model choice,
+            # so it leads the format rows the way it does on the canvas.
+            _input_spec(fmt["id"], "family", spec, node=fmt),
             _input_spec(fmt["id"], "format", spec, node=fmt),
             _input_spec(fmt["id"], "size_mode", spec, node=fmt),
             _input_spec(fmt["id"], "duration_s", spec, node=fmt),
