@@ -28,7 +28,8 @@
 export const EZ_QUALITY_CHOICES = [
   "draft",
   "standard",
-  "final"
+  "final",
+  "custom"
 ];
 
 export const EZ_QUALITY_DEFAULT = "standard";
@@ -419,42 +420,50 @@ export const EZ_QUALITY_TIERS = {
   "klein": [
     "draft",
     "standard",
-    "final"
+    "final",
+    "custom"
   ],
   "klein3": [
     "draft",
     "standard",
-    "final"
+    "final",
+    "custom"
   ],
   "qwen": [
     "draft",
     "standard",
-    "final"
+    "final",
+    "custom"
   ],
   "wan": [
     "draft",
     "standard",
-    "final"
+    "final",
+    "custom"
   ],
   "ltx": [
     "draft",
     "standard",
-    "final"
+    "final",
+    "custom"
   ],
   "film": [
     "draft",
     "standard",
-    "final"
+    "final",
+    "custom"
   ],
   "audio": [
     "draft",
     "standard",
-    "final"
+    "final",
+    "custom"
   ],
   "trellis": [
     "draft",
     "standard",
-    "final"
+    "final",
+    "custom"
   ],
   "none": [],
   "llm": []
@@ -498,7 +507,8 @@ export const EZ_QUALITY_UNET_STACKS = {
 export const EZ_QUALITY_RUNG_LABELS = {
   "draft": "Draft",
   "standard": "Standard",
-  "final": "Final"
+  "final": "Final",
+  "custom": "Custom"
 };
 
 export const EZ_QUALITY_FIELD_NAMES = {

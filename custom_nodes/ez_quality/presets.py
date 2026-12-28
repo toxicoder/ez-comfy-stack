@@ -14,6 +14,11 @@ do. Each of them attempts every write in its row, and an apply where any write
 cannot land is refused whole: nothing is renamed and nothing is substituted for
 a file that is not on disk.
 
+``custom`` is the fourth selectable value and it names no level: it means "send
+the widgets exactly as they are", so its row is empty on every family just like
+``standard``'s. Only ``draft``, ``standard``, and ``final`` name a rung, and
+``NAMED_QUALITY_CHOICES`` is what the rung table and the labelled ladder walk.
+
 A rung never changes width, height, frames, or length, and never writes
 ``EZImageFormat`` or any other size widget. A rung writes only the fields its
 own family owns, so no rung drops another vendor's weights onto a graph. Klein
@@ -23,7 +28,7 @@ the checker and the safety lane import them, and a loader that still holds one
 is a swappable source, never a write target.
 
 Old tier ids stay accepted input (saved graphs, ``--quality``, ``EZ_QUALITY``,
-the TUI) and normalize onto the three rungs through ``_QUALITY_NORMALIZE``.
+the TUI) and normalize onto the selectable rungs through ``_QUALITY_NORMALIZE``.
 """
 
 from __future__ import annotations
@@ -40,7 +45,7 @@ QualityGraphNode: TypeAlias = "Mapping[str, Json]"
 """One ``nodes`` row as parsed from a graph document, before any shaping."""
 
 # ---------------------------------------------------------------------------
-# The ladder: three rungs, one default.
+# The ladder: three named rungs, custom, one default.
 # ---------------------------------------------------------------------------
 
 QUALITY_DRAFT = "draft"
@@ -49,20 +54,30 @@ QUALITY_STANDARD = "standard"
 """What this App ships tuned for. Writes nothing, on every family."""
 QUALITY_FINAL = "final"
 """Best this App's own stack can do."""
+QUALITY_CUSTOM = "custom"
+"""Send the widgets exactly as they are. Writes nothing, on every family."""
 QUALITY_DEFAULT = QUALITY_STANDARD
 """Every App opens here, because this rung needs no state to be correct."""
 
-QUALITY_CHOICES: tuple[str, ...] = (QUALITY_DRAFT, QUALITY_STANDARD, QUALITY_FINAL)
+QUALITY_CHOICES: tuple[str, ...] = (
+    QUALITY_DRAFT,
+    QUALITY_STANDARD,
+    QUALITY_FINAL,
+    QUALITY_CUSTOM,
+)
 """The whole selectable value set. Nothing else is offered anywhere."""
-NAMED_QUALITY_CHOICES: tuple[str, ...] = QUALITY_CHOICES
-"""Rungs that name a level; the combo and the table iterate these."""
+NAMED_QUALITY_CHOICES: tuple[str, ...] = (
+    QUALITY_DRAFT,
+    QUALITY_STANDARD,
+    QUALITY_FINAL,
+)
+"""Rungs that name a level; the rung table and the labelled ladder walk these."""
 
 # ---------------------------------------------------------------------------
 # Accepted input only: ids that old graphs, ``--quality``, and ``EZ_QUALITY``
 # still carry. None of them is selectable, and no rung writes what they name.
 # ---------------------------------------------------------------------------
 
-QUALITY_CUSTOM = "custom"
 QUALITY_LAB = "lab"
 QUALITY_HIGH = "high"
 QUALITY_FREE_COMMERCIAL = "Free Commercial Use (<$10M)"
@@ -100,7 +115,7 @@ _QUALITY_NORMALIZE: dict[str, str] = {
         (QUALITY_DRAFT, QUALITY_DRAFT),
         (QUALITY_STANDARD, QUALITY_STANDARD),
         (QUALITY_FINAL, QUALITY_FINAL),
-        (QUALITY_CUSTOM, QUALITY_STANDARD),
+        (QUALITY_CUSTOM, QUALITY_CUSTOM),
         (QUALITY_LAB, QUALITY_STANDARD),
         ("", QUALITY_STANDARD),
         (QUALITY_HIGH, QUALITY_FINAL),
@@ -321,7 +336,7 @@ def rung_label(rung: str) -> str:
         rung: Rung id, any case, or an accepted legacy id.
 
     Returns:
-        ``Draft``, ``Standard``, or ``Final``.
+        ``Draft``, ``Standard``, ``Final``, or ``Custom``.
     """
     return RUNG_LABEL[normalize_quality(rung)]
 
@@ -732,6 +747,7 @@ RUNG_LABEL: dict[str, str] = {
     QUALITY_DRAFT: "Draft",
     QUALITY_STANDARD: "Standard",
     QUALITY_FINAL: "Final",
+    QUALITY_CUSTOM: "Custom",
 }
 """How the caption names a rung when it says what that rung sets."""
 
@@ -1004,11 +1020,11 @@ def _rung_row(family: str, rung: str) -> QualityOverlay:
         rung: Rung id, any case, or an accepted legacy id.
 
     Returns:
-        Requested overlay; empty for ``standard`` and for a family with no
-        rungs of its own.
+        Requested overlay; empty for ``standard`` and ``custom``, which both
+        write nothing, and for a family with no rungs of its own.
     """
     choice = normalize_quality(rung)
-    if choice == QUALITY_STANDARD:
+    if choice in (QUALITY_STANDARD, QUALITY_CUSTOM):
         return QualityOverlay()
     return _RUNG_ROWS.get(family, {}).get(choice, QualityOverlay())
 
@@ -1340,9 +1356,9 @@ def plan_rung_writes(
 
     Mirror of ``planTierWrites`` in ``ez_quality.js``. A rung is write-or-refuse:
     any write that cannot land refuses the whole apply, and nothing is ever
-    substituted for a weight that is not installed. ``standard`` writes nothing,
-    so it is never refused. The ``type`` widget of a CLIPLoader has no on-disk
-    catalog, so it carries no presence check.
+    substituted for a weight that is not installed. ``standard`` and ``custom``
+    write nothing, so neither is ever refused. The ``type`` widget of a
+    CLIPLoader has no on-disk catalog, so it carries no presence check.
 
     Args:
         graph: Serialized Comfy graph.
@@ -1356,7 +1372,7 @@ def plan_rung_writes(
     """
     choice = normalize_quality(rung)
     family = graph_family(graph)
-    if choice == QUALITY_STANDARD:
+    if choice in (QUALITY_STANDARD, QUALITY_CUSTOM):
         return RungPlan(family=family, rung=choice, writes=(), reasons=())
     if not family_owned_fields(family):
         return RungPlan(
@@ -1583,13 +1599,13 @@ def family_owned_fields(family: str) -> tuple[str, ...]:
 def tiers_for_family(family: str) -> tuple[str, ...]:
     """Return the rungs one family can actually carry, in combo order.
 
-    ``standard`` belongs to every family that has a combo at all, because it
-    writes nothing and therefore always lands. A ``draft`` or ``final`` belongs
-    to the family only when its row writes at least one field: a rung whose
-    overlay is all-None changes no widget, yet the combo still stamps it as
-    applied, so those stay out. That is what keeps a Klein graph from offering
-    the FLUX 3 and Qwen-Image rows and a Wan graph from offering a weight swap
-    it has no loader for.
+    ``standard`` and ``custom`` belong to every family that has a combo at all,
+    because they write nothing and therefore always land. A ``draft`` or
+    ``final`` belongs to the family only when its row writes at least one
+    field: a rung whose overlay is all-None changes no widget, yet the combo
+    still stamps it as applied, so those stay out. That is what keeps a Klein
+    graph from offering the FLUX 3 and Qwen-Image rows and a Wan graph from
+    offering a weight swap it has no loader for.
 
     Args:
         family: Occupancy id, QUALITY_FAMILY_KLEIN3, or QUALITY_FAMILY_QWEN.
@@ -1601,13 +1617,74 @@ def tiers_for_family(family: str) -> tuple[str, ...]:
         return ()
     honored: list[str] = []
     for choice in QUALITY_CHOICES:
-        if choice == QUALITY_STANDARD:
+        if choice in (QUALITY_STANDARD, QUALITY_CUSTOM):
             honored.append(choice)
             continue
         profile = tier_profile(family, choice)
         if any(getattr(profile, field) is not None for field in OVERLAY_FIELDS):
             honored.append(choice)
     return tuple(honored)
+
+
+def _holds_row(targets: list[_Target], wanted: Json) -> bool:
+    """True when every live widget of one field holds what a rung row asks.
+
+    A widget with no prompt slot reads as no value, the way ``agreeOn`` in
+    ``ez_quality.js`` collapses a field its graph has no widget for, so such a
+    field matches a rung that asks for nothing there and nothing else.
+
+    Args:
+        targets: Live targets for that one field.
+        wanted: Value the rung row asks of it; None asks for no value.
+
+    Returns:
+        True when no live widget disagrees with the row.
+    """
+    if not targets:
+        return wanted is None
+    for target in targets:
+        held = target.current if target.has_slot else None
+        if not _same_value(held, wanted):
+            return False
+    return True
+
+
+def match_tier(
+    graph_or_nodes: Mapping[str, Json] | Sequence[QualityGraphNode],
+    family: str,
+) -> str:
+    """Return the rung the live widgets actually hold, or ``custom``.
+
+    Mirror of ``deriveQualityTier`` in ``ez_quality.js``, which answers the same
+    question with the empty string. ``standard`` and ``custom`` write nothing, so
+    neither can be read back off the widgets and both are skipped. Every owned
+    field of a rung row has to match, on every live instance of it, or the graph
+    belongs to that rung; a hand-edited graph matches none and reads as
+    ``custom``, the honest answer.
+
+    Args:
+        graph_or_nodes: Serialized Comfy graph, or its ``nodes`` list.
+        family: Occupancy id, QUALITY_FAMILY_KLEIN3, or QUALITY_FAMILY_QWEN.
+
+    Returns:
+        A rung id, or QUALITY_CUSTOM when no rung row describes the widgets.
+    """
+    owned = family_owned_fields(family)
+    if not owned:
+        return QUALITY_CUSTOM
+    nodes = (
+        graph_or_nodes.get("nodes") or []
+        if isinstance(graph_or_nodes, Mapping)
+        else list(graph_or_nodes)
+    )
+    targets = _overlay_instances(cast("JsonObject", {"nodes": nodes}), family)
+    for rung in tiers_for_family(family):
+        if rung in (QUALITY_STANDARD, QUALITY_CUSTOM):
+            continue
+        row = _rung_row(family, rung)
+        if all(_holds_row(targets[field], getattr(row, field)) for field in owned):
+            return rung
+    return QUALITY_CUSTOM
 
 
 def tier_label(family: str, quality: str) -> str:

@@ -173,6 +173,7 @@ from ez_quality.presets import (  # noqa: E402
     is_qwen_image_vae,
     is_trellis_guidance_free_stage,
     is_wan_14b_unet,
+    match_tier,
     normalize_quality,
     plan_rung_writes,
     resolve_overlay,
@@ -204,7 +205,6 @@ STEPS_ONLY_FAMILIES: tuple[str, ...] = ("wan", "ltx", "film", "audio", "trellis"
 # selectable rung, never a value a graph records.
 RETIRED_IDS: tuple[str, ...] = (
     QUALITY_LAB,
-    QUALITY_CUSTOM,
     QUALITY_HIGH,
     QUALITY_FREE_COMMERCIAL,
     QUALITY_FREE_COMMERCIAL_ALIAS,
@@ -221,7 +221,7 @@ NORMALIZE_TABLE: tuple[tuple[str, str], ...] = (
     (QUALITY_STANDARD, QUALITY_STANDARD),
     (QUALITY_FINAL, QUALITY_FINAL),
     (QUALITY_LAB, QUALITY_STANDARD),
-    (QUALITY_CUSTOM, QUALITY_STANDARD),
+    (QUALITY_CUSTOM, QUALITY_CUSTOM),
     ("", QUALITY_STANDARD),
     (QUALITY_HIGH, QUALITY_FINAL),
     (QUALITY_ULTRA, QUALITY_FINAL),
@@ -299,7 +299,7 @@ _AUTHORED_CFG = 7.5
 _EXPORT_RE = re.compile(r"^export const EZ_QUALITY_([A-Z_]+) = ", re.MULTILINE)
 _ALIAS_ENTRY_RE = re.compile(
     r'^\s*(?:"(?P<quoted>[^"]*)"|(?P<bare>[A-Za-z_][A-Za-z0-9_]*))'
-    r"\s*:\s*RUNG_(?P<rung>DRAFT|STANDARD|FINAL)",
+    r"\s*:\s*RUNG_(?P<rung>DRAFT|STANDARD|FINAL|CUSTOM)",
     re.MULTILINE,
 )
 _JSON_DECODER = json.JSONDecoder()
@@ -399,15 +399,21 @@ def _values(node: dict[str, Any]) -> list[Any]:
 
 
 def _rung_row(family: str, rung: str) -> dict[str, Any]:
-    """One row of the generated table.
+    """One row of the generated table, or the empty row ``custom`` writes.
+
+    ``custom`` names no level, so the generated table carries no row for it;
+    it writes nothing on every family, the empty row included, exactly like
+    the write-nothing case in ``presets._rung_row``.
 
     Args:
         family: A family that owns a ladder.
-        rung: A named rung id.
+        rung: A named rung id, or ``custom``.
 
     Returns:
         Requested value per overlay field.
     """
+    if rung == QUALITY_CUSTOM:
+        return {field: None for field in OVERLAY_FIELDS}
     table = export_table()["table"]
     assert isinstance(table, dict)
     rows = table[family]
@@ -598,7 +604,7 @@ def _snapshot(graph: dict[str, Any]) -> str:
 
 
 def test_pack_mappings() -> None:
-    """The node is the Detail row, and its combo offers exactly three rungs."""
+    """The node is the Detail row, and its combo offers every selectable rung."""
     assert quality_nodes.NODE_CLASS_MAPPINGS["EZQuality"] is EZQuality
     assert quality_nodes.NODE_DISPLAY_NAME_MAPPINGS["EZQuality"] == QUALITY_TITLE
     assert QUALITY_TITLE == "Detail"
@@ -650,7 +656,8 @@ def test_normalize_quality_is_total_and_caseless() -> None:
     assert normalize_quality(3) == QUALITY_STANDARD
     for raw, expected in NORMALIZE_TABLE:
         assert normalize_quality(f"  {raw.upper()}  ") == expected, raw
-    assert set(QUALITY_CHOICES) == {"draft", "standard", "final"}
+    assert set(QUALITY_CHOICES) == {"draft", "standard", "final", "custom"}
+    assert NAMED_QUALITY_CHOICES == ("draft", "standard", "final")
     assert QUALITY_DEFAULT == QUALITY_STANDARD
 
 
@@ -739,7 +746,11 @@ def test_pick_unet_refuses_banned_and_missing() -> None:
 
 
 def test_table_shape_is_three_rungs_per_family() -> None:
-    """The ladder is exactly three rows per family and six fields per row."""
+    """The table is exactly three named rows per family and six fields per row.
+
+    ``custom`` is selectable but names no level, so it is on the choices and off
+    the table: there is no row for it to read.
+    """
     payload = export_table()
     table = payload["table"]
     assert isinstance(table, dict)
@@ -750,7 +761,7 @@ def test_table_shape_is_three_rungs_per_family() -> None:
     assert payload["fields"] == list(OVERLAY_FIELDS)
     for family, rows in table.items():
         assert isinstance(rows, dict)
-        assert set(rows) == set(QUALITY_CHOICES), family
+        assert set(rows) == set(NAMED_QUALITY_CHOICES), family
         for rung, row in rows.items():
             assert isinstance(row, dict), (family, rung)
             assert set(row) == set(OVERLAY_FIELDS), (family, rung)
@@ -768,6 +779,69 @@ def test_standard_writes_nothing_on_every_family() -> None:
             assert _rung_row(family, QUALITY_STANDARD)[field] is None, family
         plan = plan_rung_writes(_graph(family, rung=QUALITY_FINAL), QUALITY_STANDARD)
         assert plan.writes == () and plan.reasons == (), family
+
+
+def test_custom_is_selectable_but_names_no_level() -> None:
+    """``custom`` is on the combo and off every list that names a rung."""
+    assert QUALITY_CHOICES == ("draft", "standard", "final", "custom")
+    assert QUALITY_CUSTOM in QUALITY_CHOICES
+    assert QUALITY_CUSTOM not in NAMED_QUALITY_CHOICES
+    assert RUNG_LABEL[QUALITY_CUSTOM] == "Custom"
+    assert rung_label(QUALITY_CUSTOM) == "Custom"
+    for family in QUALITY_FAMILIES:
+        # Selectable on a ladder family, absent from one with no combo at all.
+        assert (QUALITY_CUSTOM in tiers_for_family(family)) is bool(
+            family_owned_fields(family)
+        ), family
+        assert tier_is_honored(family, QUALITY_CUSTOM) is bool(family_owned_fields(family))
+
+
+def test_custom_writes_nothing_on_every_family() -> None:
+    """``custom`` means send the widgets as they are: an empty row, everywhere."""
+    for family in QUALITY_FAMILIES:
+        for field in OVERLAY_FIELDS:
+            assert getattr(tier_profile(family, QUALITY_CUSTOM), field) is None, family
+            assert _rung_row(family, QUALITY_CUSTOM)[field] is None, family
+        assert tier_label(family, QUALITY_CUSTOM) == "", family
+        graph = _graph(family, rung=QUALITY_FINAL)
+        before = _snapshot(graph)
+        apply_to_graph(graph, QUALITY_CUSTOM)
+        assert _snapshot(graph) == before, family
+        plan = plan_rung_writes(graph, QUALITY_CUSTOM)
+        assert plan.writes == () and plan.reasons == (), family
+
+
+def test_match_tier_reads_the_rung_back_off_the_widgets() -> None:
+    """The rung the widgets hold, or ``custom`` when no rung row matches."""
+    for family in LADDER_FAMILIES:
+        for rung in (QUALITY_DRAFT, QUALITY_FINAL):
+            graph = _graph(family, rung=QUALITY_STANDARD)
+            apply_to_graph(graph, rung, **_catalog(family, rung))
+            assert match_tier(graph, family) == rung, (family, rung)
+            # A bare ``nodes`` list reads the same as the document around it.
+            assert match_tier(graph["nodes"], family) == rung, (family, rung)
+        # A rung the family does not carry leaves the widgets off its row.
+        assert match_tier(_graph(family), family) == QUALITY_CUSTOM, family
+        assert match_tier({"nodes": []}, family) == QUALITY_CUSTOM, family
+    # standard writes nothing, so it is never read back: the widgets of a graph
+    # nothing wrote are no rung's row.
+    for family in NO_RUNG_FAMILIES:
+        assert match_tier(_graph(family), family) == QUALITY_CUSTOM, family
+    assert match_tier(_graph("klein"), "longcat") == QUALITY_CUSTOM
+
+
+def test_match_tier_calls_a_hand_edit_custom() -> None:
+    """One widget off the row makes the graph no rung's, which is ``custom``."""
+    graph = _graph("wan", rung=QUALITY_STANDARD)
+    apply_to_graph(graph, QUALITY_DRAFT)
+    assert match_tier(graph, "wan") == QUALITY_DRAFT
+    _values(_node_nodes(graph, "KSampler")[0])[KSAMPLER_STEPS_INDEX] = 99
+    assert match_tier(graph, "wan") == QUALITY_CUSTOM
+    # Two samplers that contradict each other agree on nothing either.
+    split = _graph("wan", rung=QUALITY_STANDARD, instances=2)
+    apply_to_graph(split, QUALITY_DRAFT)
+    _values(_node_nodes(split, "KSampler")[1])[KSAMPLER_STEPS_INDEX] = 99
+    assert match_tier(split, "wan") == QUALITY_CUSTOM
 
 
 @pytest.mark.parametrize(
@@ -1108,11 +1182,11 @@ def test_tiers_for_family_offers_the_three_rungs_or_none() -> None:
 
 
 def test_tiers_for_family_offers_only_rungs_that_write() -> None:
-    """A rung the family lists writes something; a rung it drops writes nothing."""
+    """A rung the family lists writes something; standard and custom never do."""
     for family in QUALITY_FAMILIES:
         offered = tiers_for_family(family)
         for rung in offered:
-            if rung == QUALITY_STANDARD:
+            if rung in (QUALITY_STANDARD, QUALITY_CUSTOM):
                 continue
             profile = tier_profile(family, rung)
             assert any(
@@ -1464,12 +1538,12 @@ def test_js_alias_map_mirrors_the_normalization_table() -> None:
 
 
 def test_js_keeps_the_ladder_and_the_family_gates() -> None:
-    """The overlay names the Detail row, three rungs, and both opt-in gates."""
+    """The overlay names the Detail row, four rungs, and both opt-in gates."""
     body = JS.read_text(encoding="utf-8")
     blob = _js_blob()
     for needle in (
         'const DETAIL_LABEL = "Detail"',
-        "const RUNGS = [RUNG_DRAFT, RUNG_STANDARD, RUNG_FINAL]",
+        "const RUNGS = [RUNG_DRAFT, RUNG_STANDARD, RUNG_FINAL, RUNG_CUSTOM]",
         "function normalizeRung",
         "function graphFamily",
         "function ownedFields",
@@ -1519,7 +1593,6 @@ def test_js_holds_no_stale_state_or_retired_row() -> None:
         "node_widget",
         "onResize",
         '"lab"',
-        '"custom"',
     ):
         assert gone not in body, gone
     outside = body.replace(re.search(r"const RUNG_ALIASES = \{[\s\S]*?\n\};", body).group(0), "")  # type: ignore[union-attr]
@@ -2115,9 +2188,14 @@ def test_widget_options_keep_their_contract() -> None:
 
 
 def test_rung_combo_keeps_its_order_and_default() -> None:
-    """The menu still offers three rungs in draft, standard, final order."""
+    """The menu offers four rungs in draft, standard, final, custom order."""
     combo = _quality_field(EZQuality, "quality")
-    assert list(combo[0]) == [QUALITY_DRAFT, QUALITY_STANDARD, QUALITY_FINAL]
+    assert list(combo[0]) == [
+        QUALITY_DRAFT,
+        QUALITY_STANDARD,
+        QUALITY_FINAL,
+        QUALITY_CUSTOM,
+    ]
     assert list(combo[0]) == list(QUALITY_CHOICES)
     assert combo[1]["default"] == QUALITY_DEFAULT == QUALITY_STANDARD
 
