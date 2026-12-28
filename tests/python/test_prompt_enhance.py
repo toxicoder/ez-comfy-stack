@@ -2324,7 +2324,7 @@ PACK_WIDGETS: dict[str, tuple[str, ...]] = {
         "goal",
         "image_desc",
     ),
-    "EZNegativePromptEnhance": ("prompt", "enhance", "family", "positive"),
+    "EZNegativePromptEnhance": ("prompt", "enhance", "family", "positive", "goal"),
     "EZPromptBundle": tuple(f"text_{index:02d}" for index in range(1, 25)),
     "EZPromptJoin": ("identity", "shot", "inventory", "lock"),
     "EZContextJoin": (
