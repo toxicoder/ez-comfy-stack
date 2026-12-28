@@ -1437,6 +1437,7 @@ def _spec(
     ace_instrumental_score: bool = False,
     hide_style: bool = False,
     clip_chain_widgets: bool = False,
+    hide_sampler_plumbing: bool = False,
 ) -> dict[str, Any]:
     return {
         "occupancy": occupancy,
@@ -1456,6 +1457,7 @@ def _spec(
         "ace_instrumental_score": ace_instrumental_score,
         "hide_style": hide_style,
         "clip_chain_widgets": clip_chain_widgets,
+        "hide_sampler_plumbing": hide_sampler_plumbing,
     }
 
 
@@ -1622,6 +1624,7 @@ STAMP_SPECS: dict[str, dict[str, Any]] = {
     "stills/upscale-reframe": _spec(
         "klein",
         "motion/silent/still-to-video-5s",
+        hide_sampler_plumbing=True,
     ),
     "stills/platform-pack": _spec(
         "klein",
@@ -2353,14 +2356,17 @@ def _collect_raw_inputs(
             # Steps and CFG stay behind the flag because the Detail caption
             # already names them. The other three have no caption to stand in
             # for them, so the panel has to carry them or the Run's sampler is
-            # invisible on the App.
-            raw.extend(
-                (
-                    (nid, "sampler_name", node),
-                    (nid, "scheduler", node),
-                    (nid, "denoise", node),
+            # invisible on the App. An App whose own Quality and Check nodes
+            # already carry the look decisions sets hide_sampler_plumbing and
+            # keeps them off its panel.
+            if not spec.get("hide_sampler_plumbing"):
+                raw.extend(
+                    (
+                        (nid, "sampler_name", node),
+                        (nid, "scheduler", node),
+                        (nid, "denoise", node),
+                    )
                 )
-            )
             saw_seed = True
         elif ntype == "EZDCCLoadGuideStill":
             raw.extend(

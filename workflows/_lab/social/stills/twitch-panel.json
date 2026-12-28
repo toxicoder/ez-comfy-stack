@@ -1021,6 +1021,14 @@
           }
         ],
         [
+          14,
+          "look",
+          {
+            "description": "Optional Cinema Rack starter. none leaves look to Style + Prompt. Full 13-axis desk is labs/assist/cinema-rack.",
+            "label": "Look recipe"
+          }
+        ],
+        [
           7,
           "seed",
           {
@@ -1050,6 +1058,62 @@
           {
             "description": "How many stills in one Run. Large canvases stay at 1.",
             "label": "Batch"
+          }
+        ],
+        [
+          7,
+          "sampler_name",
+          {
+            "description": "Sampling algorithm the Run walks with. The Detail ladder moves steps and CFG only, so this stays what the graph was tuned on.",
+            "label": "Sampler"
+          }
+        ],
+        [
+          7,
+          "scheduler",
+          {
+            "description": "Noise schedule under the sampler. The Detail ladder does not change it.",
+            "label": "Scheduler"
+          }
+        ],
+        [
+          7,
+          "denoise",
+          {
+            "description": "How far the Run moves from the latent it is given. 1.0 redraws it from noise; lower keeps more of the image that feeds it.",
+            "label": "Denoise"
+          }
+        ],
+        [
+          1,
+          "unet_name",
+          {
+            "description": "The weights this Run samples with. The Detail ladder swaps these: the rung you pick names the file Queue sends.",
+            "label": "Model weights"
+          }
+        ],
+        [
+          2,
+          "clip_name",
+          {
+            "description": "The text encoder that reads the prompt. The Detail ladder swaps this with the model: the rung you pick names the file Queue sends.",
+            "label": "CLIP model"
+          }
+        ],
+        [
+          3,
+          "vae_name",
+          {
+            "description": "Decodes latents into pixels. The Detail ladder swaps this with the model, so the rung you pick names the file Queue sends.",
+            "label": "VAE"
+          }
+        ],
+        [
+          2,
+          "type",
+          {
+            "description": "Encoder family the CLIP file expects (wan, ltxv, flux2, qwen_image). The Detail ladder sets it with clip_name.",
+            "label": "CLIP type"
           }
         ]
       ],

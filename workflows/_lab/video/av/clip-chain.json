@@ -5052,6 +5052,14 @@
         ],
         [
           23,
+          "family",
+          {
+            "description": "The clip model family this App runs: Wan 5B for silent motion, LTX-2.5 when the clip carries audio.",
+            "label": "Model family"
+          }
+        ],
+        [
+          23,
           "format",
           {
             "description": "Aspect or named platform job. Sets clip width and height on the Wan div16 or LTX div32 grid. Custom uses Width x Height. Length stays on the latent node.",

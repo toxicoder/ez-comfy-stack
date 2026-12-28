@@ -1264,6 +1264,14 @@
         ],
         [
           21,
+          "family",
+          {
+            "description": "The clip model family this App runs: Wan 5B for silent motion, LTX-2.5 when the clip carries audio.",
+            "label": "Model family"
+          }
+        ],
+        [
+          21,
           "format",
           {
             "description": "Aspect or named platform job. Sets clip width and height on the Wan div16 or LTX div32 grid. Custom uses Width x Height. Length stays on the latent node.",
@@ -1341,6 +1349,70 @@
           {
             "description": "Latent height in pixels. Used when Format is Custom; otherwise the preset wins.",
             "label": "Height"
+          }
+        ],
+        [
+          8,
+          "sampler_name",
+          {
+            "description": "Sampling algorithm the Run walks with. The Detail ladder moves steps and CFG only, so this stays what the graph was tuned on.",
+            "label": "Sampler"
+          }
+        ],
+        [
+          8,
+          "scheduler",
+          {
+            "description": "Noise schedule under the sampler. The Detail ladder does not change it.",
+            "label": "Scheduler"
+          }
+        ],
+        [
+          8,
+          "denoise",
+          {
+            "description": "How far the Run moves from the latent it is given. 1.0 redraws it from noise; lower keeps more of the image that feeds it.",
+            "label": "Denoise"
+          }
+        ],
+        [
+          1,
+          "unet_name",
+          {
+            "description": "The weights this Run samples with. The Detail ladder swaps these: the rung you pick names the file Queue sends.",
+            "label": "Model weights"
+          }
+        ],
+        [
+          3,
+          "clip_name",
+          {
+            "description": "The text encoder that reads the prompt. The Detail ladder swaps this with the model: the rung you pick names the file Queue sends.",
+            "label": "CLIP model"
+          }
+        ],
+        [
+          2,
+          "vae_name",
+          {
+            "description": "Decodes latents into pixels. The Detail ladder swaps this with the model, so the rung you pick names the file Queue sends.",
+            "label": "LTX-2.5 video VAE"
+          }
+        ],
+        [
+          11,
+          "vae_name",
+          {
+            "description": "Decodes latents into pixels. The Detail ladder swaps this with the model, so the rung you pick names the file Queue sends.",
+            "label": "LTX-2.5 audio VAE"
+          }
+        ],
+        [
+          3,
+          "type",
+          {
+            "description": "Encoder family the CLIP file expects (wan, ltxv, flux2, qwen_image). The Detail ladder sets it with clip_name.",
+            "label": "CLIP type"
           }
         ]
       ],
