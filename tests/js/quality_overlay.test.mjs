@@ -897,3 +897,51 @@ describe("EZModelCheck tier read", () => {
     );
   });
 });
+
+/**
+ * The Check models reader against nodes its classes never finished building.
+ *
+ * `widgetValue()`, `firstName()` and `setStatus()` each read `.widgets` off the
+ * node they were handed. A production load died on exactly that read when the
+ * optional chain sat after `.widgets` instead of on the node, so the node is
+ * now part of what those readers tolerate: a class the graph never built, or a
+ * node whose widgets are not there yet, has to read as "no value" rather than
+ * throw the whole load.
+ */
+describe("EZModelCheck on nodes with no widgets", () => {
+  /**
+   * Load the Check models node with the globals it expects.
+   * Returns:
+   *   The `window.ezComfyModelCheck` surface the node publishes.
+   */
+  async function loadModelCheck() {
+    Object.defineProperty(globalThis, "window", {
+      configurable: true,
+      writable: true,
+      value: globalThis,
+    });
+    await loadExtension(MODEL_CHECK_JS, "ez_quality.model_check");
+    return globalThis.window.ezComfyModelCheck;
+  }
+
+  test("hints read a graph whose classes carry no widgets", async () => {
+    const modelCheck = await loadModelCheck();
+    assert.ok(modelCheck?.collectHints, "the node publishes its hints builder");
+    const graph = makeStudioGraph({
+      occupancy: "klein",
+      authored: KLEIN_AUTHORED,
+      qualities: ["standard"],
+    });
+    for (const node of graph.nodes) {
+      node.widgets = [];
+      node.widgets_values = [];
+    }
+
+    const hints = modelCheck.collectHints(graph);
+
+    assert.deepEqual(hints.unets, [], "no loader name is read off a bare node");
+    assert.deepEqual(hints.clips, [], "no CLIP name is read off a bare node");
+    assert.deepEqual(hints.vaes, [], "no VAE name is read off a bare node");
+    assert.equal(hints.quality, "standard", "the rung falls back to the default");
+  });
+});

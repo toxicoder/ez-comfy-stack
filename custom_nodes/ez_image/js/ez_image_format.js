@@ -81,13 +81,14 @@ let catalog = null;
 let applying = false;
 
 /**
- * Find a widget by name on a node.
- * @param {EzFormatNode} node
+ * Find a widget by name on a node. The node is optional: nodeByType() answers
+ * undefined for a watched class the graph never built.
+ * @param {EzFormatNode|undefined} node
  * @param {string} name
  * @returns {EzWidget|undefined}
  */
 function widgetByName(node, name) {
-  return node.widgets?.find((w) => w.name === name);
+  return node?.widgets?.find((w) => w.name === name);
 }
 
 /**

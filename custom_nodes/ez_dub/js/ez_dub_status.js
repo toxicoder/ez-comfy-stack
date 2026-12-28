@@ -77,14 +77,14 @@ function textFromMessage(message, key) {
 
 /**
  * Create or update a non-serialized STRING widget.
- * @param {EzNode} node
+ * @param {EzNode|undefined} node
  * @param {string} name
  * @param {string} text
  * @param {boolean} multiline
  * @returns {void}
  */
 function upsertWidget(node, name, text, multiline) {
-  if (!node.widgets) {
+  if (!node?.widgets) {
     return;
   }
   let widget = node.widgets.find((w) => w.name === name);

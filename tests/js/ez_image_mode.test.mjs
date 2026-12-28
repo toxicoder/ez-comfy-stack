@@ -17,10 +17,13 @@
  */
 
 import assert from "node:assert/strict";
-import { readFile } from "node:fs/promises";
+import { mkdtemp, readFile, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
 import path from "node:path";
 import { describe, test } from "node:test";
+import { pathToFileURL } from "node:url";
 
+import { app as frontendApp, getExtensions, resetFrontend } from "./ez_frontend_stub.mjs";
 import {
   REPO_ROOT,
   editWidget,
@@ -295,5 +298,234 @@ describe("ez_image_mode graph load", () => {
     } finally {
       restore();
     }
+  });
+});
+
+/**
+ * The widget reads that abort a load when the node is gone.
+ *
+ * A production load died on `TypeError: Cannot read properties of undefined
+ * (reading 'widgets')` out of a `widgetByName` helper: the optional chain sat
+ * after `.widgets`, so it protected the array but not the node, and a caller
+ * handed it the undefined a class the graph never built answers with. Every
+ * case below drives one of those readers with the class absent from the graph,
+ * or with the node itself gone, and requires the load to finish.
+ *
+ * The three preview/pick frontends import `api` or `ComfyWidgets`, which
+ * tests/js/ez_frontend_stub.mjs does not export, so they cannot come through
+ * loadExtension(): the rewritten copy fails to link. loadWithShims() applies
+ * the harness's rewrite and writes those two modules into os.tmpdir(), against
+ * the same shared app stub.
+ */
+
+const FORMAT_JS = path.join(
+  REPO_ROOT,
+  "custom_nodes",
+  "ez_image",
+  "js",
+  "ez_image_format.js",
+);
+const VIDEO_FORMAT_JS = path.join(
+  REPO_ROOT,
+  "custom_nodes",
+  "ez_image",
+  "js",
+  "ez_video_format.js",
+);
+const MEDIA_PICK_JS = path.join(
+  REPO_ROOT,
+  "custom_nodes",
+  "ez_image",
+  "js",
+  "ez_media_pick.js",
+);
+const PROMPT_ENHANCE_JS = path.join(
+  REPO_ROOT,
+  "custom_nodes",
+  "ez_prompt_enhance",
+  "js",
+  "ez_prompt_enhance.js",
+);
+const DUB_STATUS_JS = path.join(
+  REPO_ROOT,
+  "custom_nodes",
+  "ez_dub",
+  "js",
+  "ez_dub_status.js",
+);
+
+const STUB_URL = new URL("./ez_frontend_stub.mjs", import.meta.url).href;
+const shimRootPromise = mkdtemp(path.join(tmpdir(), "ez-widget-guard-"));
+let shimSeq = 0;
+
+/**
+ * Write one frontend shim module into the scratch dir.
+ * Arguments:
+ *   name - file name under the scratch dir
+ *   body - module source
+ * Returns:
+ *   The absolute path of the written module.
+ */
+async function writeShim(name, body) {
+  const root = await shimRootPromise;
+  const file = path.join(root, name);
+  await writeFile(file, body, "utf8");
+  return file;
+}
+
+/**
+ * Load an extension whose frontend imports past what the stub exports.
+ * Arguments:
+ *   sourcePath - absolute path to the extension .js under custom_nodes/
+ *   extensionName - the name it passes to app.registerExtension
+ * Returns:
+ *   {ext, app} - the registered extension object and the shared app stub.
+ */
+async function loadWithShims(sourcePath, extensionName) {
+  const apiShim = await writeShim(
+    "api_shim.mjs",
+    `export { app } from ${JSON.stringify(STUB_URL)};\n` +
+      "export const api = { apiURL: (value) => value, fetchApi: async () => ({ ok: true }) };\n",
+  );
+  const widgetShim = await writeShim(
+    "widgets_shim.mjs",
+    `export { app } from ${JSON.stringify(STUB_URL)};\n` +
+      "export const ComfyWidgets = { STRING(node, name) {\n" +
+      "  const widget = { name, value: \"\", options: {} };\n" +
+      "  node.widgets = node.widgets || [];\n" +
+      "  node.widgets.push(widget);\n" +
+      "  return { widget };\n" +
+      "} };\n",
+  );
+  /** Frontend specifier -> the module the rewritten copy imports it from. */
+  const shims = {
+    "../../scripts/api.js": pathToFileURL(apiShim).href,
+    "../../scripts/widgets.js": pathToFileURL(widgetShim).href,
+  };
+  const source = await readFile(sourcePath, "utf8");
+  const rewritten = source.replace(
+    /(["'])\.\.\/\.\.\/scripts\/(app|api|widgets)\.js\1/g,
+    (whole, quote, name) =>
+      `${quote}${shims[`../../scripts/${name}.js`] || STUB_URL}${quote}`,
+  );
+  const root = await shimRootPromise;
+  shimSeq += 1;
+  const file = path.join(
+    root,
+    `${path.basename(sourcePath, ".js")}_under_test_${shimSeq}.mjs`,
+  );
+  await writeFile(file, rewritten, "utf8");
+  resetFrontend();
+  await import(pathToFileURL(file).href);
+  const registered = getExtensions();
+  const ext =
+    registered.find((entry) => entry?.name === extensionName) || registered[0];
+  return { ext, app: frontendApp };
+}
+
+/**
+ * Wrap one node class the way the frontend does before it is registered.
+ * Arguments:
+ *   ext - the loaded extension
+ *   className - the class name nodeData carries
+ * Returns:
+ *   The nodeType whose prototype hooks the extension installed.
+ */
+async function wrapClass(ext, className) {
+  const nodeType = { prototype: {} };
+  await ext.beforeRegisterNodeDef(nodeType, { name: className });
+  return nodeType;
+}
+
+describe("widget reads on a node that is not there", () => {
+  test("EZImageFormat binds nothing when the class is off the graph", async () => {
+    const { restore } = await stubFetch();
+    try {
+      const { ext, app } = await loadExtension(FORMAT_JS, "ez_image.format");
+      const unet = makeUnetLoader();
+      // Pass one: no EZImageFormat on the graph at all, so every lookup the
+      // bind pass makes answers undefined.
+      app.graph = makeGraph({ nodes: [unet, makeSampler()] });
+      await ext.afterConfigureGraph();
+      assert.equal(unet._ezFormatBound, undefined, "the loader is left alone");
+
+      // Pass two: the class is on the graph, its widgets are not built yet.
+      const halfBuilt = makeNode("EZImageFormat", []);
+      app.graph = makeGraph({ nodes: [unet, halfBuilt] });
+      await ext.afterConfigureGraph();
+      assert.equal(
+        halfBuilt._ezFormatBound,
+        true,
+        "a widget-less Format node still binds itself",
+      );
+    } finally {
+      restore();
+    }
+  });
+
+  test("EZVideoFormat binds nothing when the class is off the graph", async () => {
+    const { restore } = await stubFetch();
+    try {
+      const { ext, app } = await loadExtension(
+        VIDEO_FORMAT_JS,
+        "ez_image.video_format",
+      );
+      const unet = makeUnetLoader();
+      app.graph = makeGraph({ nodes: [unet, makeSampler()] });
+      await ext.afterConfigureGraph();
+      assert.equal(unet._ezVideoFormatBound, undefined, "the loader is left alone");
+
+      const halfBuilt = makeNode("EZVideoFormat", []);
+      app.graph = makeGraph({ nodes: [unet, halfBuilt] });
+      await ext.afterConfigureGraph();
+      assert.equal(
+        halfBuilt._ezVideoFormatBound,
+        true,
+        "a widget-less Video Format node still binds itself",
+      );
+    } finally {
+      restore();
+    }
+  });
+
+  test("EZMediaPick leaves a load class with no widget alone", async () => {
+    const { ext, app } = await loadWithShims(MEDIA_PICK_JS, "ez_image.mediaPick");
+    const nodeType = await wrapClass(ext, "LoadImage");
+    const bare = makeNode("LoadImage", []);
+    app.graph = makeGraph({ nodes: [bare] });
+
+    assert.doesNotThrow(() => {
+      nodeType.prototype.onNodeCreated.call(bare);
+    }, "a picker with no widget to bind is a clean no-op");
+    assert.equal(bare._ezMediaPickBound, undefined, "nothing was bound");
+  });
+
+  test("EZPromptEnhance seeds nothing when the node is gone", async () => {
+    const { ext } = await loadWithShims(
+      PROMPT_ENHANCE_JS,
+      "ez_prompt_enhance.preview",
+    );
+    const nodeType = await wrapClass(ext, "EZKleinPromptEnhance");
+
+    assert.doesNotThrow(() => {
+      nodeType.prototype.onNodeCreated.call(undefined);
+    }, "the create hook with no node is a no-op, not an aborted load");
+  });
+
+  test("EZDubStatus seeds nothing when the node is gone", async () => {
+    const { ext } = await loadWithShims(DUB_STATUS_JS, "ez_dub.statusPreview");
+    const nodeType = await wrapClass(ext, "EZDubScript");
+
+    assert.doesNotThrow(() => {
+      nodeType.prototype.onNodeCreated.call(undefined);
+    }, "the create hook with no node is a no-op, not an aborted load");
+
+    const node = makeNode("EZDubScript", []);
+    nodeType.prototype.onNodeCreated.call(node);
+    assert.deepEqual(
+      node.widgets.map((widget) => widget.name),
+      ["Turns JSON", "Dub status"],
+      "a real dub node is still seeded",
+    );
   });
 });

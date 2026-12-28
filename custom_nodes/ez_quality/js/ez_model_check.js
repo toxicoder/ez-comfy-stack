@@ -166,18 +166,18 @@ function apiUrl(path) {
 
 /**
  * Widget value by name, else widgets_values[index].
- * @param {EzNode} node
+ * @param {EzNode|undefined} node
  * @param {string} name
  * @param {number} [index]
  * @returns {string|number|boolean|null|undefined} Live value, else the slot.
  */
 function widgetValue(node, name, index) {
-  const widgets = node.widgets || [];
+  const widgets = node?.widgets || [];
   const hit = widgets.find((item) => item && item.name === name);
   if (hit && hit.value !== undefined && hit.value !== null) {
     return hit.value;
   }
-  const values = node.widgets_values || [];
+  const values = node?.widgets_values || [];
   if (index != null && index < values.length) {
     return values[index];
   }
@@ -186,15 +186,15 @@ function widgetValue(node, name, index) {
 
 /**
  * First string widget (loader filename).
- * @param {EzNode} node
+ * @param {EzNode|undefined} node
  * @returns {string}
  */
 function firstName(node) {
-  const widgets = node.widgets || [];
+  const widgets = node?.widgets || [];
   if (widgets.length && widgets[0] && widgets[0].value) {
     return String(widgets[0].value);
   }
-  const values = node.widgets_values || [];
+  const values = node?.widgets_values || [];
   if (values.length && values[0] && typeof values[0] !== "object") {
     return String(values[0]);
   }
@@ -478,19 +478,19 @@ function postCheck(graph) {
 
 /**
  * Write the status STRING on an EZModelCheck node.
- * @param {EzNode} node
+ * @param {EzNode|undefined} node
  * @param {string} text
  * @returns {void}
  */
 function setStatus(node, text) {
-  const widget = (node.widgets || []).find((item) => item && item.name === "status");
+  const widget = (node?.widgets || []).find((item) => item && item.name === "status");
   if (widget) {
     widget.value = text;
     if (typeof widget.callback === "function") {
       widget.callback(text);
     }
   }
-  if (node.widgets_values && node.widgets_values.length) {
+  if (node?.widgets_values && node.widgets_values.length) {
     node.widgets_values[0] = text;
   }
   app.graph?.setDirtyCanvas?.(true);

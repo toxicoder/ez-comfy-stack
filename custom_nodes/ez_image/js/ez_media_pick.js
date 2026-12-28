@@ -84,13 +84,14 @@ function apiUrl(path) {
 }
 
 /**
- * Find a widget by name on a node.
- * @param {EzNode} node
+ * Find a widget by name on a node. The node is optional: nodeByType() answers
+ * undefined for a watched class the graph never built.
+ * @param {EzNode|undefined} node
  * @param {string} name
  * @returns {EzWidget|undefined}
  */
 function widgetByName(node, name) {
-  return node.widgets?.find((item) => item.name === name);
+  return node?.widgets?.find((item) => item.name === name);
 }
 
 /**
