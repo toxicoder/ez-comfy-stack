@@ -8,12 +8,12 @@
 
 # Defaults when shellcheck/lint analyze this file without common.sh sourced first.
 # Runtime always sources common.sh; ENV/Dockerfile may override.
-COMFYUI_REPO="${COMFYUI_REPO:-https://github.com/comfyanonymous/ComfyUI.git}"
-COMFYUI_REF="${COMFYUI_REF:-v0.45.0}"
+COMFYUI_REPO="${COMFYUI_REPO:-https://github.com/Comfy-Org/ComfyUI.git}"
+COMFYUI_REF="${COMFYUI_REF:-v0.50.0}"
 
 #######################################
 # Write a pip constraint file pinning already-installed torch/tv/ta.
-# Prevents ComfyUI requirements.txt (unpinned torch) from replacing cu130.
+# Prevents ComfyUI requirements.txt (unpinned torch) from replacing cu132.
 # Globals:
 #   None (uses active venv pip)
 # Arguments:
@@ -136,7 +136,7 @@ phase_comfy() {
   pip_install psutil huggingface_hub safetensors einops
   assert_torch_cuda || rc=$?
   if [[ ${rc} -eq 1 ]]; then
-    warn "torch has no CUDA after Comfy requirements - cu130 wheel may have been replaced"
+    warn "torch has no CUDA after Comfy requirements - cu132 wheel may have been replaced"
     if [[ ${LAB_PACKAGE_PARTS:-0} == "1" ]]; then
       return 1
     fi

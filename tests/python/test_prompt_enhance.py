@@ -920,7 +920,7 @@ def test_llama_runtimeerror_import_passthrough(
         return subprocess.CompletedProcess(
             args=["pip", "install"],
             returncode=0,
-            stdout="Requirement already satisfied: llama-cpp-python==0.3.35",
+            stdout="Requirement already satisfied: llama-cpp-python==0.3.38",
             stderr="",
         )
 
@@ -1063,7 +1063,7 @@ def test_heal_llama_cpp_force_reinstalls_when_pip_already_satisfied(
         return subprocess.CompletedProcess(
             args=["pip", "install", *args],
             returncode=0,
-            stdout="Requirement already satisfied: llama-cpp-python==0.3.35",
+            stdout="Requirement already satisfied: llama-cpp-python==0.3.38",
             stderr="",
         )
 

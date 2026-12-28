@@ -523,7 +523,7 @@ FROZEN_MANAGE_VERBS=(
   [ "${status}" -eq 0 ]
   run grep -F 'comfy_volume_python' "${MANAGE_SH}"
   [ "${status}" -eq 0 ]
-  run grep -F 'LLAMA_CPP_CPU_VERSION="0.3.35"' \
+  run grep -F 'LLAMA_CPP_CPU_VERSION="0.3.38"' \
     "${REPO_ROOT}/docker/install-comfy/llama-cpp-cpu.sh"
   [ "${status}" -eq 0 ]
   run grep -F 'llama-cpp-python==' \

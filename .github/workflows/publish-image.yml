@@ -69,16 +69,16 @@ jobs:
           labels: ${{ steps.meta.outputs.labels }}
           build-args: |
             EZ_COMFY_PREBUILD=${{ github.event.inputs.prebuild || '1' }}
-            CUDA_BASE_IMAGE=nvidia/cuda:13.0.0-runtime-ubuntu24.04
-            CUDA_RUNTIME_IMAGE=nvidia/cuda:13.0.0-runtime-ubuntu24.04
-            TORCH_VERSION=2.14.1
-            TORCH_INDEX_URL=https://download.pytorch.org/whl/cu130
-            COMFYUI_REF=v0.45.0
-            COMFYUI_MANAGER_REF=4.2.2
+            CUDA_BASE_IMAGE=nvidia/cuda:13.5.1-runtime-ubuntu24.04
+            CUDA_RUNTIME_IMAGE=nvidia/cuda:13.5.1-runtime-ubuntu24.04
+            TORCH_VERSION=2.16.0
+            TORCH_INDEX_URL=https://download.pytorch.org/whl/cu132
+            COMFYUI_REF=v0.50.0
+            COMFYUI_MANAGER_REF=4.8
             COMFYUI_NUNCHAKU_NODE_REF=v1.2.1
             COMFYUI_VHS_REF=
           # Do not pass HF_TOKEN or any host secrets as build-args
-          # Pins: torch 2.14.1 cu130 + ComfyUI v0.45.0 + Manager + VHS main
+          # Pins: torch 2.16.0 cu132 + ComfyUI v0.50.0 + Manager + VHS main
           provenance: false
           sbom: false
           cache-from: |
