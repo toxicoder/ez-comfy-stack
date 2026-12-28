@@ -257,6 +257,45 @@ def with_goal_system(system: str, goal_id: str = "") -> str:
     return f"{system.rstrip()}\n\n{block}"
 
 
+def goal_negative_block(goal_id: str) -> str:
+    """Return the negative-side addendum for one goal.
+
+    Args:
+        goal_id: Goal catalog id or ``none``.
+
+    Returns:
+        Goal exclusion language, or empty when the goal ships no
+        ``negative_block``.
+    """
+    from . import samples
+
+    text = samples.goal_field(goal_id, "negative_block").strip()
+    if not text:
+        return ""
+    return f"Goal: {samples.goal_label(goal_id)}\n{text}"
+
+
+def with_goal_negative_system(system: str, goal_id: str = "") -> str:
+    """Append the block that says what the negative has to keep out.
+
+    The family template lists model artifacts. This block adds what the
+    deliverable cannot survive, so a negative written blind to the goal does
+    not ban the one thing the shot exists to show.
+
+    Args:
+        system: Family system prompt.
+        goal_id: Goal catalog id or ``none``.
+
+    Returns:
+        System text, unchanged when no goal applies or when the goal ships no
+        ``negative_block``.
+    """
+    block = goal_negative_block(goal_id)
+    if not block:
+        return system
+    return f"{system.rstrip()}\n\n{block}"
+
+
 def with_cinema_system(system: str, system_name: str = "", mode: str = "") -> str:
     """Append the Cinema Rack language block for visual families.
 

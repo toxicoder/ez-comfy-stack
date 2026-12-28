@@ -28,6 +28,7 @@ from .client import (
     with_audio_system,
     with_cinema_system,
     with_context_system,
+    with_goal_negative_system,
     with_goal_system,
     with_style_system,
 )
@@ -306,6 +307,11 @@ def _family_id(value: WidgetValue) -> str:
     if cleaned in NEGATIVE_FAMILIES:
         return cleaned
     return "klein"
+
+
+# The ``s2v`` family ships its wording as the Wan S2V prompt, so the family id
+# is not always the file stem. Every other family reads ``negative_<family>``.
+NEGATIVE_STEM_OVERRIDES = {"s2v": "negative_wan_s2v"}
 
 
 def _style_id(value: WidgetValue) -> str:
@@ -1545,6 +1551,15 @@ class EZNegativePromptEnhance:
                         "asked for.",
                     },
                 ),
+                "goal": (
+                    goal_ids(),
+                    {
+                        "default": GOAL_AUTO,
+                        "tooltip": "What the shot is for, such as a thumbnail "
+                        "or a packshot; the rewrite keeps out whatever that "
+                        "deliverable cannot survive.",
+                    },
+                ),
             },
         }
 
@@ -1560,7 +1575,9 @@ class EZNegativePromptEnhance:
         "audio. Keeps anatomy and watermark artifacts unless the positive "
         "asked for that body. Enhance defaults on and stays on when Rewrite "
         "prompt is off. Wire the finished positive into Positive so the "
-        "rewrite has something to check itself against. Fail-soft without a "
+        "rewrite has something to check itself against. Goal names what the "
+        "shot is for, so the rewrite keeps out what that deliverable cannot "
+        "survive. Fail-soft without a "
         "GGUF; a deterministic complement still runs, so read the Enhance "
         "status after Queue and run `bazelisk run //:manage -- "
         "download-models` when it says passthrough."
@@ -1572,6 +1589,7 @@ class EZNegativePromptEnhance:
         enhance: WidgetValue,
         family: WidgetValue = "klein",
         positive: WidgetValue = "",
+        goal: WidgetValue = GOAL_AUTO,
     ) -> EnhanceUiResult:
         """Rewrite a negative CLIP seed against the positive.
 
@@ -1580,6 +1598,8 @@ class EZNegativePromptEnhance:
             enhance: BOOLEAN; off still runs deterministic complement.
             family: Negative prompt family (klein/wan/ltx/...).
             positive: Optional CLIP-bound positive STRING.
+            goal: Goal combo widget; ``none`` refuses it, and ``auto`` derives
+                one only when a catalog widget names the lane.
 
         Returns:
             Packed negative prompt and Enhance status.
@@ -1591,13 +1611,18 @@ class EZNegativePromptEnhance:
         text = original
         status = ""
         if do_enhance:
+            stem = NEGATIVE_STEM_OVERRIDES.get(fam, f"negative_{fam}")
             try:
-                system = load_system_prompt(f"negative_{fam}")
+                system = load_system_prompt(stem)
             except FileNotFoundError as exc:
                 _log(f"negative system prompt missing: {exc}")
+                # A family that names no shipped prompt has to say so; a bare
+                # passthrough reads as a clean run under the preview.
+                status = f"negative prompt missing: {stem}"
                 system = ""
             if system:
-                system = with_cinema_system(system, f"negative_{fam}")
+                system = with_goal_negative_system(system, resolve_goal(goal))
+                system = with_cinema_system(system, stem)
                 user = compose_negative_user(original, pos)
                 rewritten, reason = complete(
                     system,
@@ -1608,7 +1633,7 @@ class EZNegativePromptEnhance:
                     text = rewritten.strip()
                 else:
                     status = reason or "passthrough"
-            else:
+            elif not status:
                 status = "passthrough"
         else:
             status = "enhance off"
