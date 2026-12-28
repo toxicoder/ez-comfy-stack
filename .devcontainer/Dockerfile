@@ -75,9 +75,9 @@ RUN case "${TARGETARCH}" in \
     npm --version
 
 # Pinned lint CLIs (bazelisk-linux-${TARGETARCH}). ARG scope starts here.
-ARG BAZELISK_VERSION=v1.25.0
-ARG BUILDIFIER_VERSION=v8.2.1
-ARG SHFMT_ASSET_VERSION=3.10.0
+ARG BAZELISK_VERSION=v1.31.0
+ARG BUILDIFIER_VERSION=v10.3.0
+ARG SHFMT_ASSET_VERSION=3.15.0
 ARG TARGETARCH
 RUN case "${TARGETARCH}" in \
       amd64|arm64) ARCH="${TARGETARCH}" ;; \
@@ -100,7 +100,7 @@ RUN case "${TARGETARCH}" in \
 
 # Grok Build (~170MiB). Last heavy download so version bumps stay cheap.
 # Artifacts: grok-*-linux-x86_64 and grok-*-linux-aarch64 from x.ai/cli.
-ARG GROK_VERSION=1.0.40
+ARG GROK_VERSION=1.0.121
 ARG TARGETARCH
 RUN case "${TARGETARCH}" in \
       amd64) base="https://x.ai/cli/grok-${GROK_VERSION}-linux-x86_64" ;; \

@@ -187,9 +187,9 @@ exit 0
 # $1 - node x64 sha256, $2 - node arm64 sha256
 write_versions_file() {
   cat >"${TEST_TMP_DIR}/tool-versions.env" <<EOF
-BAZELISK_VERSION=v1.25.0
-BUILDIFIER_VERSION=v8.2.1
-SHFMT_ASSET_VERSION=3.10.0
+BAZELISK_VERSION=v1.31.0
+BUILDIFIER_VERSION=v10.3.0
+SHFMT_ASSET_VERSION=3.15.0
 NODE_VERSION=$(repo_pin NODE_VERSION)
 NODE_SHA256_X64=${1}
 NODE_SHA256_ARM64=${2}
@@ -436,9 +436,10 @@ fi
 exit 0
 "
   done
-  # 9.9.9 clears every pin in the table, so this proves the floors are floors.
+  # Clears every pin in the table (99.9.9 for buildifier, whose floor is
+  # v10.x), so this proves the floors are floors.
   install_mock shfmt "echo 'v9.9.9'; exit 0"
-  install_mock buildifier "echo 'buildifier version: 9.9.9 scm: x'; exit 0"
+  install_mock buildifier "echo 'buildifier version: 99.9.9 scm: x'; exit 0"
   install_mock pyright "echo 'pyright 9.9.9'; exit 0"
   install_mock mypy "echo 'mypy 9.9.9 (compiled: yes)'; exit 0"
   install_mock bazelisk "echo 'Bazelisk version: v9.9.9'; exit 0"
