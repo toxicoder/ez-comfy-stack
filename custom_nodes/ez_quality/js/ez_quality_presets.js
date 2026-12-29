@@ -7,7 +7,10 @@
  * with `bazelisk run //tests:build_quality_js` after touching presets.py.
  *
  * Shapes:
- *   EZ_QUALITY_CHOICES            the three rungs: draft, standard, final.
+ *   EZ_QUALITY_CHOICES            the four values the combo offers: draft,
+ *                                  standard, final, custom. Only three name a
+ *                                  level; custom writes nothing, exactly as
+ *                                  standard does, and holds no table row.
  *   EZ_QUALITY_DEFAULT            the rung every App opens on (standard).
  *   EZ_QUALITY_TABLE[family][rung] requested value per overlay field, null =
  *                                  leave the authored widget alone. standard is
@@ -20,7 +23,9 @@
  *                                  with an empty list ships no row at all.
  *   EZ_QUALITY_LICENSES[family]   the license word the caption must state.
  *   EZ_QUALITY_STACKS / _UNET_STACKS  human names for the caption.
- *   EZ_QUALITY_RUNG_LABELS        Draft / Standard / Final for the combo.
+ *   EZ_QUALITY_RUNG_LABELS        Draft / Standard / Final / Custom: the combo
+ *                                  caption for all four values. Only draft,
+ *                                  standard, and final name a level.
  *   EZ_QUALITY_FIELD_NAMES        overlay field -> widget name on the node.
  *   EZ_QUALITY_EDITED_PREFIX      prefix the caption carries after a hand edit.
  */
