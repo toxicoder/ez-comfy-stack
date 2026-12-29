@@ -1009,28 +1009,30 @@ def test_shipped_app_rows_are_what_the_stamper_derives() -> None:
 
 def test_negative_enhance_carries_the_graph_catalog_slot() -> None:
     """The fourth widget is the catalog id the positives of this graph carry."""
-    graph = {
+    nodes: list[dict[str, object]] = [
+        {
+            "id": 7,
+            "type": "EZNegativePromptEnhance",
+            "widgets_values": ["muddy textures", True, "klein"],
+        },
+        {
+            "id": 9,
+            "type": "EZNegativePromptEnhance",
+            "widgets_values": ["oversharpen halos", False, "wan"],
+        },
+        {"id": 11, "type": "KSampler", "widgets_values": [1, "fixed", 20]},
+    ]
+    graph: dict[str, object] = {
         "id": "photos/hook-still",
-        "nodes": [
-            {
-                "id": 7,
-                "type": "EZNegativePromptEnhance",
-                "widgets_values": ["muddy textures", True, "klein"],
-            },
-            {
-                "id": 9,
-                "type": "EZNegativePromptEnhance",
-                "widgets_values": ["oversharpen halos", False, "wan"],
-            },
-            {"id": 11, "type": "KSampler", "widgets_values": [1, "fixed", 20]},
-        ],
+        "nodes": nodes,
         "extra": {"lab_rel": "photos/hook-still"},
     }
     assert stamp_negative_catalog(graph) is True
-    for node in graph["nodes"]:
+    for node in nodes:
         if node["type"] != "EZNegativePromptEnhance":
             assert node["widgets_values"] == [1, "fixed", 20]
             continue
         values = node["widgets_values"]
+        assert isinstance(values, list)
         assert len(values) == 4, values
         assert values[3] == "photos/hook-still", values
