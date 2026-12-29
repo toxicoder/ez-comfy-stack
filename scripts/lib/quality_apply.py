@@ -80,7 +80,6 @@ DEFAULT_RUNG = normalize_quality("")
 # each lands is owned by the table in ez_quality.presets, never by this file.
 LEGACY_TIER_IDS: tuple[str, ...] = (
     "lab",
-    "custom",
     "high",
     "Free Commercial Use (<$10M)",
     "free_commercial",

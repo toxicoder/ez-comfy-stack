@@ -2,7 +2,7 @@
 
 The contract this file pins is the submit-path half of
 /tmp/contract-detail-ladder.md: ``--quality`` names a rung (``draft``,
-``standard``, ``final``), a legacy tier id resolves onto a rung through
+``standard``, ``final``, ``custom``), a legacy tier id resolves onto a rung through
 ``ez_quality.presets.normalize_quality`` rather than being refused, a rung the
 graph's family cannot honor is *stated* and leaves the graph byte-identical,
 and a Wan 14B graph is never touched.
@@ -32,6 +32,7 @@ from ez_quality.presets import (
     KSAMPLER_STEPS_INDEX,
     LTX_FINAL_STEPS,
     LTX_UNET,
+    QUALITY_CUSTOM,
     QUALITY_DRAFT,
     QUALITY_FINAL,
     QUALITY_STANDARD,
@@ -63,7 +64,6 @@ _KLEIN_RUNG_VAES: tuple[str, ...] = (VAE_SMALL, VAE_FULL)
 # habit never dies at the argument parser.
 _LEGACY_TO_RUNG: tuple[tuple[str, str], ...] = (
     ("lab", QUALITY_STANDARD),
-    ("custom", QUALITY_STANDARD),
     ("flux3-quality", QUALITY_STANDARD),
     ("qwen-image", QUALITY_STANDARD),
     ("high", QUALITY_FINAL),
@@ -244,10 +244,15 @@ def test_defaults_to_the_standard_rung(tmp_path: Path) -> None:
     assert qa.resolve_quality(graph, "") == QUALITY_STANDARD
 
 
-def test_rung_choices_are_the_three_ladder_rows() -> None:
-    """The CLI accepts exactly the ladder, so a typo is never a silent rung."""
+def test_rung_choices_cover_every_selectable_rung() -> None:
+    """The CLI accepts every selectable rung, so a typo is never a rung."""
     assert qa.LEGACY_TIER_IDS
-    for rung in (QUALITY_DRAFT, QUALITY_STANDARD, QUALITY_FINAL):
+    for rung in (
+        QUALITY_DRAFT,
+        QUALITY_STANDARD,
+        QUALITY_FINAL,
+        QUALITY_CUSTOM,
+    ):
         assert qa.canonical_tier(rung) == rung
         assert qa.canonical_tier(rung.upper()) == rung
 
