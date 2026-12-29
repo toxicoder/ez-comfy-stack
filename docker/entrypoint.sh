@@ -1210,7 +1210,7 @@ seed_comfy_vue_nodes_settings() {
     ep_log "WARN: python3 missing - skip Vue nodes settings seed"
     return 0
   fi
-  if python3 - "${settings}" <<'PY'; then
+  if python3 - "${settings}" <<'PY'
 import json
 import sys
 from pathlib import Path
@@ -1238,6 +1238,7 @@ if changed:
     path.write_text(json.dumps(data, indent=2) + "\n", encoding="utf-8")
 sys.exit(0)
 PY
+  then
     ep_log "Vue nodes settings seeded in ${settings}"
   else
     ep_log "WARN: Vue nodes settings seed failed"

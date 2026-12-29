@@ -82,8 +82,8 @@ phase_torch() {
   log "Expect large wheels (torch + cuda toolkit + cudnn); pin torch==${ver}"
   pip_install --upgrade "torch==${ver}" torchvision torchaudio \
     --index-url "${index}" || {
-    warn "cu132 index failed; falling back to default PyPI torch==${ver}"
-    pip_install --upgrade "torch==${ver}" torchvision torchaudio
-  }
+      warn "cu132 index failed; falling back to default PyPI torch==${ver}"
+      pip_install --upgrade "torch==${ver}" torchvision torchaudio
+    }
   snapshot_torch_venv
 }

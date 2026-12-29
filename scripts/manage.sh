@@ -785,12 +785,12 @@ cmd_status() {
 cmd_start() {
   require_heavy_confirm "us-safe-studio (ComfyUI unified stack)" \
     "90Gi-class memory limit; exclusive GPU; manual start only." || {
-    local rc=$?
-    if [[ ${rc} -eq 2 ]]; then
-      exit 0
-    fi
-    exit 1
-  }
+      local rc=$?
+      if [[ ${rc} -eq 2 ]]; then
+        exit 0
+      fi
+      exit 1
+    }
   bash "${REPO_ROOT}/scripts/utilities/llm-sidecar.sh" stop || true
   bash "${REPO_ROOT}/scripts/utilities/agent-model.sh" stop || true
   check_mem_limit_vs_headroom
