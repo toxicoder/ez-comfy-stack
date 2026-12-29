@@ -2797,8 +2797,9 @@ def stamp_negative_catalog(graph: dict[str, Any]) -> bool:
 
     ``EZNegativePromptEnhance`` carries the positives' hidden ``catalog``
     widget as its fourth required key, so it stores the same slot the positive
-    Enhance nodes of this graph carry. ``normalize_enhance_widgets`` has to run
-    first: it is what leaves every negative node 3-wide.
+    Enhance nodes of this graph carry. The normalizer and the node creators
+    write the slot themselves; this is the repair path for a graph that still
+    reaches the stamp three-wide.
 
     Args:
         graph: Serialized lab graph (mutated in place).

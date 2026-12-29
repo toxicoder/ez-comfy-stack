@@ -160,6 +160,67 @@ def test_llama_cpp_cpu_version_matches_the_docker_pin() -> None:
     assert client.LLAMA_CPP_CPU_PKG == f"llama-cpp-python=={match.group(1)}"
 
 
+def test_a_negative_node_is_born_with_its_lane() -> None:
+    """The normalizer and the clone both write the catalog slot.
+
+    The census below reads committed JSON, so it cannot see a producer that
+    still emits three widgets. These two calls are the producers.
+    """
+    from _wire_prompt_enhance import _clone_negative_enhance, normalize_enhance_widgets
+
+    nodes: list[dict[str, object]] = [
+        {
+            "id": 1,
+            "type": "EZNegativePromptEnhance",
+            "widgets_values": ["muddy textures", True, "klein"],
+        },
+    ]
+    graph: dict[str, object] = {
+        "id": "multi-view",
+        "last_node_id": 1,
+        "last_link_id": 0,
+        "nodes": nodes,
+        "links": [],
+        "extra": {"lab_rel": "photos/multi-view"},
+    }
+    normalize_enhance_widgets(graph)
+    assert nodes[0]["widgets_values"] == [
+        "muddy textures",
+        True,
+        "klein",
+        "photos/multi-view",
+    ]
+
+    # A catalog id an author typed on purpose survives the normalizer.
+    authored: list[dict[str, object]] = [
+        {
+            "id": 1,
+            "type": "EZNegativePromptEnhance",
+            "widgets_values": ["muddy textures", True, "klein", "film_gosee"],
+        },
+    ]
+    normalize_enhance_widgets({**graph, "nodes": authored})
+    kept = authored[0]["widgets_values"]
+    assert isinstance(kept, list)
+    assert kept[3] == "film_gosee"
+
+    # Another graph's _lab path is clone residue, so the graph's own lane wins.
+    residue: list[dict[str, object]] = [
+        {
+            "id": 1,
+            "type": "EZNegativePromptEnhance",
+            "widgets_values": ["muddy textures", True, "klein", "stills/portrait"],
+        },
+    ]
+    normalize_enhance_widgets({**graph, "nodes": residue})
+    replaced = residue[0]["widgets_values"]
+    assert isinstance(replaced, list)
+    assert replaced[3] == "photos/multi-view"
+
+    clone = _clone_negative_enhance(graph, nodes[0], {"id": 2, "title": "FRONT"})
+    assert clone["widgets_values"][3] == "photos/multi-view"
+
+
 def test_every_shipped_negative_node_carries_its_lane() -> None:
     """A negative node the stamp never reached cannot resolve a goal.
 

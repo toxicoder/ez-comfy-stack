@@ -1676,10 +1676,11 @@ def _clone_negative_enhance(
         values.append(True if len(values) == 1 else "klein")
     values[1] = True
     # A clone sits in the same graph as its template, so it inherits the
-    # template's catalog slot rather than recomputing one: the builder clones
-    # before extra.lab_rel exists, and a recomputed slot reads the bare stem.
-    # A 3-wide array makes resolve_goal miss the lane entirely.
-    authored = str(values[3]).strip() if len(values) > 3 else ""
+    # template's slot rather than recomputing one. Recomputing reads
+    # _catalog_for_graph, which falls back to the bare stem while a builder
+    # has not set extra.lab_rel yet, and the image-prep builder clones at that
+    # point. A 3-wide array makes resolve_goal miss the lane entirely.
+    authored = str(values[3] or "").strip() if len(values) > 3 else ""
     values = [*values[:3], authored or _catalog_for_graph(graph)]
     node = _append_node(
         graph,
