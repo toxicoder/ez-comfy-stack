@@ -19,6 +19,7 @@ DOCKER_PIN = ROOT / "docker" / "install-comfy" / "llama-cpp-cpu.sh"
 if str(CUSTOM) not in sys.path:
     sys.path.insert(0, str(CUSTOM))
 
+from _lab_paths import cached_lab_graph_map  # noqa: E402
 from ez_prompt_enhance import _styles, client, nodes, samples  # noqa: E402
 from ez_prompt_enhance.nodes import EZNegativePromptEnhance  # noqa: E402
 
@@ -157,3 +158,23 @@ def test_llama_cpp_cpu_version_matches_the_docker_pin() -> None:
     assert match, "llama-cpp-cpu.sh must pin LLAMA_CPP_CPU_VERSION"
     assert client.LLAMA_CPP_CPU_VERSION == match.group(1)
     assert client.LLAMA_CPP_CPU_PKG == f"llama-cpp-python=={match.group(1)}"
+
+
+def test_every_shipped_negative_node_carries_its_lane() -> None:
+    """A negative node the stamp never reached cannot resolve a goal.
+
+    The node reads the lane off its fourth required widget, so a graph the
+    stamp skipped keeps a 3-wide array, its catalog stays blank, and ``auto``
+    resolves to ``none``. Builder-owned graphs carry no STAMP_SPECS row and
+    sit on the branch of the stamp that has none, which is where the six that
+    shipped unstamped came from.
+    """
+    unstamped = []
+    for path, graph in cached_lab_graph_map().items():
+        for node in graph.get("nodes") or []:
+            if node.get("type") != "EZNegativePromptEnhance":
+                continue
+            values = node.get("widgets_values")
+            if not isinstance(values, list) or len(values) != 4 or not str(values[3]):
+                unstamped.append(f"{path.name}#{node.get('id')}")
+    assert unstamped == [], f"negative nodes the stamp never reached: {unstamped}"

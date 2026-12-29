@@ -2904,6 +2904,11 @@ def stamp_all_suite_files(root: Any | None = None) -> None:
             # whatever chain the graph already records.
             handoff = (graph.get("extra", {}).get("lab_app_mode") or {}).get("handoff")
             ensure_handoff_note(graph, [str(item) for item in handoff or ()])
+            # Builder-owned graphs carry no STAMP_SPECS row, so this is the only
+            # place their negative nodes learn the lane the positives already
+            # carry. Without it those graphs keep a 3-wide widget array and the
+            # goal never resolves.
+            stamp_negative_catalog(graph)
             apply_lab_completeness_flags(graph)
             label = "flagged"
         path.write_text(json.dumps(graph, indent=2) + "\n", encoding="utf-8")
