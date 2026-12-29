@@ -1577,10 +1577,11 @@ class EZNegativePromptEnhance:
         "prompt is off. Wire the finished positive into Positive so the "
         "rewrite has something to check itself against. Goal names what the "
         "shot is for, so the rewrite keeps out what that deliverable cannot "
-        "survive. Fail-soft without a "
-        "GGUF; a deterministic complement still runs, so read the Enhance "
-        "status after Queue and run `bazelisk run //:manage -- "
-        "download-models` when it says passthrough."
+        "survive. Fail-soft without a GGUF; a deterministic complement still "
+        "runs, so read the Enhance status after Queue. It says passthrough on "
+        "a clean rewrite, names the missing stem when no shipped negative "
+        "prompt covers this family, and points at `bazelisk run //:manage -- "
+        "download-models` in that case."
     )
 
     def run(
