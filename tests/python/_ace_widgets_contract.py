@@ -1,7 +1,7 @@
-"""TextEncodeAceStepAudio1.5 widgets_values layout (ComfyUI v0.34.6).
+"""TextEncodeAceStepAudio1.5 widgets_values layout (ComfyUI v0.37.0).
 
 Not collected by pytest (leading underscore). Native ACE-Step 1.5 seed
-has control_after_generate, so widgets_values is 15 slots — seed is
+has control_after_generate, so widgets_values is 15 slots - seed is
 followed by fixed/increment/decrement/randomize. Combo widgets are
 strict; a missing control slot shifts timesignature/language/keyscale.
 """
@@ -9,13 +9,14 @@ strict; a missing control slot shifts timesignature/language/keyscale.
 from __future__ import annotations
 
 import re
+from collections.abc import Iterator
 from typing import Any
 
 ACE_ENCODER_TYPE = "TextEncodeAceStepAudio1.5"
 ACE_WIDGET_COUNT = 15
 ACE_SEED_CONTROL = frozenset({"fixed", "increment", "decrement", "randomize"})
 ACE_TIMESIGNATURE = frozenset({"2", "3", "4", "6"})
-# comfy_extras/nodes_ace.py TextEncodeAceStepAudio1.5 language combo (v0.34.6).
+# comfy_extras/nodes_ace.py TextEncodeAceStepAudio1.5 language combo (v0.37.0).
 ACE_LANGUAGE = frozenset(
     {
         "ar",
@@ -111,7 +112,7 @@ def assert_ace_encoder_widgets(node: dict[str, Any], *, where: str = "") -> list
     return widgets
 
 
-def iter_ace_encoders(graph: dict[str, Any]):
+def iter_ace_encoders(graph: dict[str, Any]) -> Iterator[dict[str, Any]]:
     """Yield TextEncodeAceStepAudio1.5 nodes from a lab graph."""
     for node in graph.get("nodes") or []:
         if node.get("type") == ACE_ENCODER_TYPE:

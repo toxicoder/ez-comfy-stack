@@ -1,4 +1,4 @@
-"""Exclusive-bar contract for the forty-five Nill Bye diss takes.
+"""Exclusive-bar contract for the one-hundred-thirty-five Nill Bye takes.
 
 Hermetic: reads DISS_EXAMPLES only. No Comfy, no network, no GGUF.
 """
@@ -18,7 +18,8 @@ if str(CUSTOM) not in sys.path:
 from ez_music.diss_examples import DISS_EXAMPLES, DissExample  # noqa: E402
 
 SECTION_RE = re.compile(
-    r"^\[(verse|chorus|intro|outro|spoken word)\]\s*$",
+    r"^\[(verse|chorus|intro|outro|spoken word|pre-chorus|bridge|inst|breakdown)"
+    r"(?:\s*-\s*[^\]]*)?\]\s*$",
     re.IGNORECASE,
 )
 PUNCT_RE = re.compile(r"[^a-z0-9']+")
@@ -80,7 +81,7 @@ END_STOPWORDS = frozenset(
     }
 )
 
-# Phrase → the only title allowed to use it (substring, case-insensitive).
+# Phrase -> the only title allowed to use it (substring, case-insensitive).
 RESERVED_MOTIFS: tuple[tuple[str, str], ...] = (
     ("in his feels", "in his feels"),
     ("lab coat", "lab coat lecture"),
@@ -136,6 +137,107 @@ RESERVED_MOTIFS: tuple[tuple[str, str], ...] = (
     ("lab book", "lab notebook"),
     ("amen rumor", "amen rumor"),
     ("strobe claim", "strobe claim"),
+    ("frozen ercot", "frozen ercot"),
+    ("abject failure", "abject failure"),
+    ("six week", "six week clock"),
+    ("six-week", "six week clock"),
+    ("no-bid", "no-bid wire"),
+    ("no bid", "no-bid wire"),
+    ("gavel theater", "gavel theater"),
+    ("property hymn", "property hymn"),
+    ("voucher raid", "voucher raid"),
+    ("uninsured blues", "uninsured blues"),
+    ("locked stacks", "locked stacks"),
+    ("mask order", "mask order"),
+    ("mid decade", "mid decade map"),
+    ("mid-decade", "mid decade map"),
+    ("rack tax", "rack tax"),
+    ("wudu letter", "wudu letter"),
+    ("fourth term", "fourth term"),
+    ("campus cordon", "campus cordon"),
+    ("lone star tab", "lone star tab"),
+    ("river buoy", "river buoy"),
+    ("bus receipt", "bus receipt"),
+    ("guard detail", "guard detail"),
+    ("chase wreck", "chase wreck"),
+    ("frequency drop", "frequency drop"),
+    ("permitless", "permitless"),
+    ("trigger clock", "trigger clock"),
+    ("disaster stamp", "disaster stamp"),
+    ("windmill blame", "windmill blame"),
+    ("yass primary", "yass primary"),
+    ("hold request", "hold request"),
+    ("sharia plank", "sharia plank"),
+    ("invasion hymn", "invasion hymn"),
+    ("demolish hook", "demolish hook"),
+    ("thirty four counts", "thirty four counts"),
+    ("thirty-four counts", "thirty four counts"),
+    ("one eighty seven", "one eighty seven"),
+    ("one-eighty-seven", "one eighty seven"),
+    ("187 minutes", "one eighty seven"),
+    ("eleven seven eighty", "eleven seven eighty"),
+    ("11,780", "eleven seven eighty"),
+    ("11780", "eleven seven eighty"),
+    ("fake electors", "fake electors"),
+    ("bathroom boxes", "bathroom boxes"),
+    ("statement of worth", "statement of worth"),
+    ("university tab", "university tab"),
+    ("ukraine hold", "ukraine hold"),
+    ("travel memo", "travel memo"),
+    ("zero tolerance", "zero tolerance"),
+    ("zero-tolerance", "zero tolerance"),
+    ("census question", "census question"),
+    ("paris walkout", "paris walkout"),
+    ("emoluments suite", "emoluments suite"),
+    ("seven fifty", "seven fifty"),
+    ("seven-fifty", "seven fifty"),
+    ("carroll tab", "carroll tab"),
+    ("pardon flood", "pardon flood"),
+    ("ieepa wreck", "ieepa wreck"),
+    ("gold card", "gold card"),
+    ("memecoin tab", "memecoin tab"),
+    ("east wing wreck", "east wing wreck"),
+    ("metro surge", "metro surge"),
+    ("due process", "due process"),
+    ("kennedy plaque", "kennedy plaque"),
+    ("birthright order", "birthright order"),
+    ("cook firing", "cook firing"),
+    ("inspector purge", "inspector purge"),
+    ("law firm order", "law firm order"),
+    ("visa ticket", "visa ticket"),
+    ("shadow docket", "shadow docket"),
+    ("immunity hymn", "immunity hymn"),
+    ("winterize wells", "winterize wells"),
+    ("registered report", "registered report"),
+    ("named uncertainty", "named uncertainty"),
+    ("scif only", "scif only"),
+    ("hearing first", "hearing first"),
+    ("keep the match", "keep the match"),
+    ("honest census", "honest census"),
+    ("paris seat", "paris seat"),
+    ("qualified divest", "qualified divest"),
+    ("return pdf", "return pdf"),
+    ("casework screen", "casework screen"),
+    ("district door", "district door"),
+    ("levy in code", "levy in code"),
+    ("fourteenth clause", "fourteenth clause"),
+    ("one college", "one college"),
+    ("duty switch", "duty switch"),
+    ("article one", "article one"),
+    ("for-cause lock", "for-cause lock"),
+    ("for cause lock", "for-cause lock"),
+    ("ig notice", "ig notice"),
+    ("counsel stays", "counsel stays"),
+    ("prevailing wage", "prevailing wage"),
+    ("merits syllabus", "merits syllabus"),
+    ("unofficial sort", "unofficial sort"),
+    ("clemency file", "clemency file"),
+    ("congress the wing", "congress the wing"),
+    ("tie the island", "tie the island"),
+    ("decade lines", "decade lines"),
+    ("ratepayer bus", "ratepayer bus"),
+    ("open quad", "open quad"),
+    ("wrench the tap", "wrench the tap"),
 )
 
 
@@ -308,6 +410,18 @@ def test_name_stamps_at_most_once_per_verse() -> None:
                 offenders.append((title, idx, "Nill Bye", nill))
             if rake > 1:
                 offenders.append((title, idx, "Rake", rake))
+            abbott = 0
+            trump = 0
+            for line in content_lines(body):
+                low = line.lower()
+                if low.startswith("abbott") or low.startswith("greg abbott"):
+                    abbott += 1
+                if low.startswith("trump") or low.startswith("donald trump"):
+                    trump += 1
+            if abbott > 1:
+                offenders.append((title, idx, "Abbott", abbott))
+            if trump > 1:
+                offenders.append((title, idx, "Trump", trump))
     assert offenders == [], f"name stamps over cap: {offenders}"
 
 

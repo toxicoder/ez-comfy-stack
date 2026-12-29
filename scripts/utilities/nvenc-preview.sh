@@ -9,7 +9,7 @@
 #   so preview encode does not fight LTX/Wan denoise for the encoder.
 #
 # Usage:
-#   ./scripts/utilities/nvenc-preview.sh --in MASTER.mp4 --out PREVIEW.mp4 [--yes]
+#   bazelisk run //scripts:run-utility -- nvenc-preview --in MASTER.mp4 --out PREVIEW.mp4 [--yes]
 #
 # Safety:
 #   Refuses if compose comfyui is running. Dry-run by default.
@@ -100,7 +100,7 @@ cmd_run() {
     err "ffmpeg not on PATH"
     return 1
   fi
-  ffmpeg -y -i "${IN_MP4}" -c:v h264_nvenc -preset p4 -c:a aac -ar 48000 -ac 2 \
+  run_ffmpeg_logged "NVENC preview -> ${OUT_MP4}" -- ffmpeg -y -i "${IN_MP4}" -c:v h264_nvenc -preset p4 -c:a aac -ar 48000 -ac 2 \
     -b:a 128k "${OUT_MP4}"
   log "wrote ${OUT_MP4}"
 }

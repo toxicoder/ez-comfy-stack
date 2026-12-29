@@ -83,11 +83,11 @@ nunchaku_platform_tag() {
 #######################################
 # Build a candidate GitHub release wheel URL for nunchaku (no network).
 # Globals:
-#   NUNCHAKU_VERSION — default 1.2.1 (aligned with ComfyUI-nunchaku v1.2.1)
+#   NUNCHAKU_VERSION - default 1.2.1 (aligned with ComfyUI-nunchaku v1.2.1)
 # Arguments:
-#   $1  Platform tag (linux_x86_64, …)
+#   $1  Platform tag (linux_x86_64, ...)
 #   $2  Python tag (cp312)
-#   $3  CUDA tag (cu13.0)
+#   $3  CUDA tag (cu13.5)
 #   $4  Torch tag (torch2.11)
 # Outputs:
 #   URL on stdout
@@ -141,9 +141,9 @@ install_nunchaku_wheel() {
     warn "nunchaku: unsupported arch $(uname -m); skipping (optional)"
     return 0
   fi
-  # Official v1.2.1 release assets are linux_x86_64 / win_amd64 only — no aarch64
+  # Official v1.2.1 release assets are linux_x86_64 / win_amd64 only - no aarch64
   if [[ ${plat} == "linux_aarch64" ]]; then
-    warn "nunchaku: no official linux_aarch64 wheels (GB10/Spark) — skipping"
+    warn "nunchaku: no official linux_aarch64 wheels (GB10/Spark) - skipping"
     warn "*-lab-example graphs use core UNET/CLIP/VAE loaders and do not need nunchaku"
     return 0
   fi
@@ -152,7 +152,7 @@ install_nunchaku_wheel() {
   torch_mm="$(python -c 'import torch; v=torch.__version__.split("+")[0].split("."); print(f"{v[0]}.{v[1]}")' 2>/dev/null || echo "2.11")"
   # Prefer exact torch minor, then published nunchaku wheel train
   torch_cands=("${torch_mm}" "2.11" "2.10" "2.9")
-  cu_cands=("cu13.0" "cu12.8")
+  cu_cands=("cu13.5" "cu13.0" "cu12.8")
 
   local t c tried=0
   for t in "${torch_cands[@]}"; do
@@ -173,7 +173,7 @@ install_nunchaku_wheel() {
     done
   done
   warn "nunchaku wheel not available for ${plat}/${py_tag}/torch${torch_mm} after ${tried} tries (optional)"
-  warn "Do not pip install bare 'nunchaku' from PyPI — that is an unrelated stats package"
+  warn "Do not pip install bare 'nunchaku' from PyPI - that is an unrelated stats package"
   return 0
 }
 
@@ -211,6 +211,75 @@ configure_nunchaku_pack() {
 }
 
 #######################################
+# Remove a v4 git clone of ComfyUI-Manager from custom_nodes (no __init__.py).
+# Manager 4.x is pip (`comfyui_manager`) plus --enable-manager, not a pack.
+# Globals:
+#   COMFY_HOME, CUSTOM
+# Arguments:
+#   None
+# Outputs:
+#   log when a leftover tree is removed
+# Returns:
+#   0 always
+#######################################
+remove_legacy_comfyui_manager_custom_node() {
+  local custom dest
+  custom="${CUSTOM:-${COMFY_HOME}/custom_nodes}"
+  mkdir -p "${custom}"
+  for dest in "${custom}/ComfyUI-Manager" "${custom}/comfyui-manager"; do
+    if [[ -d ${dest} && ! -f ${dest}/__init__.py ]]; then
+      log "removing leftover ${dest} (Manager 4.x is pip; no custom_nodes __init__.py)"
+      rm -rf "${dest}"
+    fi
+  done
+  return 0
+}
+
+#######################################
+# Install ComfyUI-Manager as a pip package (v4) and drop leftover custom_nodes clones.
+# Fail-soft: lab graphs do not require Manager. Torch pins stay constrained.
+# Globals:
+#   COMFY_HOME, CUSTOM, COMFYUI_MANAGER_REF, VENV
+# Arguments:
+#   None
+# Outputs:
+#   Progress via log/warn
+# Returns:
+#   0 always
+#######################################
+ensure_lab_manager() {
+  local req constraint pin
+  activate_venv
+  CUSTOM="${CUSTOM:-${COMFY_HOME}/custom_nodes}"
+  mkdir -p "${CUSTOM}"
+  remove_legacy_comfyui_manager_custom_node
+  req="${COMFY_HOME}/manager_requirements.txt"
+  pin="comfyui_manager==${COMFYUI_MANAGER_REF:-4.8}"
+  constraint="$(mktemp)"
+  if declare -F write_torch_pip_constraint >/dev/null &&
+    write_torch_pip_constraint "${constraint}"; then
+    if [[ -f ${req} ]]; then
+      pip_install -r "${req}" -c "${constraint}" ||
+        warn "ComfyUI-Manager pip from ${req} failed (optional)"
+    else
+      pip_install "${pin}" -c "${constraint}" ||
+        warn "ComfyUI-Manager pip ${pin} failed (optional)"
+    fi
+  else
+    if [[ -f ${req} ]]; then
+      pip_install -r "${req}" ||
+        warn "ComfyUI-Manager pip from ${req} failed (optional)"
+    else
+      pip_install "${pin}" ||
+        warn "ComfyUI-Manager pip ${pin} failed (optional)"
+    fi
+  fi
+  rm -f "${constraint}"
+  remove_legacy_comfyui_manager_custom_node
+  return 0
+}
+
+#######################################
 # Ensure ComfyUI-VideoHelperSuite is present (required for LTX lab MP4 output).
 # Idempotent: safe on cold install and stamp-present refresh.
 # Globals:
@@ -235,11 +304,22 @@ ensure_lab_video_nodes() {
   return 0
 }
 
+# Official llama-cpp-python CPU wheels. PyPI is sdist-only; --only-binary
+# against PyPI always misses on DGX Spark. Pins live in llama-cpp-cpu.sh.
+# shellcheck source=llama-cpp-cpu.sh disable=SC1091
+source "$(cd "$(dirname "${BASH_SOURCE[0]:-$0}")" && pwd)/llama-cpp-cpu.sh"
+# Chatterbox V3 zip + extras (setuptools<82 for PerTh). Guarded if common.sh
+# already sourced this file.
+# shellcheck source=chatterbox-tts.sh disable=SC1091
+source "$(cd "$(dirname "${BASH_SOURCE[0]:-$0}")" && pwd)/chatterbox-tts.sh"
+
 #######################################
-# Install llama-cpp-python with CUDA off so prompt enhance stays on the CPU.
-# Fail-soft: Enhance nodes pass through if this wheel is missing.
+# Install llama-cpp-python CPU wheel so prompt enhance stays off the GPU.
+# CPU extra-index is --index-url (not only extra-index) so pip does not stop
+# on PyPI's sdist. Direct GitHub wheel URL is the fallback. No cmake, no CUDA
+# extra-index. Fail-soft: Enhance/dub pass through if missing; Queue can heal.
 # Globals:
-#   None
+#   LLAMA_CPP_CPU_INDEX, PYPI_SIMPLE_INDEX, LLAMA_CPP_CPU_PKG
 # Arguments:
 #   None
 # Outputs:
@@ -248,22 +328,29 @@ ensure_lab_video_nodes() {
 #   0 always (soft-fail)
 #######################################
 install_llama_cpp_cpu() {
-  if pip_install --only-binary=:all: llama-cpp-python; then
+  local -a args=()
+  while IFS= read -r tok; do
+    args+=("${tok}")
+  done < <(llama_cpp_cpu_pip_index_args)
+  if pip_install "${args[@]}"; then
     log "llama-cpp-python (CPU wheel) installed for prompt enhance"
     return 0
   fi
-  log "No llama-cpp-python wheel; compiling with GGML_CUDA=OFF"
-  if CMAKE_ARGS="-DGGML_CUDA=OFF" pip_install llama-cpp-python; then
-    log "llama-cpp-python (CPU) installed for prompt enhance"
+  args=()
+  while IFS= read -r tok; do
+    args+=("${tok}")
+  done < <(llama_cpp_direct_wheel_pip_args)
+  if [[ ${#args[@]} -gt 0 ]] && pip_install "${args[@]}"; then
+    log "llama-cpp-python (CPU wheel) installed from GitHub release"
     return 0
   fi
-  warn "llama-cpp-python install failed — Prompt Enhance will pass through until rebuilt"
+  warn "llama-cpp-python CPU wheel pip failed - Enhance/dub will pass through until Queue heals the wheel"
   return 0
 }
 
 #######################################
 # Optional faster-whisper for local dub ASR. Fail-soft. Independent of clone.
-# chatterbox-tts pins torch==2.6.0 — never install it on the same pip command.
+# chatterbox-tts pins torch==2.6.0 - never install it on the same pip command.
 # Globals:
 #   None
 # Arguments:
@@ -278,13 +365,15 @@ install_faster_whisper_wheel() {
     log "faster-whisper installed for local dub ASR"
     return 0
   fi
-  warn "faster-whisper pip failed — Queue writes empty mix until: pip install faster-whisper"
+  warn "faster-whisper pip failed - Queue writes empty mix until: pip install faster-whisper"
   return 0
 }
 
 #######################################
-# Optional chatterbox-tts for local dub clone. Fail-soft. --no-deps so the
-# package cannot pin torch==2.6.0 / transformers==5.2.0 over the lab venv.
+# Optional chatterbox-tts for local dub clone. Fail-soft. Install setuptools<82
+# (PerTh / pkg_resources) then the GitHub zip (PyPI 0.1.7 has no t3_model=v3)
+# with --no-deps so the package cannot pin torch==2.6.0 / transformers==5.2.0
+# over the lab venv.
 # Globals:
 #   None
 # Arguments:
@@ -295,29 +384,30 @@ install_faster_whisper_wheel() {
 #   0 always (soft-fail)
 #######################################
 install_chatterbox_wheel() {
-  local -a extras=(
-    librosa
-    s3tokenizer
-    resemble-perth
-    conformer
-    pykakasi
-    pyloudnorm
-    omegaconf
-  )
+  local zip pin
+  local -a extras=()
+  zip="$(chatterbox_tts_zip_url)"
+  pin="$(chatterbox_setuptools_pin)"
+  while IFS= read -r tok; do
+    extras+=("${tok}")
+  done < <(chatterbox_clone_extra_packages)
+  # Downgrade setuptools 82+ so resemble-perth can import pkg_resources.
+  pip_install "${pin}" ||
+    warn "setuptools pin pip failed - PerTh watermarker may be missing"
   pip_install --upgrade-strategy only-if-needed "${extras[@]}" ||
-    warn "chatterbox extras pip failed — clone may still miss"
-  if pip_install --no-deps chatterbox-tts; then
-    log "chatterbox-tts installed --no-deps (did not pin torch)"
+    warn "chatterbox extras pip failed - clone may still miss"
+  if pip_install --upgrade --force-reinstall --no-deps "${zip}"; then
+    log "chatterbox-tts V3 source installed --no-deps (did not pin torch)"
     return 0
   fi
-  warn "chatterbox-tts --no-deps failed — clone status will name the miss"
+  warn "chatterbox-tts --no-deps failed - clone status will name the miss"
   return 0
 }
 
 #######################################
 # Optional faster-whisper + chatterbox-tts for local dub. Fail-soft.
 # Installs ASR first so a clone miss cannot block transcription.
-# Does not pull weights (download-dub). Missing wheels → empty mix + Dub status.
+# Does not pull weights (download-dub). Missing wheels -> empty mix + Dub status.
 # Globals:
 #   None
 # Arguments:
@@ -353,13 +443,13 @@ install_sage_wheel_if_pinned() {
     return 0
   fi
   if [[ -z ${sha} ]]; then
-    warn "LAB_SAGE_WHEEL_URL set without LAB_SAGE_WHEEL_SHA256 — refusing Sage wheel"
+    warn "LAB_SAGE_WHEEL_URL set without LAB_SAGE_WHEEL_SHA256 - refusing Sage wheel"
     return 0
   fi
   log "SageAttention pinned wheel requested (sha256=${sha})"
   warn "Kitchen remains the Comfy CLI default; do not pass --use-sage-attention with --use-ck-attention"
   if pip_install "${url}"; then
-    log "Sage wheel pip ok — verify torch ABI before switching attention flags"
+    log "Sage wheel pip ok - verify torch ABI before switching attention flags"
   else
     warn "Sage wheel install failed (optional; Kitchen stays default)"
   fi
@@ -383,8 +473,8 @@ phase_nodes() {
   activate_venv
   CUSTOM="${COMFY_HOME}/custom_nodes"
   mkdir -p "${CUSTOM}"
-  clone_node "https://github.com/ltdrdata/ComfyUI-Manager.git" "ComfyUI-Manager" \
-    "${COMFYUI_MANAGER_REF:-}"
+  # Manager 4.x is pip (manager_requirements.txt) + --enable-manager, not a clone.
+  ensure_lab_manager
   # Required for ltx-*-lab-example VHS_VideoCombine MP4 output
   ensure_lab_video_nodes || return 1
   clone_node "https://github.com/nunchaku-ai/ComfyUI-nunchaku.git" "ComfyUI-nunchaku" \
@@ -398,10 +488,9 @@ phase_nodes() {
   clone_node "https://github.com/Zehong-Ma/ComfyUI-MagCache.git" "ComfyUI-MagCache" \
     "${COMFYUI_MAGCACHE_REF}" ||
     warn "ComfyUI-MagCache unavailable (Wan 5B draft MagCache extra still documents the pin)"
-  # OpenCut MIT embed (not the Rust rewrite, not a hosted Next.js stack).
-  clone_node "https://github.com/jtydhr88/ComfyUI-OpenCut.git" "ComfyUI-OpenCut" \
-    "${COMFYUI_OPENCUT_REF}" ||
-    warn "ComfyUI-OpenCut unavailable (timeline embed is optional)"
+  # No in-browser timeline node lives here. The recommended editor is PxTicks/vlo
+  # (AGPL-3.0), which runs on the host and drives this ComfyUI over its live
+  # bridge, so the image stays free of editor code. See docs/vlo.mdx.
   # GPL LTX Director: clone into the Comfy volume only when opted in. Not vendored.
   if [[ ${LAB_ENABLE_LTX_DIRECTOR:-0} == "1" ]]; then
     clone_node "https://github.com/WhatDreamsCost/WhatDreamsCost-ComfyUI.git" \
@@ -415,4 +504,9 @@ phase_nodes() {
   configure_nunchaku_pack
   install_llama_cpp_cpu
   install_dub_wheels
+  if pip_install mutagen; then
+    log "mutagen installed for album FLAC/MP3 tags"
+  else
+    warn "mutagen pip failed - album tags write sidecar JSON only"
+  fi
 }

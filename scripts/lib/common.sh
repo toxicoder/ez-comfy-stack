@@ -16,7 +16,7 @@
 #
 
 # ANSI-C quotes so colors are real ESC bytes (printf %s and echo -e both work).
-# Single-quoted '\033…' stays literal and breaks hf_progress_emit TTY lines.
+# Single-quoted '\033...' stays literal and breaks hf_progress_emit TTY lines.
 # shellcheck disable=SC2034
 GREEN=$'\033[0;32m'
 YELLOW=$'\033[0;33m'
@@ -28,7 +28,7 @@ _RWSF_CHILD_PID=""
 _RWSF_EXTRA_PIDS=""
 
 #######################################
-# Kill a PID and its process group (INT → TERM → KILL). Never hangs forever.
+# Kill a PID and its process group (INT -> TERM -> KILL). Never hangs forever.
 # Globals:
 #   None
 # Arguments:
@@ -47,9 +47,9 @@ kill_pid_tree() {
   if ! kill -0 "${pid}" 2>/dev/null; then
     return 0
   fi
-  # Disable job-control notifications ([1]+ Terminated …)
+  # Disable job-control notifications ([1]+ Terminated ...)
   set +m 2>/dev/null || true
-  log "Stopping ${label} (PID ${pid})…"
+  log "Stopping ${label} (PID ${pid})..."
   kill -INT -- "-${pid}" 2>/dev/null || kill -INT "${pid}" 2>/dev/null || true
   for i in 1 2 3 4 5; do
     kill -0 "${pid}" 2>/dev/null || return 0
@@ -83,10 +83,10 @@ run_with_signal_forwarding() {
   "$@" &
   child=$!
   _RWSF_CHILD_PID="${child}"
-  # Trap-only handler: SC2329/SC2317 — ShellCheck does not see string trap refs as calls
+  # Trap-only handler: SC2329/SC2317 - ShellCheck does not see string trap refs as calls
   # shellcheck disable=SC2317,SC2329
   _rwsf_on_signal() {
-    log "Interrupted — stopping download process tree…"
+    log "Interrupted - stopping download process tree..."
     kill_pid_tree "${_RWSF_CHILD_PID}" "download"
     local extra
     for extra in ${_RWSF_EXTRA_PIDS:-}; do
@@ -121,7 +121,11 @@ run_with_signal_forwarding() {
 #   0
 #######################################
 log() {
-  echo -e "${GREEN}[ez-comfy]${NC} $*" >&2
+  if [[ -z ${NO_COLOR:-} && -t 2 ]]; then
+    echo -e "${GREEN}[ez-comfy]${NC} $*" >&2
+  else
+    echo "[ez-comfy] $*" >&2
+  fi
 }
 
 #######################################
@@ -136,7 +140,11 @@ log() {
 #   0
 #######################################
 warn() {
-  echo -e "${YELLOW}[ez-comfy][WARN]${NC} $*" >&2
+  if [[ -z ${NO_COLOR:-} && -t 2 ]]; then
+    echo -e "${YELLOW}[ez-comfy][WARN]${NC} $*" >&2
+  else
+    echo "[ez-comfy][WARN] $*" >&2
+  fi
 }
 
 #######################################
@@ -152,24 +160,44 @@ warn() {
 #   0 (caller controls process exit)
 #######################################
 err() {
-  echo -e "${RED}[ez-comfy][ERROR]${NC} $*" >&2
+  if [[ -z ${NO_COLOR:-} && -t 2 ]]; then
+    echo -e "${RED}[ez-comfy][ERROR]${NC} $*" >&2
+  else
+    echo "[ez-comfy][ERROR] $*" >&2
+  fi
 }
 
 #######################################
-# Log an error and terminate the process with status 1.
+# Log an error, offer a bug-report handoff, terminate with status 1.
+#
+# The handoff is one-shot: EZ_BUG_HINT_SHOWN stops the manage.sh EXIT trap
+# from repeating the same hint for the same failing run, and bug_report_hint
+# stays silent under bats and when stderr is not a terminal.
 # Globals:
-#   None
+#   EZ_BUG_SURFACE (report surface, default "cli")
+#   EZ_CLI_COMMAND (the command line the operator ran, may be empty)
+#   EZ_BUG_HINT_SHOWN (set to 1 here; read by the manage.sh EXIT trap)
 # Arguments:
 #   $@ - Error message fragments passed to err
 # Outputs:
-#   Writes to stderr via err
+#   Writes to stderr via err, then the bug-report hint on stderr
 # Returns:
 #   Does not return; exits 1
 #######################################
 die() {
   err "$@"
+  if [[ -z ${EZ_BUG_HINT_SHOWN:-} ]] && declare -f bug_report_hint >/dev/null 2>&1; then
+    EZ_BUG_HINT_SHOWN=1
+    bug_report_hint "${EZ_BUG_SURFACE:-cli}" "${EZ_CLI_COMMAND:-}" 1
+  fi
   exit 1
 }
+
+# shellcheck source=progress.sh disable=SC1091
+source "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/progress.sh"
+
+# shellcheck source=bug_report.sh disable=SC1091
+source "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/bug_report.sh"
 
 #######################################
 # Load a .env file from a directory if present (best-effort).
@@ -301,7 +329,7 @@ resolve_docker_on_path() {
 print_docker_install_hints() {
   local user
   user="$(id -un)"
-  err "docker missing — install Docker CE (not snap) on DGX Spark:"
+  err "docker missing - install Docker CE (not snap) on DGX Spark:"
   err "  ./scripts/manage.sh setup --install-docker"
   err "  # or non-interactive:"
   err "  LAB_NON_INTERACTIVE=1 LAB_CONFIRM_TOKEN=yes SETUP_INSTALL_DOCKER=1 ./scripts/manage.sh setup"
@@ -458,7 +486,7 @@ EOF
 
   log "Installing Docker CE (apt preferred; may take a few minutes)..."
 
-  # Snap docker breaks GPU tooling — remove if present
+  # Snap docker breaks GPU tooling - remove if present
   if command -v snap >/dev/null 2>&1 && snap list docker >/dev/null 2>&1; then
     warn "Removing snap docker (prefer apt docker-ce for NVIDIA)"
     sudo snap remove docker 2>/dev/null || true
@@ -466,8 +494,10 @@ EOF
 
   local apt_ok=0
   if command -v apt-get >/dev/null 2>&1; then
+    log "apt-get update (package lists)..."
     if sudo apt-get update -qq &&
-      sudo DEBIAN_FRONTEND=noninteractive apt-get install -y \
+      run_with_heartbeat "apt-get install docker-ce" -- \
+        sudo DEBIAN_FRONTEND=noninteractive apt-get install -y \
         docker-ce docker-ce-cli containerd.io docker-compose-plugin; then
       apt_ok=1
     else
@@ -503,7 +533,7 @@ EOF
       sudo systemctl restart docker 2>/dev/null || true
     fi
   elif command -v nvidia-smi >/dev/null 2>&1; then
-    warn "nvidia-smi present but nvidia-ctk missing — install nvidia-container-toolkit for GPU containers"
+    warn "nvidia-smi present but nvidia-ctk missing - install nvidia-container-toolkit for GPU containers"
   fi
 
   # Refresh PATH for common install locations
@@ -525,7 +555,7 @@ EOF
   fi
 
   if ! id -nG 2>/dev/null | grep -qw docker; then
-    warn "docker group not active in this shell yet — run: newgrp docker   (or re-login SSH)"
+    warn "docker group not active in this shell yet - run: newgrp docker   (or re-login SSH)"
   fi
   return 0
 }
@@ -579,13 +609,13 @@ check_docker_preflight() {
       return 0
       ;;
     1)
-      err "docker permission denied — user not active in docker group for this session"
+      err "docker permission denied - user not active in docker group for this session"
       err "  newgrp docker   # or disconnect/reconnect SSH"
       err "  # ensure: sudo usermod -aG docker $(id -un)"
       return 1
       ;;
     2)
-      err "docker daemon not reachable — is the service running?"
+      err "docker daemon not reachable - is the service running?"
       err "  sudo systemctl status docker"
       err "  sudo systemctl start docker"
       return 1
@@ -645,7 +675,58 @@ ensure_models_dir() {
 }
 
 #######################################
-# Ensure COMFY_OUTPUT_DIR exists and is writable (generated PNG/MP4).
+# Host layout dirs under COMFY_OUTPUT_DIR (input, operator nodes, Comfy user/).
+# Includes ancestors so sudo-heal can chown a root-owned _user before mkdir
+# of _rescued. Does not list generated media files.
+# Globals:
+#   None
+# Arguments:
+#   None
+# Outputs:
+#   One relative directory path per line on stdout
+# Returns:
+#   0
+#######################################
+lab_comfy_output_layout_dirs() {
+  cat <<'EOF'
+input
+custom-nodes-user
+comfy-user
+comfy-user/default
+comfy-user/default/workflows
+comfy-user/default/workflows/_user
+comfy-user/default/workflows/_user/_rescued
+EOF
+}
+
+#######################################
+# Soft-warn when a COMFY_OUTPUT_DIR layout dir exists but is not writable.
+# Doctor stays a check: setup / start sudo-heal. Does not recurse into media.
+# Globals:
+#   COMFY_OUTPUT_DIR
+# Arguments:
+#   $1 - Output root (default COMFY_OUTPUT_DIR or /mnt/comfy-output)
+# Outputs:
+#   warn on stderr when a nested layout dir is not writable
+# Returns:
+#   0
+#######################################
+warn_unwritable_comfy_output_layout() {
+  local dir="${1:-${COMFY_OUTPUT_DIR:-/mnt/comfy-output}}"
+  local rel
+  while IFS= read -r rel; do
+    [[ -z ${rel} ]] && continue
+    if [[ -d ${dir}/${rel} && ! -w ${dir}/${rel} ]]; then
+      warn "COMFY_OUTPUT_DIR/${rel}=${dir}/${rel} is not writable - setup / start will sudo-heal"
+      return 0
+    fi
+  done < <(lab_comfy_output_layout_dirs)
+  return 0
+}
+
+#######################################
+# Ensure COMFY_OUTPUT_DIR and layout dirs exist and are writable.
+# Tries mkdir -p as the current user; never uses sudo.
 # Globals:
 #   COMFY_OUTPUT_DIR (read when $1 omitted)
 # Arguments:
@@ -657,14 +738,24 @@ ensure_models_dir() {
 #######################################
 ensure_comfy_output_dir() {
   local dir="${1:-${COMFY_OUTPUT_DIR:-/mnt/comfy-output}}"
+  local rel user group
+  user="$(id -un)"
+  group="$(id -gn)"
   ensure_writable_host_dir COMFY_OUTPUT_DIR "${dir}" || return 1
   # Start images, Comfy user/ (history, operator workflows), and operator
   # custom-node packs live beside generated PNG/MP4 so they survive image
   # pulls, pin refresh, and volume cleanup.
-  mkdir -p \
-    "${dir}/input" \
-    "${dir}/custom-nodes-user" \
-    "${dir}/comfy-user/default/workflows/_user" || return 1
+  while IFS= read -r rel; do
+    [[ -z ${rel} ]] && continue
+    mkdir -p "${dir}/${rel}" 2>/dev/null || true
+    if [[ -d ${dir}/${rel} && -w ${dir}/${rel} ]]; then
+      continue
+    fi
+    err "COMFY_OUTPUT_DIR layout ${dir}/${rel} is not writable."
+    err "  ./scripts/manage.sh setup"
+    err "  # or: sudo mkdir -p '${dir}/${rel}' && sudo chown ${user}:${group} '${dir}/${rel}'"
+    return 1
+  done < <(lab_comfy_output_layout_dirs)
 }
 
 #######################################
@@ -719,7 +810,9 @@ prepare_models_dir() {
 }
 
 #######################################
-# Create COMFY_OUTPUT_DIR with sudo/chown when needed.
+# Create COMFY_OUTPUT_DIR and layout dirs; sudo-heal each dir when needed.
+# Does not recurse chown over generated PNG/MP4 or operator JSON.
+# Skips sudo when LAB_NO_SUDO=1 (tests / restricted environments).
 # Globals:
 #   LAB_NO_SUDO, COMFY_OUTPUT_DIR
 # Arguments:
@@ -727,10 +820,16 @@ prepare_models_dir() {
 # Outputs:
 #   Status via log/warn/err
 # Returns:
-#   0 when writable afterward; 1 on failure
+#   0 when the root and layout dirs exist and are writable; 1 on failure
 #######################################
 prepare_comfy_output_dir() {
-  prepare_writable_host_dir COMFY_OUTPUT_DIR "${1:-${COMFY_OUTPUT_DIR:-/mnt/comfy-output}}"
+  local dir="${1:-${COMFY_OUTPUT_DIR:-/mnt/comfy-output}}"
+  local rel
+  prepare_writable_host_dir COMFY_OUTPUT_DIR "${dir}" || return 1
+  while IFS= read -r rel; do
+    [[ -z ${rel} ]] && continue
+    prepare_writable_layout_dir "${dir}/${rel}" || return 1
+  done < <(lab_comfy_output_layout_dirs)
 }
 
 #######################################
@@ -788,13 +887,13 @@ warn_unwritable_comfy_layout() {
     return 0
   fi
   if [[ ! -w ${comfy} ]]; then
-    warn "MODELS_DIR/comfy=${comfy} is not writable — download-models / setup / start will sudo-heal"
+    warn "MODELS_DIR/comfy=${comfy} is not writable - download-models / setup / start will sudo-heal"
     return 0
   fi
   while IFS= read -r sub; do
     [[ -z ${sub} ]] && continue
     if [[ -d ${comfy}/${sub} && ! -w ${comfy}/${sub} ]]; then
-      warn "MODELS_DIR/comfy/${sub} is not writable — download-models / setup / start will sudo-heal"
+      warn "MODELS_DIR/comfy/${sub} is not writable - download-models / setup / start will sudo-heal"
       return 0
     fi
   done < <(lab_comfy_layout_subdirs)
@@ -803,8 +902,9 @@ warn_unwritable_comfy_layout() {
 
 #######################################
 # Create one layout directory; sudo-heal mkdir/chown/chmod when not writable.
-# Used for MODELS_DIR/comfy/<sub> and ln_sfn_relative dest dirs. Does not
-# recurse into HF snapshots. Skips sudo when LAB_NO_SUDO=1.
+# Used for MODELS_DIR/comfy/<sub>, COMFY_OUTPUT_DIR layout dirs, and
+# ln_sfn_relative dest dirs. Does not recurse into HF snapshots or media.
+# Skips sudo when LAB_NO_SUDO=1.
 # Globals:
 #   LAB_NO_SUDO
 # Arguments:
@@ -1059,7 +1159,7 @@ EOF
   mkdir -p "${bindir}" "${home}/.hf-cli"
   export PATH="${bindir}:${PATH}"
   errf="$(mktemp)"
-  log "hf CLI not found; attempting install…"
+  log "hf CLI not found; attempting install..."
 
   # Nested helpers are indented so the coverage inventory does not collect them.
   # shellcheck disable=SC2317,SC2329
@@ -1226,7 +1326,7 @@ _hf_pid_is_protected() {
 #######################################
 # Clear stale Hugging Face download locks under a models root.
 # By default may stop *orphan* hf PIDs (never the active download PIDs).
-# locks_only=1 (mid-download): remove unheld .lock files only — never pkill.
+# locks_only=1 (mid-download): remove unheld .lock files only - never pkill.
 # Globals:
 #   HF_LOCK_CLEAR, HF_LOCK_CLEAR_FORCE, _HF_PROTECTED_PIDS, MODELS_DIR
 # Arguments:
@@ -1253,7 +1353,7 @@ clear_stale_hf_locks() {
     return 0
   fi
 
-  log "Checking for stale Hugging Face download locks under ${root} …"
+  log "Checking for stale Hugging Face download locks under ${root} ..."
 
   # Never kill our own active download (mid-download cleanup = locks only).
   # Skip process sweep under LAB_HERMETIC=1: parallel BATS files share a host PID
@@ -1333,7 +1433,7 @@ clear_stale_hf_locks() {
     if [[ ${locks_only} -eq 1 ]]; then
       log "download still holds ${active} lock(s) (normal while hf runs)"
     else
-      warn "${active} lock(s) still held by live processes — wait or HF_LOCK_CLEAR_FORCE=1"
+      warn "${active} lock(s) still held by live processes - wait or HF_LOCK_CLEAR_FORCE=1"
     fi
   fi
   if [[ ${removed} -eq 0 && ${active} -eq 0 ]]; then
@@ -1377,7 +1477,7 @@ explain_hf_download_error() {
   fi
 
   if [[ ${text} =~ GatedRepoError|not\ in\ the\ authorized\ list|restricted\ and\ you\ are\ not|Cannot\ access\ gated\ repo ]]; then
-    err "Hugging Face gated model — access not granted for: ${repo}"
+    err "Hugging Face gated model - access not granted for: ${repo}"
     err "  Token identity: $(hf_auth_identity)"
     err "  1. Open https://huggingface.co/${repo}"
     err "  2. Log in as the SAME account that owns HF_TOKEN and click Agree / accept the license"
@@ -1535,8 +1635,11 @@ EOF
 
 #######################################
 # Refuse MiniMax H3 (US Excluded Territory for weights and outputs).
+#
+# A policy refusal is not a defect, so it claims the one-shot bug-handoff
+# flag and the failing run stays a refusal with no filing hint.
 # Globals:
-#   None
+#   EZ_BUG_HINT_SHOWN (set to 1 to suppress the bug handoff for this run)
 # Arguments:
 #   None
 # Outputs:
@@ -1546,6 +1649,7 @@ EOF
 #######################################
 refuse_minimax_h3() {
   err "MiniMax H3 is banned (US Excluded Territory for weights AND outputs). See docs/licenses.md"
+  EZ_BUG_HINT_SHOWN=1
   return 1
 }
 
@@ -1598,7 +1702,7 @@ check_lab_models_ready() {
   local rel path missing=0 link_tgt
   local comfy="${root}/comfy"
   if [[ ! -d ${comfy} ]]; then
-    warn "lab models: ${comfy} missing — run ./scripts/manage.sh download-models"
+    warn "lab models: ${comfy} missing - run ./scripts/manage.sh download-models"
     return 1
   fi
   while IFS= read -r rel; do
@@ -1609,14 +1713,14 @@ check_lab_models_ready() {
       if [[ -L ${path} ]]; then
         link_tgt="$(readlink "${path}" 2>/dev/null || true)"
         if [[ ${link_tgt} == /* ]]; then
-          warn "lab model absolute symlink (container-fragile): ${rel} → ${link_tgt}"
+          warn "lab model absolute symlink (container-fragile): ${rel} -> ${link_tgt}"
           warn "  Re-run ./scripts/manage.sh download-models to rewrite relative links"
         fi
       fi
       log "lab model ok: ${rel}"
     else
       if [[ -L ${path} ]]; then
-        warn "lab model BROKEN symlink: ${rel} → $(readlink "${path}" 2>/dev/null || echo '?')"
+        warn "lab model BROKEN symlink: ${rel} -> $(readlink "${path}" 2>/dev/null || echo '?')"
       else
         warn "lab model MISSING: ${rel}"
       fi
@@ -1624,7 +1728,7 @@ check_lab_models_ready() {
     fi
   done < <(lab_expected_model_relpaths)
   if [[ ${missing} -gt 0 ]]; then
-    warn "Missing ${missing} lab model(s) under ${comfy} — run ./scripts/manage.sh download-models"
+    warn "Missing ${missing} lab model(s) under ${comfy} - run ./scripts/manage.sh download-models"
     warn "Then restart so Comfy models/* re-link to /models/comfy/*"
     if [[ ! -e ${comfy}/diffusion_models/ltx-2.5-22b-distilled-transformer-comfy-int8-convrot.safetensors ]]; then
       warn "LTX-2.5 is gated: accept the license as the HF_TOKEN user at https://huggingface.co/Lightricks/LTX-2.5"
@@ -1750,9 +1854,9 @@ warn_hf_resume_stall() {
   local secs="${2:-30}"
   local n
   n="$(count_hf_incomplete "${dest}")"
-  warn "resume stall: ${n} incomplete, 0 MiB/s for ${secs}s — live hf holds the lock."
+  warn "resume stall: ${n} incomplete, 0 MiB/s for ${secs}s - live hf holds the lock."
   warn "FORCE-clearing locks will not unstick this. Ctrl+C, then:"
-  warn "  ./scripts/manage.sh reset-hf-partials --yes"
+  warn "  bazelisk run //:manage -- reset-hf-partials --yes"
   warn "  ./scripts/manage.sh download-models"
   warn "or: ./scripts/manage.sh download-models --drop-incomplete"
 }
@@ -1832,86 +1936,6 @@ hf_progress_label() {
 }
 
 #######################################
-# Format kibibytes as a human size (MiB or GiB).
-# Globals:
-#   None
-# Arguments:
-#   $1  Size in KiB (integer)
-# Outputs:
-#   e.g. "179 MiB" or "28.4 GiB" on stdout
-# Returns:
-#   0
-#######################################
-hf_format_mib() {
-  local kib="${1:-0}"
-  if [[ ${kib} -lt 0 ]]; then
-    kib=0
-  fi
-  if [[ ${kib} -ge 1048576 ]]; then
-    awk -v k="${kib}" 'BEGIN { printf "%.1f GiB", k / 1048576 }'
-  else
-    awk -v k="${kib}" 'BEGIN { printf "%d MiB", int(k / 1024) }'
-  fi
-}
-
-#######################################
-# Format a transfer rate from KiB delta over seconds.
-# Globals:
-#   None
-# Arguments:
-#   $1  Delta KiB (integer; may be 0)
-#   $2  Interval seconds (positive integer)
-# Outputs:
-#   e.g. "13.7 MiB/s" on stdout
-# Returns:
-#   0
-#######################################
-hf_format_rate() {
-  local delta_kib="${1:-0}"
-  local interval_s="${2:-10}"
-  if [[ ${interval_s} -le 0 ]]; then
-    interval_s=1
-  fi
-  if [[ ${delta_kib} -le 0 ]]; then
-    echo "0 MiB/s"
-    return 0
-  fi
-  awk -v d="${delta_kib}" -v s="${interval_s}" 'BEGIN {
-    mibs = (d / 1024) / s
-    if (mibs >= 100) printf "%.0f MiB/s", mibs
-    else if (mibs >= 10) printf "%.1f MiB/s", mibs
-    else printf "%.2f MiB/s", mibs
-  }'
-}
-
-#######################################
-# Format elapsed seconds as m:ss or h:mm:ss.
-# Globals:
-#   None
-# Arguments:
-#   $1  Elapsed seconds
-# Outputs:
-#   Time string on stdout
-# Returns:
-#   0
-#######################################
-hf_format_elapsed() {
-  local secs="${1:-0}"
-  local h m s
-  if [[ ${secs} -lt 0 ]]; then
-    secs=0
-  fi
-  h=$((secs / 3600))
-  m=$(((secs % 3600) / 60))
-  s=$((secs % 60))
-  if [[ ${h} -gt 0 ]]; then
-    printf '%d:%02d:%02d' "${h}" "${m}" "${s}"
-  else
-    printf '%d:%02d' "${m}" "${s}"
-  fi
-}
-
-#######################################
 # Build progress body (no [ez-comfy] prefix).
 # Globals:
 #   None
@@ -1930,47 +1954,7 @@ hf_progress_line() {
   local size="${2:-0 MiB}"
   local rate="${3:-0 MiB/s}"
   local elapsed="${4:-0:00}"
-  printf '↓ %s  %s  %s  elapsed %s' "${label}" "${size}" "${rate}" "${elapsed}"
-}
-
-#######################################
-# Emit a progress line: rewrite on TTY stderr, log newline otherwise.
-# Globals:
-#   GREEN, NC, _HF_PROGRESS_ON_TTY (set to 1 after TTY emit)
-# Arguments:
-#   $1  Body line (without prefix)
-# Outputs:
-#   Progress to stderr
-# Returns:
-#   0
-#######################################
-hf_progress_emit() {
-  local body="${1:-}"
-  if [[ -t 2 ]]; then
-    # Clear line + rewrite so we never smash with prior content
-    printf '\r\033[K%s[ez-comfy]%s %s' "${GREEN}" "${NC}" "${body}" >&2
-    _HF_PROGRESS_ON_TTY=1
-  else
-    log "${body}"
-  fi
-}
-
-#######################################
-# End a TTY progress rewrite so the next log starts on a new line.
-# Globals:
-#   _HF_PROGRESS_ON_TTY
-# Arguments:
-#   None
-# Outputs:
-#   Optional newline on stderr
-# Returns:
-#   0
-#######################################
-hf_progress_newline() {
-  if [[ ${_HF_PROGRESS_ON_TTY:-0} == "1" ]]; then
-    printf '\n' >&2
-    _HF_PROGRESS_ON_TTY=0
-  fi
+  printf 'v %s  %s  %s  elapsed %s' "${label}" "${size}" "${rate}" "${elapsed}"
 }
 
 #######################################
@@ -1985,11 +1969,12 @@ hf_progress_newline() {
 #   LAB_MOCK_HF_DOWNLOAD, HF_TOKEN (read by hub), HF_HOME (caller may set),
 #   LAB_DEBUG, HF_DOWNLOAD_DEBUG, CI, HF_HUB_DISABLE_TELEMETRY,
 #   HF_DOWNLOAD_MAX_WORKERS, HF_PROGRESS (0 disables progress lines),
-#   HF_PROGRESS_INTERVAL (seconds, default 10), HF_LOCK_CLEAR_MID,
-#   HF_RESUME_STALL_S (default 90), HF_RESUME_RETRY (default 1)
+#   HF_PROGRESS_INTERVAL (seconds, default 10), HF_EXPECTED_KIB (optional ETA),
+#   HF_LOCK_CLEAR_MID, HF_RESUME_STALL_S (default 90), HF_RESUME_RETRY (default 1)
 # Arguments:
 #   $@ - Passed to `hf download` / `huggingface-cli download`
-#        (typically REPO --local-dir PATH)
+#        (typically REPO --local-dir PATH, optionally --include GLOB and
+#        --revision SHA for a pinned opt-in pack)
 # Outputs:
 #   Progress via controlled UI; friendly errors on failure; mock writes .mock
 # Returns:
@@ -2045,8 +2030,21 @@ hf_download() {
         *FLUX.2-klein-4b-nvfp4*)
           echo "mock" >"${dest}/flux-2-klein-4b-nvfp4.safetensors"
           ;;
+        *FLUX.2-klein-base-9b-fp8*)
+          echo "mock" >"${dest}/flux-2-klein-base-9b-fp8.safetensors"
+          ;;
+        *FLUX.2-klein-9b-fp8* | *FLUX.2-klein-9B-fp8*)
+          echo "mock" >"${dest}/flux-2-klein-9b-fp8.safetensors"
+          ;;
         *FLUX.2-klein-9b-nvfp4* | *FLUX.2-klein-9B-nvfp4*)
           echo "mock" >"${dest}/flux-2-klein-9b-nvfp4.safetensors"
+          ;;
+        *FLUX.2-small-decoder*)
+          echo "mock" >"${dest}/full_encoder_small_decoder.safetensors"
+          ;;
+        *flux2-klein-9B* | *flux2-klein-9b*)
+          mkdir -p "${dest}/split_files/text_encoders"
+          echo "mock" >"${dest}/split_files/text_encoders/qwen_3_8b_fp8mixed.safetensors"
           ;;
         *Nunchaku* | *nunchaku*)
           echo "mock" >"${dest}/flux-klein-nunchaku.safetensors"
@@ -2064,7 +2062,7 @@ hf_download() {
     export HF_HOME="${MODELS_DIR}"
   fi
   # Non-interactive hub; we own progress UI (disable tqdm smash with heartbeat)
-  # Do not set force-download — hub resumes *.incomplete and skips up-to-date files.
+  # Do not set force-download - hub resumes *.incomplete and skips up-to-date files.
   export CI="${CI:-1}"
   export HF_HUB_DISABLE_TELEMETRY="${HF_HUB_DISABLE_TELEMETRY:-1}"
   export PYTHONUNBUFFERED=1
@@ -2075,8 +2073,29 @@ hf_download() {
   fi
 
   hf_log="$(mktemp)"
-  local -a hf_args=("$@")
   local dest_dir="" prev_a="" a
+  # Optional caller pin (opt-in packs only): strip any --revision pair here and
+  # re-add it below only when it carries a sha and the hf CLI advertises it, so an
+  # empty value never reaches `hf download`. Same shape as the --token check.
+  local hf_revision="" prev_r="" drop_next=0
+  local -a hf_args=()
+  for a in "$@"; do
+    if [[ ${prev_r} == "--revision" ]]; then
+      hf_revision="${a}"
+    fi
+    prev_r="${a}"
+  done
+  for a in "$@"; do
+    if [[ ${drop_next} -eq 1 ]]; then
+      drop_next=0
+      continue
+    fi
+    if [[ ${a} == "--revision" ]]; then
+      drop_next=1
+      continue
+    fi
+    hf_args+=("${a}")
+  done
   local progress_label="" progress_interval start_ts final_kib final_elapsed
   local incomplete_n=0
   local hf_help=""
@@ -2091,7 +2110,8 @@ hf_download() {
   if [[ ${progress_interval} -lt 1 ]]; then
     progress_interval=10
   fi
-  if [[ -n ${HF_TOKEN:-} || -n ${HF_DOWNLOAD_MAX_WORKERS:-} ]] && command -v hf >/dev/null 2>&1; then
+  if [[ -n ${HF_TOKEN:-} || -n ${HF_DOWNLOAD_MAX_WORKERS:-} || -n ${hf_revision} ]] &&
+    command -v hf >/dev/null 2>&1; then
     hf_help="$(hf download --help 2>&1 || true)"
   fi
   # Pin .env token so it wins over a leftover hf auth login. Never log the value.
@@ -2103,22 +2123,31 @@ hf_download() {
     hf_args+=(--max-workers "${HF_DOWNLOAD_MAX_WORKERS}")
     log "hf download  max-workers=${HF_DOWNLOAD_MAX_WORKERS}"
   fi
+  # Pinned revision for an opt-in pack (public commit sha, not a secret).
+  if [[ -n ${hf_revision} ]]; then
+    if [[ ${hf_help} == *"--revision"* ]]; then
+      hf_args+=(--revision "${hf_revision}")
+      log "hf download  revision=${hf_revision}"
+    else
+      warn "hf download has no --revision support - pulling the default revision of ${repo}"
+    fi
+  fi
   if [[ -n ${dest_dir} ]]; then
     mkdir -p "${dest_dir}" 2>/dev/null || true
     incomplete_n="$(count_hf_incomplete "${dest_dir}")"
-    log "downloading → ${dest_dir}  (resume-capable; re-run continues partials)"
+    log "downloading -> ${dest_dir}  (resume-capable; re-run continues partials)"
     if [[ ${incomplete_n} -gt 0 ]]; then
-      log "found ${incomplete_n} incomplete file(s) — resuming"
+      log "found ${incomplete_n} incomplete file(s) - resuming"
     fi
   fi
 
   local hb_pid="" hpid="" zero_streak=0
-  _HF_PROGRESS_ON_TTY=0
-  # Trap-only handler: SC2329/SC2317 — ShellCheck does not see string trap refs as calls
+  _PROGRESS_ON_TTY=0
+  # Trap-only handler: SC2329/SC2317 - ShellCheck does not see string trap refs as calls
   # shellcheck disable=SC2317,SC2329
   _hf_dl_signal() {
     hf_progress_newline
-    log "Interrupted — stopping hf download and progress monitor…"
+    log "Interrupted - stopping hf download and progress monitor..."
     [[ -n ${hb_pid} ]] && kill_pid_tree "${hb_pid}" "progress monitor"
     [[ -n ${hpid} ]] && kill_pid_tree "${hpid}" "hf download"
     if [[ -n ${dest_dir} ]]; then
@@ -2136,7 +2165,7 @@ hf_download() {
   if [[ -n ${dest_dir} && ${HF_PROGRESS:-1} != "0" ]]; then
     mkdir -p "${dest_dir}" 2>/dev/null || true
     (
-      local prev=0 cur delta elapsed body
+      local prev=0 cur delta elapsed body extra eta=""
       prev=$(du -sk "${dest_dir}" 2>/dev/null | awk '{print $1}') || prev=0
       zero_streak=0
       while true; do
@@ -2145,11 +2174,18 @@ hf_download() {
         delta=$((cur - prev))
         prev=${cur}
         elapsed=$(($(date +%s) - start_ts))
+        extra=""
+        if [[ -n ${HF_EXPECTED_KIB:-} && ${HF_EXPECTED_KIB} =~ ^[0-9]+$ && ${HF_EXPECTED_KIB} -gt 0 ]]; then
+          eta="$(progress_eta_s "${elapsed}" "${cur}" "${HF_EXPECTED_KIB}")"
+          if [[ -n ${eta} ]]; then
+            extra="  ETA $(hf_format_elapsed "${eta}")"
+          fi
+        fi
         body="$(hf_progress_line \
           "${progress_label}" \
           "$(hf_format_mib "${cur}")" \
           "$(hf_format_rate "${delta}" "${progress_interval}")" \
-          "$(hf_format_elapsed "${elapsed}")")"
+          "$(hf_format_elapsed "${elapsed}")")${extra}"
         hf_progress_emit "${body}"
         if [[ ${delta} -le 0 ]]; then
           zero_streak=$((zero_streak + 1))
@@ -2158,8 +2194,8 @@ hf_download() {
             if [[ "$(count_hf_incomplete "${dest_dir}")" -gt 0 ]]; then
               warn_hf_resume_stall "${dest_dir}" "$((progress_interval * 3))"
             elif [[ ${HF_LOCK_CLEAR_MID:-1} == "1" ]]; then
-              # locks_only: NEVER pkill — that was killing the active hf download
-              warn "no disk growth for $((progress_interval * 3))s — clearing unheld HF locks (download still running)"
+              # locks_only: NEVER pkill - that was killing the active hf download
+              warn "no disk growth for $((progress_interval * 3))s - clearing unheld HF locks (download still running)"
               clear_stale_hf_locks "${MODELS_DIR:-$(dirname "${dest_dir}")}" "locks_only" || true
             fi
             zero_streak=0
@@ -2225,7 +2261,7 @@ hf_download() {
         continue
       fi
       err "resume still stalled. Stop if needed, then:"
-      err "  ./scripts/manage.sh reset-hf-partials --yes"
+      err "  bazelisk run //:manage -- reset-hf-partials --yes"
       err "  ./scripts/manage.sh download-models --drop-incomplete"
       rc=1
       break
@@ -2237,10 +2273,11 @@ hf_download() {
   _RWSF_EXTRA_PIDS=""
   unset _HF_PROTECTED_PIDS
   # Progress subshell may have left a \r line; always break TTY before final logs
+  progress_newline
   if [[ -t 2 ]]; then
     printf '\n' >&2
   fi
-  _HF_PROGRESS_ON_TTY=0
+  _PROGRESS_ON_TTY=0
   trap - INT TERM
 
   if [[ ${rc} -eq 0 ]]; then

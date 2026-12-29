@@ -11,6 +11,7 @@ from __future__ import annotations
 import re
 import sys
 from pathlib import Path
+from typing import Any
 
 import patch_get_free_memory as patch_mod
 import pytest
@@ -40,7 +41,7 @@ def test_apply_primary_pattern(tmp_path: Path, capsys: pytest.CaptureFixture[str
     assert patch_mod.MARKER in text
     assert "psutil" in text
     assert "applied" in capsys.readouterr().out
-    # Indent preserved (4 spaces) — single-line replacement
+    # Indent preserved (4 spaces) - single-line replacement
     assert re.search(r"^    mem_free_cuda, _ = \(__import__\('psutil'\)", text, re.M)
     compile(text, str(target), "exec")
 
@@ -115,8 +116,8 @@ def test_repairs_broken_multiline_patch(tmp_path: Path, capsys: pytest.CaptureFi
         "    return mem_free_cuda\n"
     )
     target.write_text(broken, encoding="utf-8")
-    assert not patch_mod._compiles(broken)  # noqa: SLF001 — intentional unit access
-    # Without git: strip marker lines then re-apply needs clean pattern — after strip
+    assert not patch_mod._compiles(broken)  # noqa: SLF001 - intentional unit access
+    # Without git: strip marker lines then re-apply needs clean pattern - after strip
     # the mem_get_info line is gone, so repair strips and may only leave broken structure.
     # Provide a recoverable shape: marker lines + original pattern still present below
     recoverable = (
@@ -163,7 +164,7 @@ def test_restore_from_git_success(
     )
     target.write_text(broken, encoding="utf-8")
 
-    def fake_run(cmd, **kwargs):  # type: ignore[no-untyped-def]
+    def fake_run(cmd: list[str], **kwargs: Any) -> Any:
         if cmd[:3] == ["git", "-C", str(tmp_path)] and "checkout" in cmd:
             target.write_text(clean, encoding="utf-8")
             return type("R", (), {"returncode": 0, "stdout": "", "stderr": ""})()
@@ -191,7 +192,7 @@ def test_restore_from_git_oserror(monkeypatch: pytest.MonkeyPatch) -> None:
 def test_restore_from_git_timeout(monkeypatch: pytest.MonkeyPatch) -> None:
     """_restore_from_git returns False on timeout."""
 
-    def boom(*a, **k):  # type: ignore[no-untyped-def]
+    def boom(*a: Any, **k: Any) -> Any:
         raise patch_mod.subprocess.TimeoutExpired(cmd="git", timeout=1)
 
     monkeypatch.setattr(patch_mod.subprocess, "run", boom)
@@ -279,13 +280,13 @@ def test_already_applied_after_repair_with_write(
         f"    mem_free_cuda, _ = (1, 0)  # {patch_mod.MARKER}\n"
         "    return mem_free_cuda\n"
     )
-    # MARKER present but invalid syntax → repair path
+    # MARKER present but invalid syntax -> repair path
     target.write_text(
         f"not valid python (((  # {patch_mod.MARKER}\n",
         encoding="utf-8",
     )
 
-    def repair(root, path, text):  # type: ignore[no-untyped-def]
+    def repair(root: Path, path: Path, text: str) -> str:
         return good
 
     monkeypatch.setattr(patch_mod, "repair_broken_patch", repair)

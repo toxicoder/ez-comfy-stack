@@ -5,12 +5,12 @@
 # Plan/apply/restore model cache cleanup. Never overloaded as manage.sh cleanup.
 #
 # Usage:
-#   ./scripts/utilities/reap-models.sh --plan
-#   ./scripts/utilities/reap-models.sh --apply --class junk --yes
-#   ./scripts/utilities/reap-models.sh --apply --class superseded --quarantine --yes
-#   ./scripts/utilities/reap-models.sh --drop-pack triposplat --quarantine --yes
-#   ./scripts/utilities/reap-models.sh restore --from .reap-quarantine/<utc>
-#   ./scripts/utilities/reap-models.sh drop-quarantine --older-than 14d --yes
+#   bazelisk run //scripts:run-utility -- reap-models --plan
+#   bazelisk run //scripts:run-utility -- reap-models --apply --class junk --yes
+#   bazelisk run //scripts:run-utility -- reap-models --apply --class superseded --quarantine --yes
+#   bazelisk run //scripts:run-utility -- reap-models --drop-pack triposplat --quarantine --yes
+#   bazelisk run //scripts:run-utility -- reap-models restore --from .reap-quarantine/<utc>
+#   bazelisk run //scripts:run-utility -- reap-models drop-quarantine --older-than 14d --yes
 #
 # Safety:
 #   --plan is default. --apply requires --yes.
@@ -278,14 +278,19 @@ reap_one() {
 # Apply selected classes.
 #######################################
 reap_apply() {
-  local f class
+  local f class i=0
   reap_apply_guards || return $?
   if [[ ${YES} -ne 1 ]]; then
     err "--apply requires --yes"
     return 1
   fi
+  log "reap apply class=${CLASS} under ${MODELS_DIR}"
   while IFS= read -r f; do
     [[ -z ${f} ]] && continue
+    i=$((i + 1))
+    if ((i % 25 == 0)); then
+      log "... reap apply scanned ${i} paths (still running)"
+    fi
     class="$(reap_classify_path "${f}")"
     if [[ ${class} == foreign && ${I_FOREIGN} -eq 0 ]]; then
       continue

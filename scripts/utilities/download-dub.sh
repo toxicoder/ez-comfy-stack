@@ -13,7 +13,7 @@
 #   Operators on the Spark host. Prefer manage.sh download-dub.
 #
 # Usage:
-#   ./scripts/utilities/download-dub.sh status|run|cleanup [--tier asr|clone|all] [--json]
+#   bazelisk run //scripts:run-utility -- download-dub status|run|cleanup [--tier asr|clone|all] [--json]
 #
 # Environment:
 #   MODELS_DIR, HF_TOKEN, LAB_MOCK_HF_DOWNLOAD
@@ -139,6 +139,122 @@ dub_tier_dir() {
   local repo
   repo=$(dub_tier_repo "${1}")
   echo "${MODELS_DIR}/${repo//\//__}_${1}"
+}
+
+#######################################
+# Persistent pkuseg home under MODELS_DIR (not /root/.pkuseg).
+# Globals:
+#   MODELS_DIR
+# Arguments:
+#   None
+# Outputs:
+#   Directory path on stdout
+# Returns:
+#   0
+#######################################
+dub_pkuseg_home() {
+  echo "${MODELS_DIR}/pkuseg"
+}
+
+#######################################
+# GitHub release URL for the default spacy-pkuseg ontonotes zip.
+# Globals:
+#   None
+# Arguments:
+#   None
+# Outputs:
+#   HTTPS URL on stdout
+# Returns:
+#   0
+#######################################
+dub_pkuseg_zip_url() {
+  echo "https://github.com/explosion/spacy-pkuseg/releases/download/v0.0.26/spacy_ontonotes.zip"
+}
+
+#######################################
+# Absolute path of the ontonotes zip under MODELS_DIR/pkuseg.
+# Globals:
+#   MODELS_DIR
+# Arguments:
+#   None
+# Outputs:
+#   File path on stdout
+# Returns:
+#   0
+#######################################
+dub_pkuseg_zip_path() {
+  echo "$(dub_pkuseg_home)/spacy_ontonotes.zip"
+}
+
+#######################################
+# True when the ontonotes zip and extract exist (pkuseg skips GitHub).
+# Globals:
+#   MODELS_DIR
+# Arguments:
+#   None
+# Outputs:
+#   None
+# Returns:
+#   0 ready; 1 not ready
+#######################################
+dub_pkuseg_ready() {
+  local home zip extracted
+  home="$(dub_pkuseg_home)"
+  zip="${home}/spacy_ontonotes.zip"
+  extracted="${home}/spacy_ontonotes"
+  [[ -f ${zip} && -s ${zip} && -d ${extracted} ]]
+}
+
+#######################################
+# Seed spacy_ontonotes.zip under MODELS_DIR/pkuseg and extract it.
+# pkuseg download_model only skips the network when the zip file exists.
+# Globals:
+#   MODELS_DIR, LAB_MOCK_HF_DOWNLOAD
+# Arguments:
+#   None
+# Outputs:
+#   log/warn/err
+# Returns:
+#   0 on success; 1 on download/extract failure
+#######################################
+dub_seed_pkuseg() {
+  local home zip extracted url
+  home="$(dub_pkuseg_home)"
+  zip="${home}/spacy_ontonotes.zip"
+  extracted="${home}/spacy_ontonotes"
+  mkdir -p "${home}"
+  if dub_pkuseg_ready; then
+    log "skip pkuseg: already present at ${home}"
+    return 0
+  fi
+  if [[ -n ${LAB_MOCK_HF_DOWNLOAD:-} ]]; then
+    if [[ ${LAB_MOCK_HF_DOWNLOAD} == fail* ]]; then
+      err "pkuseg mock fail"
+      return 1
+    fi
+    mkdir -p "${extracted}"
+    echo mock >"${extracted}/.mock"
+    echo mock >"${zip}"
+    log "pkuseg mock: ${zip}"
+    return 0
+  fi
+  url="$(dub_pkuseg_zip_url)"
+  log "Downloading pkuseg ontonotes -> ${zip}"
+  if ! curl -fsSL -o "${zip}.partial" "${url}"; then
+    rm -f "${zip}.partial"
+    warn "pkuseg ontonotes download failed - Chinese segmentation may hit GitHub on first Queue"
+    return 1
+  fi
+  mv "${zip}.partial" "${zip}"
+  mkdir -p "${extracted}"
+  if ! python3 -c \
+    'import sys, zipfile; zipfile.ZipFile(sys.argv[1]).extractall(sys.argv[2])' \
+    "${zip}" "${extracted}"; then
+    warn "pkuseg ontonotes unzip failed"
+    return 1
+  fi
+  log "pkuseg ontonotes ready at ${home}"
+  return 0
 }
 
 #######################################
@@ -331,9 +447,9 @@ dub_link_into_comfy() {
     dest_sub="$(dub_comfy_dest_subdir "${base}")"
     dest="${src}/${dest_sub}/${base}"
     if ln_sfn_relative "${f}" "${dest}"; then
-      log "linked ${base} → comfy/${dest_sub}/"
+      log "linked ${base} -> comfy/${dest_sub}/"
     else
-      warn "failed to link ${base} → comfy/${dest_sub}/"
+      warn "failed to link ${base} -> comfy/${dest_sub}/"
       failed=1
     fi
   done < <(
@@ -458,7 +574,7 @@ dub_cmd_status() {
     for tier in $(dub_tiers_to_process); do
       dir=$(dub_tier_dir "${tier}")
       size=$(dub_tier_size_gb "${dir}")
-      log "${tier}: $(dub_tier_repo "${tier}") — ${size} GB at ${dir}"
+      log "${tier}: $(dub_tier_repo "${tier}") - ${size} GB at ${dir}"
     done
   fi
 }
@@ -478,9 +594,13 @@ dub_cmd_run() {
   check_hf_cli
   prepare_comfy_layout "${MODELS_DIR}" || exit 1
   clear_stale_hf_locks "${MODELS_DIR}"
-  local tier repo ok=0 fail=0 pat dir
-  local -a include_args=()
-  for tier in $(dub_tiers_to_process); do
+  local tier repo ok=0 fail=0 pat dir i=0 n=0
+  local -a include_args=() tiers=()
+  read -r -a tiers <<<"$(dub_tiers_to_process)"
+  n="${#tiers[@]}"
+  for tier in "${tiers[@]}"; do
+    i=$((i + 1))
+    log_step "${i}" "${n}" "dub ${tier}"
     repo=$(dub_tier_repo "${tier}")
     if [[ -z ${repo} ]]; then
       err "Unknown tier: ${tier}"
@@ -489,6 +609,9 @@ dub_cmd_run() {
     dir="$(dub_tier_dir "${tier}")"
     if dub_tier_files_ready "${tier}"; then
       log "skip ${tier}: already present at ${dir} (cache hit)"
+      if [[ ${tier} == clone ]]; then
+        dub_seed_pkuseg || true
+      fi
       if dub_link_into_comfy "${tier}"; then
         ok=$((ok + 1))
       else
@@ -497,7 +620,7 @@ dub_cmd_run() {
       continue
     fi
     include_args=()
-    log "Downloading ${repo} selective subset (tier: ${tier})…"
+    log "Downloading ${repo} selective subset (tier: ${tier})..."
     while IFS= read -r pat; do
       [[ -z ${pat} ]] && continue
       include_args+=(--include "${pat}")
@@ -512,6 +635,9 @@ dub_cmd_run() {
     HF_HOME="${MODELS_DIR}" hf_download "${repo}" --local-dir "${dir}" \
       "${include_args[@]}" || dl_rc=$?
     if [[ ${dl_rc} -eq 0 ]]; then
+      if [[ ${tier} == clone ]]; then
+        dub_seed_pkuseg || true
+      fi
       if dub_link_into_comfy "${tier}"; then
         ok=$((ok + 1))
       else
@@ -559,7 +685,7 @@ dub_cmd_cleanup() {
     n_extra=0
     n_del=0
     size_before="$(dub_tier_size_gb "${dir}")"
-    log "cleanup ${tier}: scanning ${dir} (current ≈ ${size_before} GB)"
+    log "cleanup ${tier}: scanning ${dir} (current ~ ${size_before} GB)"
     while IFS= read -r f; do
       [[ -z ${f} ]] && continue
       n_extra=$((n_extra + 1))
@@ -576,7 +702,7 @@ dub_cmd_cleanup() {
     if [[ ${CLEANUP_YES} -eq 1 ]]; then
       dub_prune_empty_dirs "${dir}"
       size_after="$(dub_tier_size_gb "${dir}")"
-      log "cleanup ${tier}: deleted ${n_del} extra file(s); size ${size_before} → ${size_after} GB"
+      log "cleanup ${tier}: deleted ${n_del} extra file(s); size ${size_before} -> ${size_after} GB"
     else
       log "cleanup ${tier}: ${n_extra} extra file(s) (dry-run). Re-run with --yes to delete."
     fi

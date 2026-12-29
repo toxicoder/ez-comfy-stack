@@ -1,0 +1,376 @@
+---
+title: Short films
+description: "Queue three 90-second films, or five 90-second acts that concat to a 7.5-minute master, from 18 independent 5.00s LTX prints."
+tags: [shorts, wan, ltx, klein, youtube, comfyui]
+---
+
+# Short films
+
+**What's on this page**
+
+- **Operator loop** - Queue the plate app, then the film app, find the stitched MP4 already on disk
+- **Why not one 90s latent** - 18 independent 5.00s prints, last-frame continuity, the 90s cap
+- **Models** - Klein identity, LTX print plus world audio, `EZFilmConcat` stitch, optional Wan rehearsal
+- **Resume and salvage** - `print-shot`, `film-resume`, `take-promote`, `film-accept`, `concat-shots`
+- **Shot maps** - go-see, still-here, switchyard, and the machine-readable YAML behind them
+- **7.5 minute films** - a Klein plate plus five 90s acts per title, queued in order, concat-checked at 450.00s
+- **Go-see show-off loop** - identity-first reprint, wordless mix, fail-closed accept
+- **Finish the sound** - hand the locked picture to the podcast, dub, and music lanes
+- **Optional packs** - studio-ui board, LTX Director, IC-LoRA, Fun InP, SeedVR2, VACE, Wave 4, 3D sidecars
+- **Spark farm** - parallel 5s Queues on three Sparks, concat on one host
+
+**What this enables**
+
+- **Three continuous 90s films** (go-see, still-here, switchyard) plus five 7.5 min act-composed films on the **US-safe local pack**
+- **Last-frame continuity** without a 90s denoise - shot N's last frame starts shot N+1
+- **A 90.00s publish cap** enforced in-graph by `EZFilmConcat` (faststart H.264) or by host `ffmpeg -t 90`
+- **Two Queues per film** - a cheap Klein plate, then 18 prints, stitch, play, download
+- **A dropped SSH session that costs minutes**, not two hours, because shot state lives on disk
+
+**Who this is for:** studio users who already Queued a 5 s LTX clip. Concepts: [Klein, Wan, and LTX](learn/pipeline.md).
+
+**Question this page answers:** how do I get a publishable short out of the studio without a 90s denoise that GB10 should not run? Queue the plate, then the film's print app, keep every print at 5.00s, and let the stitch cap the master.
+
+<Callout type="info" title="First 90s film">
+  1. Stack is up (`manage.sh start`, type **yes**). LTX-2.5 weights on disk.
+  2. Optional: fill **labs/assist/beat-sheet** (occupancy **none**, no UNET) then `bazelisk run //:manage -- shot-sheet run --film go-see` - writes `films/<slug>/shots.yaml`. Lab YAML is not copied by the entrypoint.
+  3. Load **film/go-see/00-plate** (or still-here / switchyard), Queue it, then load **film/go-see/feature**.
+  4. All three films pin Enhance **off** so the identity and each baked LTX paragraph are encoded as written. Leave LTX **1280x704**. Queue the **plate** first (one 4-step Klein still), then the **feature** app.
+  5. Wall-clock is 18 sequential 5 s prints (tens of minutes to a couple of hours). That is expected.
+  6. The stitched MP4 is **already on disk**: `${COMFY_OUTPUT_DIR}/ez_gosee_90s.mp4` (container `/outputs`), plus `ez_gosee_90s.html`. A **90s film ready** overlay offers play and download. Optional board: `docker compose --profile studio-ui up studio-ui` then http://localhost:8190/watch/gosee
+  7. Copy off the Spark: `scp "${SPARK_USER}@${SPARK_HOST}:${COMFY_OUTPUT_DIR}/ez_gosee_90s.mp4" .`
+
+  Do **not** set 241+ frames. Resume after a dropped SSH session: [Resume and salvage](#resume-and-salvage).
+</Callout>
+
+<Callout type="warning" title="Not legal advice">
+  LTX-2.5 is the audio model and is **not Apache**. Community License: free commercial under **$10M COMPANY** annual revenue (affiliates count); disclose AI-generated media; do not strip provenance; do not distill. Wan 2.2 TI2V-5B is Apache 2.0 and silent. See [Model licenses](licenses.md).
+</Callout>
+---
+
+## Operator loop
+
+Each film ships **two apps** that hand off through a PNG on disk. The plate app `workflows/_lab/film/<slug>/00-plate.json` is the Klein 4B identity still (one UNET, 17 nodes, occupancy **klein**, App view). The print pass `feature.json` (90s titles) or `act-01.json` .. `act-05.json` (7.5 min titles) is the LTX print stack (one UNET, 232 nodes, occupancy **ltx**, Graph view). The plate's `SaveImage` writes `ez_<slug>_plate_00001_.png`; **Load identity plate** on the print pass reads it back. Prompts are baked from `{film}.shots.yaml` (Klein `identity_look`, LTX `ltx_i2v`). Host JSON lives at `workflows/_lab/film/`; YAML shot lists stay at `workflows/shorts/*.shots.yaml` (not copied into Comfy). The entrypoint rsyncs JSON into `user/default/workflows/_lab/film/`. Restart so `custom_nodes/ez_film` is copied with the other in-tree packs.
+
+1. Load the plate app (`film/go-see/00-plate` / `film/still-here/00-plate` / `film/switchyard/00-plate`) and Queue it **once** - one 4-step Klein still at **1280x704**, prefix `ez_<slug>_plate`. Pixels are locked there because that plate is the print pass's start frame.
+2. Load the print app (`film/go-see/feature` / `film/still-here/feature` / `film/switchyard/feature`) and Queue it. 18 x **5.00s** LTX prints chain last-frame -> next start, then stitch. All three films pin Enhance **off** in both apps; each print app carries its own `EZSamplePrompt` **Identity context** feeding the LTX prompt enhancer's `context`. Leave LTX **1280x704**.
+3. Wall-clock is one plate still plus 18 sequential 5s prints (tens of minutes to a couple of hours on GB10). That is expected, not a hang. Headroom preflight still applies at start.
+4. After the print Queue, the stitched file is already written to `${COMFY_OUTPUT_DIR}/ez_<slug>_90s.mp4` (H.264 + AAC + faststart) plus `ez_<slug>_90s.html`. A **90s film ready** overlay plays and downloads it. Per-shot files remain as `ez_<slug>_bN_sM_ltx_video_*.mp4`. Copy off the Spark with `scp`. Optional: studio-ui `/watch/<slug>`.
+5. Optional silent rehearsal of one frame: **video/silent/still-to-shot**. Optional single-shot iterate: **video/av/still-to-shot**.
+
+Publish names land under `${COMFY_OUTPUT_DIR}` (default `/mnt/comfy-output`): `ez_gosee_90s.mp4`, `ez_stillhere_90s.mp4`, `ez_switchyard_90s.mp4`. YouTube wants AI-generated media disclosed (LTX term). Do not strip provenance.
+
+---
+
+## Why not one 90s latent
+
+Default lab graphs iterate in **minutes**. A 90s (or 30-60s) **denoise** on GB10 is the wrong default - keep LTX widgets at **121 frames** (`1+8n`).
+
+The print app still prints **18 independent 5.00s latents**. Continuity is **last frame of shot N -> start image of shot N+1**. One Queue on the print app runs them in order because each printer depends on the previous last frame. The Klein plate is its own short Queue on its own app.
+
+| | |
+| --- | --- |
+| Micro-shot | **121 frames @ 24 fps ~ 5.04 s** (LTX `1+8n`; concat contract 5.00 +/- 0.05 s) |
+| LTX print size | **1280x704** (VAE div32; not 1280x720) |
+| Klein identity | **1280x704** (same VAE grid as LTX; do not feed 720) |
+| Beats | **6** |
+| Micro-shots per beat | **3** (enter / traverse / exit) |
+| Picture | **18 x ~5.04 s**, ffmpeg **`-t 90`** -> **90.00 s** |
+| Publish | in-graph **EZFilmConcat** (or `concat-shots.sh --film ... --yes`) -> ffmpeg **`-t 90`**; fail if probe `> 90` |
+
+Do **not** set 241+ frames or a single 90s latent. **Do not set 120** - the LTX VAE floors even 120 to **113 frames (4.708 s)** and stitch refuses.
+
+```mermaid
+flowchart LR
+  Plate["Queue film/go-see/00-plate - one Klein UNET"] --> PNG["ez_gosee_plate.png on disk"]
+  PNG --> Q["Queue film/go-see/feature - one LTX UNET"]
+  Q --> Shot["LTX 5.00s AV x18 last-frame chain"]
+  Shot --> Concat["EZFilmConcat - cap 90s"]
+  Concat --> Preview["Overlay - HTML sidecar - /watch"]
+```
+
+---
+
+## Models (US-safe local pack only)
+
+| Job | Where | Model | License |
+| --- | --- | --- | --- |
+| Identity still | plate app, Group **1. Identity (Klein)** | Klein 4B distilled FP8 | Apache 2.0 |
+| Print + synced world audio | print app, Groups **3-8** (beats) | LTX-2.5 distilled I2V | Community License (not Apache) |
+| Stitch + preview | print app, Group **9. Publish 90s MP4** (left column) | `EZFilmConcat` (H.264 CRF 18 + AAC + YouTube loudnorm + faststart) | - |
+| Optional silent rehearsal | `workflows/_lab/video/silent/still-to-shot` | Wan 2.2 TI2V-5B I2V | Apache 2.0, silent |
+
+Each app loads exactly one UNET, so Klein and LTX never sit down together. Film apps (Queue the plate, then the print app):
+
+- `workflows/_lab/film/go-see/00-plate.json` -> `workflows/_lab/film/go-see/feature.json`
+- `workflows/_lab/film/still-here/00-plate.json` -> `workflows/_lab/film/still-here/feature.json`
+- `workflows/_lab/film/switchyard/00-plate.json` -> `workflows/_lab/film/switchyard/feature.json`
+- `workflows/_lab/film/<slug>/00-plate.json` -> `act-01.json` .. `act-05.json` for the five 7.5 min titles (same packs; see **7.5 minute films** below)
+- `workflows/_lab/film/generate-cutaway.json` - unchanged single app (Wan 2.2 T2V b-roll)
+
+Deliverable MP4s are **LTX I2V heroes** (breath, world objects, **no score**) with audio muxed per shot via `LTXVAudioVAEDecode` -> `VHS_VideoCombine`, then stitched. Wan is an optional cheap motion draft - skip it if you already like the camera.
+
+LTX-2.5 native multishot (several cuts in one 5-10s clip) is an optional experiment **inside** a beat, not the 90s path.
+
+---
+
+## Resume and salvage
+
+Shot-level resume lives under `${COMFY_OUTPUT_DIR}/films/<slug>/` (`state.json`, `shots/NN.mp4`). A dropped SSH session is not a two-hour requeue:
+
+```bash
+bazelisk run //scripts:run-utility -- compile-film go-see
+bazelisk run //:manage -- print-shot go-see 12
+bazelisk run //:manage -- start && bazelisk run //:manage -- film-resume go-see
+# film-resume skips ok shots whose duration is 5.00 +/- 0.05 s and reprints
+# crashed `running` rows (no MP4) only.
+```
+
+Host / spark-farm fallback (when you printed shots outside the print app):
+
+```bash
+FILM=go-see   # or still-here | switchyard
+bazelisk run //scripts:run-utility -- concat-shots --film "${FILM}" --dry-run
+bazelisk run //scripts:run-utility -- concat-shots --film "${FILM}" --yes
+# Optional audio acrossfade (0.10 s, overlap off so duration stays on picture).
+# Video is a hard cut (H.264). LTX shots only (Wan-silent has no audio stream -
+# --xfade refuses). go-see in-graph uses 0.08 s.
+# Stitch uses VHS's last/most-complete file per shot (`{prefix}_{n}-audio.mp4`).
+bazelisk run //scripts:run-utility -- concat-shots --film "${FILM}" --xfade 10 --yes
+# Listen to go-see with and without --xfade 10; default remains the hard-cut golden.
+
+# OTIO handshake for Kdenlive/Shotcut (host, no GPU; apt notes in studio-sidecars.md):
+bazelisk run //:manage -- film-export-otio go-see
+# NVENC proxies 960x528 ~2 Mbps (Comfy must be stopped):
+bazelisk run //:manage -- stop
+bazelisk run //:manage -- film-proxies go-see --yes
+# Promote take 3 of shot 12 into the jobstore master:
+bazelisk run //:manage -- take-promote go-see 12 3
+# Fail-closed accept gate before concat (5.00s, 1280x704, LTX audio,
+# world-only speech-band, 90s master when present):
+bazelisk run //:manage -- film-accept go-see
+```
+
+---
+
+## Shot maps
+
+First-person **go-see** is **camera language**, not licensed IP. Same SFW / no unlicensed marks / no real likenesses as the rest of the stack. Do not name or copy any commercial game's runner, suit, or architecture.
+
+<Tabs groupId="go-see-still-here-switchyard" items={["go-see", "still-here", "switchyard"]} persist>
+  <Tab value="go-see">
+    First-person **parkour** body-cam. Identity is the **view from a chest-mounted camera**, not a person occupying the plate. Only the wearer's own ink-black fitted running sleeves + **blank** matte-black gloves enter from the **bottom edge** (empty palms, hands free) + open short storm-cloak with warm-gold lining + tiny warm-gold rune **motes** at the wrists only. No staff, no pole, nothing carried, no second runner ahead. Late-sun (then storm, then warm night), fabric weave, stone grit, mild film grain. Full-bleed photographic plate in YouTube 16:9 with bare frame edges and a clean unmarked lens. Never a teal jumpsuit, never circuit embroidery, never a wingsuit handlebar, never player chrome or a game interface. Eye-level; boots/knees on vaults, drops, and wall-runs. Dead sprint from frame 1, rooftop gap already large in center. One signature stunt per 5 s; last frames hold the next plant large in center. Never a standing third-person wizard. **No score, no speech** - LTX paragraphs lead with `Wordless mix:` then close `No speech.` I2V describes motion from the start frame; do not restate a second body.
+
+    | Beat | Place | s1 enter | s2 traverse | s3 exit |
+    | --- | --- | --- | --- | --- |
+    | 1 | Golden-hour tropical rooftops | Dead sprint | Tucked front flip across the gap | Kong vault + wall-run drop |
+    | 2 | Waterfront maglev / bay skybridge | Grating sprint | Cat leap between gantries | Dive into hanging gardens |
+    | 3 | Hanging tropical gardens | Glass wall-run | Tic-tac / speed vault | Burst through water curtain |
+    | 4 | Tropical storm causeway | Rain sprint | Precision leap a squall gap | Dash vault toward cliffs |
+    | 5 | Coastal jungle ridge | Ridge sprint | Slide a wet root arch | Climb-run toward overlook |
+    | 6 | Warm-night bay overlook | Last sprint | Leap to rail | Hold + breath only |
+  </Tab>
+  <Tab value="still-here">
+    Third-person household morning. Identity lock: plain ceramic mug. Invented two-note child-hum (no real-child first frame, no licensed music).
+
+    | Beat | Place | Notes |
+    | --- | --- | --- |
+    | 1 | Kitchen, first light | Kettle, pour, mug, hum off-screen |
+    | 2 | Table | Steam, hum closer, doorway |
+    | 3 | Hands on mug | Motif answers, house creak |
+    | 4 | Living room | Sun bar, silhouette in the next doorway |
+    | 5 | Doorway | Silhouette only - no close-up identity |
+    | 6 | Table hold | Empty chair, last hummed note, house quiet |
+  </Tab>
+  <Tab value="switchyard">
+    Night freight yard. Identity lock: rain, ballast, generic unmarked boxcars, yard lamp. No railroad company marks.
+
+    | Beat | Place | Notes |
+    | --- | --- | --- |
+    | 1 | Gravel walk | Rain, lamps, stop between first unmarked cars |
+    | 2 | Between cars | Gloves on a rusty ladder rail, coupling clank |
+    | 3 | Ladder | Climb in the rain, roof edge |
+    | 4 | Roof walk | Distant generic horn - not a real carrier identity |
+    | 5 | Drop to gravel | Window glow, no readable sign |
+    | 6 | Lamp hold | Look down the dark string of cars, quiet laugh |
+  </Tab>
+</Tabs>
+Prefixes: `ez_gosee_b{1..6}_s{1..3}`, `ez_stillhere_...`, `ez_switchyard_...`. Machine-readable lists: `workflows/shorts/*.shots.yaml` (`identity_look` for Klein, `ltx_i2v` for each print).
+
+---
+
+## 7.5 minute films (five acts)
+
+Five festival-length titles share the same 5.00s LTX printer. Each film is **5 x 90s acts** (90 shots, `publish_cap_s: 450.00`). Do **not** put 90 printers on one canvas and do **not** Queue a 7.5 min latent.
+
+| Film | Apps (Queue in this order) | Identity | Master |
+| --- | --- | --- | --- |
+| **tide-table** | `film/tide-table/00-plate` then `film/tide-table/act-01` ... `act-05` | Unmarked skiff bow | `ez_tidetable_450s.mp4` |
+| **night-oven** | `film/night-oven/00-plate` then `film/night-oven/act-01` ... `act-05` | Flour-dusted linen apron | `ez_nightoven_450s.mp4` |
+| **glasshouse** | `film/glasshouse/00-plate` then `film/glasshouse/act-01` ... `act-05` | Unmarked copper watering can | `ez_glasshouse_450s.mp4` |
+| **last-lane** | `film/last-lane/00-plate` then `film/last-lane/act-01` ... `act-05` | Dashboard + blank gloves (POV) | `ez_lastlane_450s.mp4` |
+| **breakwater** | `film/breakwater/00-plate` then `film/breakwater/act-01` ... `act-05` | Yellow slicker sleeves + blank gloves (chest-cam) | `ez_breakwater_450s.mp4` |
+
+1. `bazelisk run //scripts:run-utility -- compile-film tide-table` (any of the five ids).
+2. Queue **film/tide-table/00-plate** (occupancy **klein**). One 4-step Klein still, prefix `ez_tidetable_plate`. Cheap - Queue it first, before any act.
+3. Queue **act-01** (occupancy **ltx**). **Load identity plate** reads `ez_<slug>_plate.png` off disk, then 18 prints. Overlay writes `ez_<slug>_act1_90s.mp4`.
+4. Queue **act-02** ... **act-05**. Acts 2-5 `LoadImage` the previous act last frame (`ez_<slug>_b6_s3_last_*.png` after act 1, then b12, b18, b24) - not the plate.
+5. `bazelisk run //:manage -- film-resume tide-table` skips ok 5.00s stems if SSH dropped.
+6. `bazelisk run //:manage -- film-accept tide-table` then `bazelisk run //scripts:run-utility -- concat-shots --film tide-table --yes` -> `ez_tidetable_450s.mp4` (fail closed if probe is not 450.00 +/- 0.10s).
+
+The seam between the two apps is a file on disk. Change the plate seed and re-Queue the plate before you re-Queue the print pass, or the acts keep opening on the older plate.
+
+Wall-clock is five sequential 90s Queues plus one 4-step still per film (hours). Peak VRAM is still one 5s LTX print: each app loads exactly one UNET, so Klein and LTX never sit down together. Safety unchanged: `restart: "no"`, heavy confirm, headroom, download-limit wrap.
+
+<Tabs groupId="tide-table-night-oven-glasshouse-last-lane-breakwater" items={["tide-table", "night-oven", "glasshouse", "last-lane", "breakwater"]} persist>
+  <Tab value="tide-table">
+    Dawn unmarked skiff from a stone hard into tide pools, fog, a spit, and home. Identity: weathered unmarked skiff bow. World-only water / hull / wind. No score.
+
+    | Act | Title | Beats |
+    | --- | --- | --- |
+    | 1 | Launch from the hard | hard, cut, first pool, shelf, fog, lost shore |
+    | 2 | Tide tables | table, macro pool, light leak, channel, spit, turn |
+    | 3 | Fog and spit | lane, piles, tie, quiet, hold, still water |
+    | 4 | Home the cut | home plate, ease back, last light, night edge, hold two, warm wood |
+    | 5 | Night on the bow | coil, splash, dark shape, silence, still frame, close |
+  </Tab>
+  <Tab value="night-oven">
+    Overnight unmarked bakery. Identity: flour-dusted linen apron on a steel bench. Tungsten vs sodium alley.
+  </Tab>
+  <Tab value="glasshouse">
+    Storm in an unmarked botanical glasshouse. Identity: copper watering can on wet flagstone.
+  </Tab>
+  <Tab value="last-lane">
+    Dashboard POV on an unmarked desert two-lane. Blank gloves on an unmarked wheel. Radio is static only - no licensed song. Wordless mix.
+  </Tab>
+  <Tab value="breakwater">
+    Chest-cam walk of a storm wall (walking/weather, **not** parkour). Yellow unmarked slicker sleeves + blank gloves, no second body. Generic foghorn. Wordless mix.
+  </Tab>
+</Tabs>
+YAML: `workflows/shorts/tide-table.shots.yaml` (and the other four). 30 beats x 3 shots. Prefixes `ez_<slug>_b{1..30}_s{1..3}`.
+
+---
+
+## Go-see show-off loop
+
+Identity owns every later I2V. Distilled LTX audio talks if the mix is only a prohibition. Concat used to publish 17 stems. Do this before calling `ez_gosee_90s.mp4` a deliverable:
+
+1. Queue **film/go-see/00-plate** - identity is its own app now, so you can isolate it without stopping a long Queue halfway. It writes `ez_gosee_plate_*.png`.
+2. Accept the still only if: chest-cam POV, only the wearer's own arms along the bottom edge, contralateral pump, blank gloves, hands free, **no second person in front of the camera**, no staff or pole, no handlebar, no circular mask, gap already in center.
+3. Re-roll identity (seed **42** is frozen in YAML - if the still is illegal, change **prompt text**, not the seed, then rebuild and re-Queue **film/go-see/00-plate** before you re-Queue the print app). If you must explore seeds, do it on `photos/still-hero` off-graph, then paste the winning look back into YAML.
+4. Print b1s1-s3 with `video/av/still-to-shot` / `bazelisk run //:manage -- print-shot go-see N` until last frames still show gloves in the lower third.
+5. `take-promote` winners. `film-resume` the rest.
+6. `bazelisk run //:manage -- film-accept go-see` must exit 0 before anyone calls the file a deliverable. In-graph `EZFilmConcat` refuses missing/short stems and unlinks a master that is not 90.00 +/- 0.10s.
+7. Listen on headphones. If you hear words, reprint that shot; do not "EQ the announcer out" unless you are on the stems path and dropping DX.
+
+If b2s1's start frame is a wooden pier, reprint b1s3 first. LTX will not invent maglev steel.
+
+Optional salvage on a **locked** picture (not the lab default, not in the print app): dual-condition last-frame + identity still (IC-LoRA / reference latent); per-shot `print_mode: wan-flf`; DFR two-stage; SeedVR2; VACE 17-frame joins; ACE-Step score; distilled->base LTX. Go-see stays world-only, `score: none`.
+
+---
+
+## Finish the sound
+
+Every print arrives with its own LTX world bed: breath, grit, water, and nothing else on the go-see track, whose paragraphs lead with `Wordless mix:` and close `No speech.` That bed is the mix until you replace it, so finish audio after picture lock rather than inside the film Queue.
+
+```bash
+# Picture-lock stems (host ffmpeg; occupancy audio):
+bazelisk run //:manage -- stem-mix --film go-see --shot 12 --bg /path/to/print.mp4
+```
+
+Stop Klein / Wan / LTX before you load ACE-Step or a TTS engine: the Spark runs **one heavy GPU job** at a time, and the two verbs are park and stop ([Occupancy rule](studio-sidecars.md#occupancy-rule)). Then finish on the lane that matches what the short needs:
+
+- **Voices, beds, and stings** - [Local podcast](podcast.md) (Kokoro hosts, native ACE-Step instrumental beds, loudnorm).
+- **An original song or score** - [Local music](music.md) (ACE-Step rap and EDM lanes; same 10 GB AIO as the podcast pack).
+- **A second language for a recording you hold rights to** - [Local dub](dub.md).
+
+Qwen3-TTS stays opt-in with operator-owned refs (`download-podcast --tier qwen3tts`); empty refs stay Kokoro. An ACE-Step bed over a print means `manage.sh stop` / unload first, then the LTX A2V freeze. `EZFilmDisclosure` is wired into **EZFilmConcat**; Queue writes `${COMFY_OUTPUT_DIR}/ez_*_90s.disclosure.txt` beside the stitched MP4 (LTX Community License). Do not strip it.
+
+---
+
+## Optional packs and boards
+
+Optional jobstore board (no GPU, 512m, `restart: "no"`). Default `start` does **not** launch it:
+
+```bash
+docker compose --profile studio-ui up studio-ui
+# http://localhost:8190
+```
+
+LTX Director is a **GPL** clone into the Comfy volume, not this MIT tree:
+
+```bash
+LAB_ENABLE_LTX_DIRECTOR=1 bazelisk run //:manage -- start
+```
+
+Refuse MiniMax H3 Director. The timeline editor is host-side **Vlo** - a browser app on its own host backend, no ComfyUI node embedded ([Vlo video editor](vlo.md)). Not Next.js+Postgres.
+
+Official LTX-2.5 quality/control graphs (two-stage DFR, A2V freeze, IC-LoRA) live in Comfy **Templates -> LTX-2.5**. Repo note: `workflows/quality/ltx-2.5/NOTICE.md`. Lab printers stay 5.00 s. Depth-guided hybrid (clay dump -> Klein look -> Union Control): [DCC guide pack](dcc-workflows.md). Opt-in `download-ltx --tier iclora` (not `download-models`).
+
+Optional silent **first-last-frame** draft: `video/silent/first-last-5s` after `bazelisk run //scripts:run-utility -- download-wan run --tier fun-inp` (~47 GB, Apache). Unload LTX first. MagCache is **draft-only** on `video/silent/still-to-video-5s` (`extra.lab_magcache`; never on LTX heroes).
+
+Post-concat restore (opt-in Apache SeedVR2-3B):
+
+```bash
+bazelisk run //:manage -- stop
+bazelisk run //:manage -- download-restore --tier seedvr2-3b
+# Conservative 1.3-1.5x on the stitched master only. Not download-models.
+```
+
+Optional 17-frame VACE join (`1+8n`, MagCache **off**). Unload LTX first:
+
+```bash
+bazelisk run //scripts:run-utility -- download-wan run --tier vace
+# load video/silent/vace-join (Shot A last -> Shot B first)
+```
+
+Host 3D sidecars (Comfy **must be stopped**): [Host sidecars overview](studio-sidecars.md), [Blender GB10 sidecar](blender-gb10-sidecar.md), [Splat sidecar](splat-sidecar.md).
+
+Wave 4 hero path (opt-in, occupancy: one heavy job):
+
+```bash
+bazelisk run //scripts:run-utility -- download-wan run --tier a14b   # A14B FP8 8-step silent hero; MagCache off
+# load labs/opt-in/still-to-video-a14b - unload 5B first
+bazelisk run //:manage -- download-longcat run --tier video           # MIT; no NCCL
+# load workflows/_lab/labs/opt-in/longcat-video.json (note, not 90s default)
+bazelisk run //:manage -- download-dreamx --tier creator             # Apache joint AV; not DreamX-World
+```
+
+Identity sheet: `photos/identity-sheet` (seed **42**, Enhance **on**, identity mode, 1280x704). Talking-head: `video/av/talking-head` (I2V smoke) or **`video/av/audio-to-video-8s`** (LoadAudio freeze; S2V opt-in `--tier s2v`). DFR two-stage stays in Comfy **Templates -> LTX-2.5**; YAML `print: dfr` selects that path. Lab printers stay 5.00 s. Showcase AV: [Motion graphs](create/workflows-motion.md#showcase-ltx-25).
+
+```bash
+bazelisk run //:manage -- stop
+bazelisk run //:manage -- download-3d --tier trellis2   # or da3-base | birefnet | all
+bazelisk run //:manage -- blender                       # host binary; never in Dockerfile
+```
+
+NVENC preview encode (Comfy **must be stopped** - encoder contention on GB10):
+
+```bash
+bazelisk run //:manage -- stop
+bazelisk run //scripts:run-utility -- nvenc-preview --in "${COMFY_OUTPUT_DIR}/ez_gosee_90s.mp4" \
+  --out "${COMFY_OUTPUT_DIR}/ez_gosee_90s_preview.mp4" --yes
+```
+
+---
+
+## Spark farm
+
+The print app is **sequential on one host** - each 5s print starts from the previous last frame. The plate is one cheap Klein Queue on one host that every act and every Spark shares. Three Sparks can still Queue **different beats** in parallel as independent 5s jobs (shared `${MODELS_DIR}`) on **video/av/still-to-shot**, or split by act on the print apps. Concat stays on one host (`concat-shots.sh --film`). `spark-farm.sh run --film go-see` prints that Queue reminder (it does not POST graphs). No NCCL. See [Spark farm](spark-farm.md).
+
+---
+
+## Safety
+
+Unchanged: `restart: "no"`, heavy confirm on `start`, headroom preflight, download-limit wrap. The film path does not start Docker. The print Queue is long because it runs 18 x 5.00s prints, not because it allocated a 90s latent. Peak VRAM is one LTX 5s print - the plate app and the print app are separate Queues and each loads exactly one UNET; do not weaken headroom preflight.
+
+---
+
+## Related
+
+Side-nav order: this page leads **Films, podcasts, and music**, then the host-tools group.
+
+- [Local podcast](podcast.md) - hosts, beds, and stings for the locked picture
+- [Local dub](dub.md) - a second audio track for a recording you hold rights to
+- [Local music](music.md) - the ACE-Step lanes for an original score
+- [Host sidecars overview](studio-sidecars.md) - the 3D, Blender, and host-tools group, and the occupancy rule in full

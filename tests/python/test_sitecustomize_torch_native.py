@@ -6,13 +6,14 @@ import importlib
 import sys
 import types
 from pathlib import Path
+from typing import Any
 
 import pytest
 
 PYTHONPATH_DIR = Path(__file__).resolve().parents[2] / "docker" / "pythonpath"
 
 
-def _load_sitecustomize(monkeypatch: pytest.MonkeyPatch, env_value: str | None):
+def _load_sitecustomize(monkeypatch: pytest.MonkeyPatch, env_value: str | None) -> types.ModuleType:
     """Load sitecustomize freshly with the given env flag."""
     if env_value is None:
         monkeypatch.delenv("LAB_DISABLE_TORCH_NATIVE_TRITON", raising=False)
@@ -65,7 +66,7 @@ def test_apply_ignores_missing_torch(monkeypatch: pytest.MonkeyPatch) -> None:
 
     real_import = builtins.__import__
 
-    def _block_torch(name, *args, **kwargs):
+    def _block_torch(name: str, *args: Any, **kwargs: Any) -> Any:
         if name == "torch" or name.startswith("torch."):
             raise ImportError("blocked")
         return real_import(name, *args, **kwargs)
@@ -93,3 +94,43 @@ def test_apply_noop_when_flag_zero(monkeypatch: pytest.MonkeyPatch) -> None:
     mod = _load_sitecustomize(monkeypatch, "0")
     mod.apply_lab_torch_native_policy()
     assert ctl.enabled is True
+
+
+def test_apply_noop_when_triton_controller_missing(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    pn = types.ModuleType("torch.backends.python_native")
+    backends = types.ModuleType("torch.backends")
+    setattr(backends, "python_native", pn)
+    torch_mod = types.ModuleType("torch")
+    setattr(torch_mod, "backends", backends)
+    monkeypatch.setitem(sys.modules, "torch", torch_mod)
+    monkeypatch.setitem(sys.modules, "torch.backends", backends)
+    monkeypatch.setitem(sys.modules, "torch.backends.python_native", pn)
+    mod = _load_sitecustomize(monkeypatch, "1")
+    mod.apply_lab_torch_native_policy()
+
+
+def test_apply_ignores_triton_enable_error(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    class _TritonCtl:
+        @property
+        def enabled(self) -> bool:
+            return True
+
+        @enabled.setter
+        def enabled(self, _value: bool) -> None:
+            raise RuntimeError("cannot set")
+
+    pn = types.ModuleType("torch.backends.python_native")
+    setattr(pn, "triton", _TritonCtl())
+    backends = types.ModuleType("torch.backends")
+    setattr(backends, "python_native", pn)
+    torch_mod = types.ModuleType("torch")
+    setattr(torch_mod, "backends", backends)
+    monkeypatch.setitem(sys.modules, "torch", torch_mod)
+    monkeypatch.setitem(sys.modules, "torch.backends", backends)
+    monkeypatch.setitem(sys.modules, "torch.backends.python_native", pn)
+    mod = _load_sitecustomize(monkeypatch, "1")
+    mod.apply_lab_torch_native_policy()

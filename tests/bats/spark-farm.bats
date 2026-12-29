@@ -74,7 +74,7 @@ teardown() {
   grep -q 'spark-0.local' "${TEST_TMP_DIR}/ssh_calls.log"
   run print_remote_start_hint
   [ "${status}" -eq 0 ]
-  [[ "${output}" == *"manage.sh start"* ]]
+  [[ "${output}" == *"bazelisk run //:manage -- start"* ]]
   JSON_FLAG="--json"
   run cmd_status
   [ "${status}" -eq 0 ]
@@ -88,8 +88,8 @@ teardown() {
   SEEDS="509201,509211"
   run cmd_run
   [ "${status}" -eq 0 ]
-  [[ "${output}" == *"wan-i2v-shot"* ]]
-  [[ "${output}" == *"ltx-i2v-shot"* ]]
+  [[ "${output}" == *"video/silent/still-to-shot"* ]]
+  [[ "${output}" == *"video/av/still-to-shot"* ]]
   [[ "${output}" == *"concat-shots"* ]]
   FILM=h3-go-see
   run cmd_run

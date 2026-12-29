@@ -10,7 +10,8 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
-from _lab_paths import ROOT, lab_json
+from _lab_layout import ensure_node_spacing
+from _lab_paths import ROOT, lab_json, stamp_nodes2
 from _stamp_app_mode import BANNED, occupancy_stanza
 
 PACK = ROOT / "custom_nodes" / "ez_studio_blocks" / "subgraphs"
@@ -25,7 +26,7 @@ SPECS = (
         "klein-t2i-backbone",
         KLEIN_UUID,
         "klein",
-        "klein-still-draft-lab-example.json",
+        "photos/still-draft.json",
         (
             ("prompt", "STRING"),
             ("negative", "STRING"),
@@ -41,7 +42,7 @@ SPECS = (
         "wan-i2v-5s",
         WAN_UUID,
         "wan",
-        "wan-i2v-5s-lab-example.json",
+        "video/silent/still-to-video-5s.json",
         (
             ("image", "IMAGE"),
             ("prompt", "STRING"),
@@ -52,10 +53,10 @@ SPECS = (
         (("IMAGE", "IMAGE"),),
     ),
     (
-        "ltx-av-5s",
+        "ltx-av-8s",
         LTX_AV_UUID,
         "ltx",
-        "ltx-i2v-5s-lab-example.json",
+        "video/av/still-to-video-8s.json",
         (
             ("image", "IMAGE"),
             ("prompt", "STRING"),
@@ -70,7 +71,7 @@ SPECS = (
         "ltx-film-shot",
         LTX_SHOT_UUID,
         "film",
-        "ltx-i2v-shot-lab-example.json",
+        "video/av/still-to-shot.json",
         (
             ("image", "IMAGE"),
             ("prompt", "STRING"),
@@ -169,6 +170,8 @@ def wrap_blueprint(
             "lab_note": occupancy_stanza(occupancy),
         },
     }
+    stamp_nodes2(graph)
+    ensure_node_spacing(graph)
     _assert_clean(graph, where=name)
     return graph
 

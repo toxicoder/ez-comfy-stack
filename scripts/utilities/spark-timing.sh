@@ -3,11 +3,11 @@
 # ## spark-timing
 #
 # Record wall-clock seconds for the three Kitchen smokes on a real Spark.
-# CI has no GPU — this file is the operator timing table. Do not invent seconds.
+# CI has no GPU - this file is the operator timing table. Do not invent seconds.
 #
 # Usage:
-#   ./scripts/utilities/spark-timing.sh show [--json]
-#   ./scripts/utilities/spark-timing.sh record --klein N --wan N --ltx N [--json]
+#   bazelisk run //scripts:run-utility -- spark-timing show [--json]
+#   bazelisk run //scripts:run-utility -- spark-timing record --klein N --wan N --ltx N [--json]
 #
 # Environment:
 #   COMFY_OUTPUT_DIR (JSON lands at spark-timing.json; not git)
@@ -124,7 +124,7 @@ cmd_show() {
   if [[ ! -f ${path} ]]; then
     log "spark-timing: none at ${path}"
     log "Queue klein-still-draft, wan-i2v-5s, ltx-i2v-5s with attention: kitchen, then:"
-    log "  ./scripts/manage.sh spark-timing record --klein N --wan N --ltx N"
+    log "  bazelisk run //:manage -- spark-timing record --klein N --wan N --ltx N"
     log "live attention: ${attn}"
     if [[ ${JSON_FLAG} == "--json" ]]; then
       printf '{"recorded":false,"attention":"%s","path":"%s"}\n' "${attn}" "${path}"
@@ -176,7 +176,7 @@ cmd_record() {
   path="$(timing_path)"
   dest="$(dirname "${path}")"
   mkdir -p "${dest}"
-  printf '{"klein_s":%s,"wan_s":%s,"ltx_s":%s,"attention":"%s","smokes":{"klein":"klein-still-draft-lab-example","wan":"wan-i2v-5s-lab-example","ltx":"ltx-i2v-5s-lab-example"}}\n' \
+  printf '{"klein_s":%s,"wan_s":%s,"ltx_s":%s,"attention":"%s","smokes":{"klein":"photos/still-draft","wan":"video/silent/still-to-video-5s","ltx":"video/av/still-to-video-8s"}}\n' \
     "${KLEIN_S}" "${WAN_S}" "${LTX_S}" "${attn}" >"${path}"
   log "wrote ${path} (attention=${attn})"
   if [[ ${JSON_FLAG} == "--json" ]]; then

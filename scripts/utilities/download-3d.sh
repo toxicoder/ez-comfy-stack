@@ -2,12 +2,14 @@
 #
 # ## download-3d
 #
-# Opt-in 3D packs: native TRELLIS.2 (MIT, no nvdiffrast) and DA3-BASE (Apache).
-# Never part of download-models. Unload LTX first. SuperSplat is a host viewer
-# (see docs/splat-sidecar.md), not this downloader.
+# Opt-in 3D packs: native Comfy-Org TRELLIS.2 INT8 (MIT, no nvdiffrast),
+# DA3-BASE (Apache), and the BiRefNet matte that preps a photo for image-to-3D
+# (MIT, opt-in, feeds the EZCutout node). Never part of download-models.
+# occupancy enter trellis first (unload LTX). SuperSplat is a host viewer
+# (docs/splat-sidecar.md).
 #
 # Usage:
-#   ./scripts/utilities/download-3d.sh status|run [--tier trellis2|da3-base|all] [--json]
+#   bazelisk run //scripts:run-utility -- download-3d status|run [--tier trellis2|da3-base|birefnet|all] [--json]
 #
 # Environment:
 #   MODELS_DIR, HF_TOKEN, LAB_MOCK_HF_DOWNLOAD
@@ -44,8 +46,9 @@ CMD="status"
 #######################################
 tier_repo() {
   case "${1}" in
-    trellis2) echo "microsoft/TRELLIS.2" ;;
+    trellis2) echo "Comfy-Org/TRELLIS.2" ;;
     da3-base) echo "depth-anything/DA3-BASE" ;;
+    birefnet) echo "ZhengPeng7/BiRefNet" ;;
     *) echo "" ;;
   esac
 }
@@ -64,10 +67,26 @@ tier_repo() {
 tier_include_patterns() {
   case "${1}" in
     trellis2)
-      printf '%s\n' "ckpts/ss_flow_img_dit_xl.safetensors" "README.md"
+      printf '%s\n' \
+        "diffusion_models/trellis_2_int8_convrot.safetensors" \
+        "vae/trellis_2_shape_vae_bf16.safetensors" \
+        "vae/trellis_2_texture_vae_bf16.safetensors" \
+        "clip_vision/dino_v3_vit_l.safetensors" \
+        "README.md"
       ;;
     da3-base)
       printf '%s\n' "model.safetensors" "README.md"
+      ;;
+    birefnet)
+      # The loader needs the remote-code class and its config, not the
+      # weights alone: config.json carries the auto_map that names
+      # birefnet.BiRefNet. README.md is the MIT provenance the card states.
+      printf '%s\n' \
+        "model.safetensors" \
+        "config.json" \
+        "birefnet.py" \
+        "BiRefNet_config.py" \
+        "README.md"
       ;;
   esac
 }
@@ -102,8 +121,8 @@ tier_dir() {
 #######################################
 tiers_to_process() {
   case "${TIER}" in
-    all) echo "trellis2 da3-base" ;;
-    trellis2 | da3-base) echo "${TIER}" ;;
+    all) echo "trellis2 da3-base birefnet" ;;
+    trellis2 | da3-base | birefnet) echo "${TIER}" ;;
     *) echo "${TIER}" ;;
   esac
 }
@@ -153,9 +172,9 @@ parse_args() {
         ;;
       status | run) CMD="${1}" ;;
       -h | --help)
-        echo "Usage: $0 status|run [--tier trellis2|da3-base|all] [--json]" >&2
-        echo "  Native TRELLIS.2 (MIT, no nvdiffrast). DA3-BASE Apache. Not download-models." >&2
-        echo "  Unload LTX first. DA3-LARGE is refused. SuperSplat is host-only." >&2
+        echo "Usage: $0 status|run [--tier trellis2|da3-base|birefnet|all] [--json]" >&2
+        echo "  Native Comfy-Org TRELLIS.2 INT8 (MIT, no nvdiffrast). DA3-BASE Apache." >&2
+        echo "  occupancy enter trellis first. DA3-LARGE / Pixal3D-as-default refused." >&2
         exit 0
         ;;
       *)
@@ -199,7 +218,40 @@ tier_files_ready() {
 }
 
 #######################################
-# Link weights into comfy/3d (TRELLIS) or comfy/diffusion_models (DA3).
+# Comfy dest path for a TRELLIS.2 native basename.
+# Globals:
+#   MODELS_DIR
+# Arguments:
+#   $1  basename
+# Outputs:
+#   Absolute dest on stdout
+# Returns:
+#   0
+#######################################
+trellis_comfy_dest() {
+  local base="${1}"
+  local src="${MODELS_DIR}/comfy"
+  case "${base}" in
+    trellis_2_int8_convrot.safetensors | trellis_2_bf16.safetensors)
+      echo "${src}/diffusion_models/${base}"
+      ;;
+    trellis_2_*vae*.safetensors)
+      echo "${src}/vae/${base}"
+      ;;
+    dino_v3*.safetensors)
+      echo "${src}/clip_vision/${base}"
+      ;;
+    *)
+      echo "${src}/3d/${base}"
+      ;;
+  esac
+}
+
+#######################################
+# Link weights into native Comfy folders (TRELLIS) or diffusion_models (DA3).
+# BiRefNet is not linked at all: EZCutout loads that pack in place, because
+# config.json's auto_map names birefnet.BiRefNet and the class file has to sit
+# beside the weights.
 # Globals:
 #   MODELS_DIR
 # Arguments:
@@ -216,12 +268,18 @@ link_into_comfy() {
   local dir f base dest
   dir=$(tier_dir "${tier}")
   [[ -d ${dir} ]] || return 0
+  if [[ ${tier} == "birefnet" ]]; then
+    log "birefnet stays in place: EZCutout reads ${dir}"
+    return 0
+  fi
   while IFS= read -r f; do
     [[ -z ${f} ]] && continue
     base="$(basename "${f}")"
     dest="${src}/3d/${base}"
     if [[ ${tier} == "da3-base" ]]; then
       dest="${src}/diffusion_models/${base}"
+    elif [[ ${tier} == "trellis2" ]]; then
+      dest="$(trellis_comfy_dest "${base}")"
     fi
     if ln_sfn_relative "${f}" "${dest}"; then
       log "linked ${base}"
@@ -280,10 +338,15 @@ cmd_status() {
 #   0; 1 on unknown tier / hf failure
 #######################################
 cmd_run() {
-  local tier repo dir
+  local tier repo dir i=0 n=0
+  local -a tiers=()
   check_hf_cli
   prepare_comfy_layout "${MODELS_DIR}" || exit 1
-  for tier in $(tiers_to_process); do
+  read -r -a tiers <<<"$(tiers_to_process)"
+  n="${#tiers[@]}"
+  for tier in "${tiers[@]}"; do
+    i=$((i + 1))
+    log_step "${i}" "${n}" "3d ${tier}"
     refuse_banned_3d_tier "${tier}" || exit 1
     repo=$(tier_repo "${tier}")
     if [[ -z ${repo} ]]; then

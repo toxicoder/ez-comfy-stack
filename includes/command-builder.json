@@ -36,7 +36,13 @@
       "id": "download-models",
       "title": "download-models",
       "description": "Default pack only (Klein 4B + Wan 2.2 5B + LTX-2.5 + prompt-enhance GGUF). No --tier. --limit is bandwidth, not quality.",
-      "argv": ["./scripts/manage.sh", "download-models"],
+      "argv": [
+        "bazelisk",
+        "run",
+        "//:manage",
+        "--",
+        "download-models"
+      ],
       "flags": [
         {
           "name": "limit",
@@ -46,8 +52,14 @@
           "bind_var": "DOWNLOAD_LIMIT",
           "int_label": "Mbps",
           "choices": [
-            {"value": "auto", "label": "auto (85% of speedtest when HTB works)"},
-            {"value": "off", "label": "off (SSH risk — full-rate pull)"}
+            {
+              "value": "auto",
+              "label": "auto (85% of speedtest when HTB works)"
+            },
+            {
+              "value": "off",
+              "label": "off (SSH risk - full-rate pull)"
+            }
           ]
         },
         {
@@ -61,8 +73,15 @@
     {
       "id": "download-image",
       "title": "download-image --tier",
-      "description": "Still UNET pack. fast is the lab default and also pulls TE + flux2-vae companions. Not a video quality ladder.",
-      "argv": ["./scripts/utilities/download-image.sh", "run"],
+      "description": "Still UNET pack. fast is the lab default and also pulls TE + flux2-vae companions. Not a video quality ladder. flux3* = FLUX 3 Image Klein opt-in (FLUX Kommunity v1.0, gated, revision-pinned, never in all). qwen-image* = opt-in Qwen-Image 2.1 stills (Qwen RESEARCH LICENSE, ungated, revision-pinned, never in all).",
+      "argv": [
+        "bazelisk",
+        "run",
+        "//scripts:run-utility",
+        "--",
+        "download-image",
+        "run"
+      ],
       "flags": [
         {
           "name": "tier",
@@ -70,11 +89,94 @@
           "required": true,
           "default": "fast",
           "choices": [
-            {"value": "fast", "label": "fast — Klein 4B distilled FP8 + TE + VAE (default, in download-models)"},
-            {"value": "nvfp4", "label": "nvfp4 — Klein 4B NVFP4 still UNET (optional)"},
-            {"value": "base", "label": "base — Klein 4B base FP8 still UNET (optional)"},
-            {"value": "zimage", "label": "zimage — Z-Image Turbo stills (optional)"},
-            {"value": "all", "label": "all — fast + nvfp4 + base + zimage"}
+            {
+              "value": "fast",
+              "label": "fast - Klein 4B distilled FP8 + TE + VAE (default, in download-models)"
+            },
+            {
+              "value": "nvfp4",
+              "label": "nvfp4 - Klein 4B NVFP4 still UNET (optional)"
+            },
+            {
+              "value": "base",
+              "label": "base - Klein 4B base FP8 still UNET (optional)"
+            },
+            {
+              "value": "zimage",
+              "label": "zimage - Z-Image Turbo stills (optional)"
+            },
+            {
+              "value": "all",
+              "label": "all - fast + nvfp4 + base + zimage (Apache only)"
+            },
+            {
+              "value": "9b",
+              "label": "9b - Klein 9B distilled FP8 + Qwen3-8B TE (FLUX Non-Commercial, not YouTube-ok)"
+            },
+            {
+              "value": "9b-base",
+              "label": "9b-base - Klein 9B base FP8 (FLUX Non-Commercial)"
+            },
+            {
+              "value": "9b-nvfp4",
+              "label": "9b-nvfp4 - Klein 9B NVFP4 (FLUX Non-Commercial)"
+            },
+            {
+              "value": "small-vae",
+              "label": "small-vae - Apache FLUX.2 small decoder VAE"
+            },
+            {
+              "value": "flux2-dev",
+              "label": "flux2-dev - FLUX.2 [dev] FP8 + Mistral TE (FLUX Non-Commercial, not YouTube-ok)"
+            },
+            {
+              "value": "flux3",
+              "label": "flux3 - FLUX 3 Image Klein distilled INT8-convrot + Qwen3VL TE (FLUX Kommunity v1.0, gated, pinned revision, opt-in)"
+            },
+            {
+              "value": "flux3-base",
+              "label": "flux3-base - FLUX 3 Image Klein base INT8 (FLUX Kommunity v1.0, gated)"
+            },
+            {
+              "value": "flux3-nvfp4",
+              "label": "flux3-nvfp4 - FLUX 3 Image Klein base NVFP4 (FLUX Kommunity v1.0, gated)"
+            },
+            {
+              "value": "flux3-bf16",
+              "label": "flux3-bf16 - FLUX 3 Image Klein base BF16 (FLUX Kommunity v1.0, gated, largest pull)"
+            },
+            {
+              "value": "flux3-te",
+              "label": "flux3-te - Qwen3VL-4B INT8 text encoder for FLUX 3 (gated, pulled automatically by any FLUX 3 UNET tier)"
+            },
+            {
+              "value": "flux3-pup",
+              "label": "flux3-pup - Qwen3.5-9B FLUX 3 prompt upsampler (optional, gated)"
+            },
+            {
+              "value": "qwen-image",
+              "label": "qwen-image - Qwen-Image 2.1 INT8-convrot still + Qwen3VL-8B TE + BF16 VAE (Qwen RESEARCH LICENSE, ungated, pinned revision, opt-in, never in --tier all)"
+            },
+            {
+              "value": "qwen-image-turbo",
+              "label": "qwen-image-turbo - Qwen-Image 2.1 Turbo INT8-convrot distilled still (Qwen RESEARCH LICENSE, ungated, pinned revision, opt-in)"
+            },
+            {
+              "value": "qwen-image-nvfp4",
+              "label": "qwen-image-nvfp4 - Qwen-Image 2.1 NVFP4 + matching Qwen3VL-8B NVFP4 TE (BennyDaBall conversion, Qwen RESEARCH LICENSE, opt-in)"
+            },
+            {
+              "value": "qwen-image-turbo-nvfp4",
+              "label": "qwen-image-turbo-nvfp4 - Qwen-Image 2.1 Turbo NVFP4 + matching Qwen3VL-8B NVFP4 TE (BennyDaBall conversion, Qwen RESEARCH LICENSE, opt-in)"
+            },
+            {
+              "value": "qwen-image-te",
+              "label": "qwen-image-te - Qwen3VL-8B INT8 text encoder for Qwen-Image 2.1 (Qwen RESEARCH LICENSE, pulled by the INT8 tiers)"
+            },
+            {
+              "value": "qwen-image-vae",
+              "label": "qwen-image-vae - Qwen-Image 2.1 BF16 VAE (Qwen RESEARCH LICENSE, pulled by the INT8 tiers)"
+            }
           ]
         }
       ]
@@ -83,7 +185,14 @@
       "id": "download-wan",
       "title": "download-wan --tier",
       "description": "Different Wan graphs, not a quality ladder. all does not include vace or s2v. Unload LTX before Fun InP / VACE / S2V.",
-      "argv": ["./scripts/utilities/download-wan.sh", "run"],
+      "argv": [
+        "bazelisk",
+        "run",
+        "//scripts:run-utility",
+        "--",
+        "download-wan",
+        "run"
+      ],
       "flags": [
         {
           "name": "tier",
@@ -91,12 +200,30 @@
           "required": true,
           "default": "5b",
           "choices": [
-            {"value": "5b", "label": "5b — Wan 2.2 TI2V-5B silent (~12 GB, in download-models)"},
-            {"value": "a14b", "label": "a14b — Wan 2.2 I2V A14B FP8 (~20 GB, opt-in)"},
-            {"value": "fun-inp", "label": "fun-inp — Fun InP A14B first-last-frame (~40 GB)"},
-            {"value": "vace", "label": "vace — Wan 2.1 VACE 1.3B join (~6 GB, not in all)"},
-            {"value": "s2v", "label": "s2v — Wan 2.2 S2V-14B talking-head (~20 GB, not in all)"},
-            {"value": "all", "label": "all — 5b + a14b + fun-inp (not vace, not s2v)"}
+            {
+              "value": "5b",
+              "label": "5b - Wan 2.2 TI2V-5B silent (~12 GB, in download-models)"
+            },
+            {
+              "value": "a14b",
+              "label": "a14b - Wan 2.2 I2V A14B FP8 (~20 GB, opt-in)"
+            },
+            {
+              "value": "fun-inp",
+              "label": "fun-inp - Fun InP A14B first-last-frame (~47 GB, floor 40)"
+            },
+            {
+              "value": "vace",
+              "label": "vace - Wan 2.1 VACE 1.3B join (~6 GB, not in all)"
+            },
+            {
+              "value": "s2v",
+              "label": "s2v - Wan 2.2 S2V-14B talking-head (~20 GB, not in all)"
+            },
+            {
+              "value": "all",
+              "label": "all - 5b + a14b + fun-inp (not vace, not s2v)"
+            }
           ]
         }
       ]
@@ -104,8 +231,15 @@
     {
       "id": "download-ltx",
       "title": "download-ltx --tier",
-      "description": "LTX generation selector, not “better”. 2.5 is the lab default. 2.3 is a retired fallback.",
-      "argv": ["./scripts/utilities/download-ltx.sh", "run"],
+      "description": "LTX generation selector, not 'better'. 2.5 is the lab default. balanced/quality are 2.3 aliases. all is 2.5+2.3+gemma (not iclora).",
+      "argv": [
+        "bazelisk",
+        "run",
+        "//scripts:run-utility",
+        "--",
+        "download-ltx",
+        "run"
+      ],
       "flags": [
         {
           "name": "tier",
@@ -113,10 +247,34 @@
           "required": true,
           "default": "2.5",
           "choices": [
-            {"value": "2.5", "label": "2.5 — distilled INT8-convrot AV (~30 GB, in download-models)"},
-            {"value": "2.3", "label": "2.3 — retired distilled FP8 fallback (~20 GB)"},
-            {"value": "iclora", "label": "iclora — IC-LoRA Union Control (~1 GB, opt-in)"},
-            {"value": "gemma", "label": "gemma — LTX-2.3 Gemma DualCLIP (~8 GB)"}
+            {
+              "value": "2.5",
+              "label": "2.5 - distilled INT8-convrot AV (~30 GB, in download-models)"
+            },
+            {
+              "value": "2.3",
+              "label": "2.3 - retired distilled FP8 fallback (auto-includes gemma)"
+            },
+            {
+              "value": "balanced",
+              "label": "balanced - 2.3 alias (FP8, auto-includes gemma)"
+            },
+            {
+              "value": "quality",
+              "label": "quality - 2.3 BF16 alias (larger, auto-includes gemma)"
+            },
+            {
+              "value": "iclora",
+              "label": "iclora - IC-LoRA Union Control (~1 GB, not in all)"
+            },
+            {
+              "value": "gemma",
+              "label": "gemma - LTX-2.3 Gemma DualCLIP (~8 GB)"
+            },
+            {
+              "value": "all",
+              "label": "all - 2.5 + 2.3 + gemma (not iclora)"
+            }
           ]
         }
       ]
@@ -125,7 +283,13 @@
       "id": "download-podcast",
       "title": "download-podcast --tier",
       "description": "Opt-in audio packs. analog is Kokoro only. acestep shares the ~10 GB AIO with download-music --tier turbo. Missing pack is not a doctor failure.",
-      "argv": ["./scripts/manage.sh", "download-podcast"],
+      "argv": [
+        "bazelisk",
+        "run",
+        "//:manage",
+        "--",
+        "download-podcast"
+      ],
       "flags": [
         {
           "name": "tier",
@@ -133,11 +297,26 @@
           "required": true,
           "default": "analog",
           "choices": [
-            {"value": "analog", "label": "analog — Kokoro-82M ONNX + voices (tiny, default)"},
-            {"value": "acestep", "label": "acestep — ACE-Step 1.5 turbo AIO (~10 GB, shared with music turbo)"},
-            {"value": "chatterbox", "label": "chatterbox — optional MIT GPU TTS"},
-            {"value": "qwen3tts", "label": "qwen3tts — optional Qwen3-TTS 0.6B"},
-            {"value": "all", "label": "all — analog + acestep + chatterbox + qwen3tts"}
+            {
+              "value": "analog",
+              "label": "analog - Kokoro-82M ONNX + voices (tiny, default)"
+            },
+            {
+              "value": "acestep",
+              "label": "acestep - ACE-Step 1.5 turbo AIO (~10 GB, shared with music turbo)"
+            },
+            {
+              "value": "chatterbox",
+              "label": "chatterbox - optional MIT GPU TTS"
+            },
+            {
+              "value": "qwen3tts",
+              "label": "qwen3tts - optional Qwen3-TTS 0.6B"
+            },
+            {
+              "value": "all",
+              "label": "all - analog + acestep + chatterbox + qwen3tts"
+            }
           ]
         },
         {
@@ -148,8 +327,14 @@
           "bind_var": "DOWNLOAD_LIMIT",
           "int_label": "Mbps",
           "choices": [
-            {"value": "auto", "label": "auto"},
-            {"value": "off", "label": "off (SSH risk)"}
+            {
+              "value": "auto",
+              "label": "auto"
+            },
+            {
+              "value": "off",
+              "label": "off (SSH risk)"
+            }
           ]
         }
       ]
@@ -157,8 +342,14 @@
     {
       "id": "download-dub",
       "title": "download-dub --tier",
-      "description": "Opt-in dub packs. asr is Silero VAD + faster-whisper. clone is Chatterbox Multilingual V3 (ve.pt + s3gen.pt + T3 V3 + conds.pt). With the stack up, pip-installs faster-whisper then chatterbox-tts --no-deps (does not pin torch). Missing pack is not a doctor failure.",
-      "argv": ["./scripts/manage.sh", "download-dub"],
+      "description": "Opt-in dub packs. asr is Silero VAD + faster-whisper. clone is Chatterbox Multilingual V3 (ve.pt + s3gen.pt + T3 V3 + conds.pt). With the stack up, pip-installs faster-whisper, setuptools<82 (PerTh / pkg_resources), then the Chatterbox V3 GitHub zip --no-deps --force-reinstall (does not pin torch; PyPI 0.1.7 has no t3_model=v3). Missing pack is not a doctor failure.",
+      "argv": [
+        "bazelisk",
+        "run",
+        "//:manage",
+        "--",
+        "download-dub"
+      ],
       "flags": [
         {
           "name": "tier",
@@ -166,9 +357,18 @@
           "required": true,
           "default": "asr",
           "choices": [
-            {"value": "asr", "label": "asr — Silero VAD + faster-whisper large-v3 (default)"},
-            {"value": "clone", "label": "clone — Chatterbox Multilingual V3 (MIT, PerTh on)"},
-            {"value": "all", "label": "all — asr + clone"}
+            {
+              "value": "asr",
+              "label": "asr - Silero VAD + faster-whisper large-v3 (default)"
+            },
+            {
+              "value": "clone",
+              "label": "clone - Chatterbox Multilingual V3 (MIT, PerTh on)"
+            },
+            {
+              "value": "all",
+              "label": "all - asr + clone"
+            }
           ]
         },
         {
@@ -179,8 +379,14 @@
           "bind_var": "DOWNLOAD_LIMIT",
           "int_label": "Mbps",
           "choices": [
-            {"value": "auto", "label": "auto"},
-            {"value": "off", "label": "off (SSH risk)"}
+            {
+              "value": "auto",
+              "label": "auto"
+            },
+            {
+              "value": "off",
+              "label": "off (SSH risk)"
+            }
           ]
         }
       ]
@@ -188,8 +394,14 @@
     {
       "id": "download-music",
       "title": "download-music --tier",
-      "description": "Closest thing to a size ladder. turbo shares dest with download-podcast --tier acestep — do not pull the AIO twice. Occupancy: stop LTX/Wan/Klein first.",
-      "argv": ["./scripts/manage.sh", "download-music"],
+      "description": "Closest thing to a size ladder. turbo shares dest with download-podcast --tier acestep - do not pull the AIO twice. Occupancy: stop LTX/Wan/Klein first.",
+      "argv": [
+        "bazelisk",
+        "run",
+        "//:manage",
+        "--",
+        "download-music"
+      ],
       "flags": [
         {
           "name": "tier",
@@ -197,9 +409,18 @@
           "required": true,
           "default": "turbo",
           "choices": [
-            {"value": "turbo", "label": "turbo — ACE-Step 1.5 AIO (~10 GB, default rap/podcast beds)"},
-            {"value": "xl", "label": "xl — split XL files (larger; not the default)"},
-            {"value": "all", "label": "all — turbo + xl"}
+            {
+              "value": "turbo",
+              "label": "turbo - ACE-Step 1.5 AIO (~10 GB, default rap/podcast beds)"
+            },
+            {
+              "value": "xl",
+              "label": "xl - split XL files (larger; not the default)"
+            },
+            {
+              "value": "all",
+              "label": "all - turbo + xl"
+            }
           ]
         },
         {
@@ -210,8 +431,14 @@
           "bind_var": "DOWNLOAD_LIMIT",
           "int_label": "Mbps",
           "choices": [
-            {"value": "auto", "label": "auto"},
-            {"value": "off", "label": "off (SSH risk)"}
+            {
+              "value": "auto",
+              "label": "auto"
+            },
+            {
+              "value": "off",
+              "label": "off (SSH risk)"
+            }
           ]
         }
       ]
@@ -220,7 +447,13 @@
       "id": "download-3d",
       "title": "download-3d --tier",
       "description": "Opt-in 3D. da3-large is refused. Unload LTX first. SuperSplat is a host viewer, not this downloader.",
-      "argv": ["./scripts/manage.sh", "download-3d"],
+      "argv": [
+        "bazelisk",
+        "run",
+        "//:manage",
+        "--",
+        "download-3d"
+      ],
       "flags": [
         {
           "name": "tier",
@@ -228,9 +461,18 @@
           "required": true,
           "default": "trellis2",
           "choices": [
-            {"value": "trellis2", "label": "trellis2 — native TRELLIS.2 MIT (~8 GB)"},
-            {"value": "da3-base", "label": "da3-base — Depth Anything 3 BASE Apache (~1 GB)"},
-            {"value": "all", "label": "all — trellis2 + da3-base"}
+            {
+              "value": "trellis2",
+              "label": "trellis2 - Comfy-Org TRELLIS.2 INT8 + DINOv3 (~12 GB)"
+            },
+            {
+              "value": "da3-base",
+              "label": "da3-base - Depth Anything 3 BASE Apache (~1 GB)"
+            },
+            {
+              "value": "all",
+              "label": "all - trellis2 + da3-base"
+            }
           ]
         }
       ]
@@ -239,7 +481,13 @@
       "id": "download-longcat",
       "title": "download-longcat --tier",
       "description": "Opt-in MIT LongCat. No NCCL in this sample stack.",
-      "argv": ["./scripts/manage.sh", "download-longcat"],
+      "argv": [
+        "bazelisk",
+        "run",
+        "//:manage",
+        "--",
+        "download-longcat"
+      ],
       "flags": [
         {
           "name": "tier",
@@ -247,9 +495,18 @@
           "required": true,
           "default": "video",
           "choices": [
-            {"value": "video", "label": "video — LongCat-Video"},
-            {"value": "avatar", "label": "avatar — LongCat-Video-Avatar"},
-            {"value": "all", "label": "all — video + avatar"}
+            {
+              "value": "video",
+              "label": "video - LongCat-Video"
+            },
+            {
+              "value": "avatar",
+              "label": "avatar - LongCat-Video-Avatar"
+            },
+            {
+              "value": "all",
+              "label": "all - video + avatar"
+            }
           ]
         }
       ]
@@ -258,7 +515,13 @@
       "id": "download-dreamx",
       "title": "download-dreamx --tier",
       "description": "Apache DreamX-Creator only. DreamX-World is refused.",
-      "argv": ["./scripts/manage.sh", "download-dreamx"],
+      "argv": [
+        "bazelisk",
+        "run",
+        "//:manage",
+        "--",
+        "download-dreamx"
+      ],
       "flags": [
         {
           "name": "tier",
@@ -266,7 +529,10 @@
           "required": true,
           "default": "creator",
           "choices": [
-            {"value": "creator", "label": "creator — DreamX-Creator 1.0 Apache (~8 GB)"}
+            {
+              "value": "creator",
+              "label": "creator - DreamX-Creator 1.0 Apache (~8 GB selective, full repo ~54 GB)"
+            }
           ]
         }
       ]
@@ -275,7 +541,13 @@
       "id": "download-restore",
       "title": "download-restore --tier",
       "description": "Post-concat SeedVR2 restore pack. Not part of download-models.",
-      "argv": ["./scripts/manage.sh", "download-restore"],
+      "argv": [
+        "bazelisk",
+        "run",
+        "//:manage",
+        "--",
+        "download-restore"
+      ],
       "flags": [
         {
           "name": "tier",
@@ -283,16 +555,223 @@
           "required": true,
           "default": "seedvr2-3b",
           "choices": [
-            {"value": "seedvr2-3b", "label": "seedvr2-3b — SeedVR2-3B Apache (~15 GB)"}
+            {
+              "value": "seedvr2-3b",
+              "label": "seedvr2-3b - SeedVR2-3B Apache (~15 GB)"
+            }
           ]
         }
       ]
     },
     {
       "id": "download-llm",
-      "title": "download-llm",
-      "description": "Prompt-enhance GGUF (Qwen3-4B-Instruct Q4_K_M). No --tier. Already in download-models.",
-      "argv": ["./scripts/utilities/download-llm.sh", "run"],
+      "title": "download-llm --tier",
+      "description": "Default enhance is the Qwen3-4B prompt-enhance GGUF (already in download-models). qwen36-35b-a3b is the opt-in ~23 GB occupancy llm-desk pack. describe is the opt-in Qwen2.5-VL caption GGUF. Missing 35B or describe is not a doctor failure.",
+      "argv": [
+        "bazelisk",
+        "run",
+        "//:manage",
+        "--",
+        "download-llm"
+      ],
+      "flags": [
+        {
+          "name": "tier",
+          "kind": "choice",
+          "required": true,
+          "default": "enhance",
+          "choices": [
+            {
+              "value": "enhance",
+              "label": "enhance - Qwen3-4B Q4_K_M (default, in download-models)"
+            },
+            {
+              "value": "qwen36-35b-a3b",
+              "label": "qwen36-35b-a3b - Qwen3.6-35B-A3B UD-Q4_K_XL (~23 GB, llm-desk)"
+            },
+            {
+              "value": "describe",
+              "label": "describe - Qwen2.5-VL-3B caption GGUF + mmproj (~4 GB)"
+            },
+            {
+              "value": "all",
+              "label": "all - enhance + qwen36-35b-a3b + describe"
+            }
+          ]
+        },
+        {
+          "name": "limit",
+          "kind": "choice-or-int",
+          "required": false,
+          "default": "auto",
+          "bind_var": "DOWNLOAD_LIMIT",
+          "int_label": "Mbps",
+          "choices": [
+            {
+              "value": "auto",
+              "label": "auto"
+            },
+            {
+              "value": "off",
+              "label": "off (SSH risk)"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "occupancy",
+      "title": "occupancy enter",
+      "description": "Park Comfy for blender-desk (POST /free) or llm-desk (35B sidecar), or enter a heavy family. Does not start Compose. NVENC stays XOR with compose-up. Graph occupancy label llm is not a CLI mode.",
+      "argv": [
+        "bazelisk",
+        "run",
+        "//:manage",
+        "--",
+        "occupancy",
+        "enter"
+      ],
+      "flags": [
+        {
+          "name": "mode",
+          "kind": "choice",
+          "required": true,
+          "default": "blender-desk",
+          "choices": [
+            {
+              "value": "blender-desk",
+              "label": "blender-desk - park Comfy, Workbench dumps"
+            },
+            {
+              "value": "llm-desk",
+              "label": "llm-desk - park Comfy, host 35B llama-server"
+            },
+            {
+              "value": "klein",
+              "label": "klein - stop Blender and 35B sidecar, Queue stills"
+            },
+            {
+              "value": "trellis",
+              "label": "trellis - stop Blender and 35B sidecar, Queue TRELLIS.2"
+            },
+            {
+              "value": "wan",
+              "label": "wan - stop Blender and 35B sidecar, Queue silent motion"
+            },
+            {
+              "value": "ltx",
+              "label": "ltx - stop Blender and 35B sidecar, Queue AV print"
+            },
+            {
+              "value": "idle",
+              "label": "idle - stop Blender, 35B sidecar, and Compose"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "research-mcp",
+      "title": "research-mcp",
+      "description": "In-tree creative research MCP (chat, web_search, research, list_lab_apps). CPU GGUF. No execute_code. Does not refuse a GPU session.",
+      "argv": [
+        "bazelisk",
+        "run",
+        "//:manage",
+        "--",
+        "research-mcp"
+      ],
+      "flags": []
+    },
+    {
+      "id": "studio-mcp",
+      "title": "studio-mcp",
+      "description": "In-tree studio MCP (clone _lab graphs into live _user/; generate_app). CPU GGUF. No execute_code. Does not Queue.",
+      "argv": [
+        "bazelisk",
+        "run",
+        "//:manage",
+        "--",
+        "studio-mcp"
+      ],
+      "flags": []
+    },
+    {
+      "id": "edit-mcp",
+      "title": "edit-mcp",
+      "description": "In-tree editing-lane MCP (typed timeline tools over the /ez_edit routes). Thin stdio client; no execute_code. Refuses a heavy GPU mode.",
+      "argv": [
+        "bazelisk",
+        "run",
+        "//:manage",
+        "--",
+        "edit-mcp"
+      ],
+      "flags": []
+    },
+    {
+      "id": "agent-model",
+      "title": "agent-model status",
+      "description": "Host Qwen3.8-Flash-Next agent sidecar for the editing lane (127.0.0.1:30001, opt-in TensorFold recipe). Heavy confirm + preflights; refuses a heavy GPU mode.",
+      "argv": [
+        "bazelisk",
+        "run",
+        "//:manage",
+        "--",
+        "agent-model",
+        "status"
+      ],
+      "flags": []
+    },
+    {
+      "id": "setup-client",
+      "title": "setup-client",
+      "description": "Laptop bootstrap: tools, SSH key, Host ez-spark LocalForward. Does not start Comfy.",
+      "argv": [
+        "bazelisk",
+        "run",
+        "//:manage",
+        "--",
+        "setup-client",
+        "--host",
+        "${SPARK_HOST}",
+        "--user",
+        "${SPARK_USER}",
+        "--port",
+        "${COMFY_PORT}"
+      ],
+      "flags": []
+    },
+    {
+      "id": "onboard",
+      "title": "onboard",
+      "description": "Spark: setup. Laptop: setup-client then remote doctor. Never auto-start.",
+      "argv": [
+        "bazelisk",
+        "run",
+        "//:manage",
+        "--",
+        "onboard",
+        "--host",
+        "${SPARK_HOST}",
+        "--user",
+        "${SPARK_USER}",
+        "--port",
+        "${COMFY_PORT}"
+      ],
+      "flags": []
+    },
+    {
+      "id": "spark-ui",
+      "title": "spark-ui",
+      "description": "Foreground ssh -N -L to Host ez-spark. Start the stack first (type yes).",
+      "argv": [
+        "bazelisk",
+        "run",
+        "//:manage",
+        "--",
+        "spark-ui"
+      ],
       "flags": []
     },
     {
@@ -311,42 +790,757 @@
       "id": "open-ui",
       "title": "Open ComfyUI URL",
       "description": "On-box / LAN URL. Use ssh-forward from a laptop instead.",
-      "argv": ["echo", "http://${SPARK_HOST}:${COMFY_PORT}"],
+      "argv": [
+        "echo",
+        "http://${SPARK_HOST}:${COMFY_PORT}"
+      ],
       "flags": []
     },
     {
       "id": "doctor",
       "title": "doctor",
       "description": "Preflight. Missing weights are a warning, not a hard fail.",
-      "argv": ["./scripts/manage.sh", "doctor"],
+      "argv": [
+        "bazelisk",
+        "run",
+        "//:manage",
+        "--",
+        "doctor"
+      ],
       "flags": []
+    },
+    {
+      "id": "report-bug",
+      "title": "report-bug",
+      "description": "Bug template for a failing command line or bazelisk gate. Prints the markdown, saves it under EZ_BUG_REPORT_DIR, and prints the prefilled GitHub URL; nothing is submitted. --command, --exit, --log, and --title are free-form and must be typed on the command line.",
+      "argv": [
+        "bazelisk",
+        "run",
+        "//:manage",
+        "--",
+        "report-bug"
+      ],
+      "flags": [
+        {
+          "name": "surface",
+          "kind": "choice",
+          "required": false,
+          "default": "cli",
+          "choices": [
+            {
+              "value": "cli",
+              "label": "cli - an operator command (default)"
+            },
+            {
+              "value": "bazel",
+              "label": "bazel - a bazelisk gate (//:validate, //:test-all)"
+            },
+            {
+              "value": "compose",
+              "label": "compose - docker compose up/down/config"
+            },
+            {
+              "value": "download",
+              "label": "download - a model pack pull"
+            },
+            {
+              "value": "tui",
+              "label": "tui - the operator console"
+            }
+          ]
+        }
+      ]
     },
     {
       "id": "start",
       "title": "start",
       "description": "Type yes. Headroom preflight. Compose restart: no.",
-      "argv": ["./scripts/manage.sh", "start"],
+      "argv": [
+        "bazelisk",
+        "run",
+        "//:manage",
+        "--",
+        "start"
+      ],
       "flags": []
     },
     {
       "id": "stop",
       "title": "stop",
       "description": "Stop containers. Keeps models, outputs, and the comfy-state volume.",
-      "argv": ["./scripts/manage.sh", "stop"],
+      "argv": [
+        "bazelisk",
+        "run",
+        "//:manage",
+        "--",
+        "stop"
+      ],
       "flags": []
     },
     {
       "id": "reap-models-plan",
       "title": "reap-models --plan",
       "description": "MODELS_DIR class plan only. Does not delete. cleanup does not delete weights.",
-      "argv": ["./scripts/manage.sh", "reap-models", "--plan"],
+      "argv": [
+        "bazelisk",
+        "run",
+        "//:manage",
+        "--",
+        "reap-models",
+        "--plan"
+      ],
       "flags": []
     },
     {
       "id": "disk-wizard-plan",
       "title": "disk-wizard --plan",
       "description": "Host-wide leftover survey. Read-only. Never docker system prune -a --volumes.",
-      "argv": ["./scripts/manage.sh", "disk-wizard", "--plan"],
+      "argv": [
+        "bazelisk",
+        "run",
+        "//:manage",
+        "--",
+        "disk-wizard",
+        "--plan"
+      ],
+      "flags": []
+    },
+    {
+      "id": "help",
+      "title": "help",
+      "description": "Print the manage.sh command list.",
+      "argv": [
+        "bazelisk",
+        "run",
+        "//:manage",
+        "--",
+        "help"
+      ],
+      "flags": []
+    },
+    {
+      "id": "setup",
+      "title": "setup",
+      "description": ".env, MODELS_DIR, COMFY_OUTPUT_DIR, optional Docker CE, hf CLI, then doctor.",
+      "argv": [
+        "bazelisk",
+        "run",
+        "//:manage",
+        "--",
+        "setup"
+      ],
+      "flags": [
+        {
+          "name": "install-docker",
+          "kind": "bool",
+          "default": false,
+          "label": "Install Docker CE + compose plugin when missing"
+        }
+      ]
+    },
+    {
+      "id": "status",
+      "title": "status",
+      "description": "Compose project status. Prints MODELS_DIR, COMFY_OUTPUT_DIR, port.",
+      "argv": [
+        "bazelisk",
+        "run",
+        "//:manage",
+        "--",
+        "status"
+      ],
+      "flags": []
+    },
+    {
+      "id": "restart",
+      "title": "restart",
+      "description": "stop then start. Full yes confirm and headroom again.",
+      "argv": [
+        "bazelisk",
+        "run",
+        "//:manage",
+        "--",
+        "restart"
+      ],
+      "flags": []
+    },
+    {
+      "id": "update-stack",
+      "title": "update-stack",
+      "description": "Redeploy from the checked-out branch: ff-only pull, branch-matched image lane, then restart or recreate through the normal start path (yes confirm and headroom still run). Refuses a dirty tree, a detached HEAD, and a mismatched image lane.",
+      "argv": [
+        "bazelisk",
+        "run",
+        "//:manage",
+        "--",
+        "update-stack"
+      ],
+      "flags": [
+        {
+          "name": "branch",
+          "kind": "choice",
+          "required": false,
+          "default": "development",
+          "label": "Branch to deploy from (picks the image lane)",
+          "choices": [
+            {
+              "value": "development",
+              "label": "development - us-safe-studio-development lane (default dev box)"
+            },
+            {
+              "value": "main",
+              "label": "main - us-safe-studio production lane (promoted only)"
+            }
+          ]
+        },
+        {
+          "name": "dry-run",
+          "kind": "bool",
+          "default": false,
+          "label": "Plan only: run the guardrails, mutate nothing"
+        },
+        {
+          "name": "yes",
+          "kind": "bool",
+          "default": false,
+          "label": "Automation confirm for a non-TTY run (no prompt)"
+        },
+        {
+          "name": "force-recreate",
+          "kind": "bool",
+          "default": false,
+          "label": "Always stop + start, even for a scripts-only change"
+        },
+        {
+          "name": "no-restart",
+          "kind": "bool",
+          "default": false,
+          "label": "Update checkout and image only; leave the running stack alone"
+        },
+        {
+          "name": "skip-image-pull",
+          "kind": "bool",
+          "default": false,
+          "label": "Skip the docker pull (offline or already pulled)"
+        },
+        {
+          "name": "allow-dirty",
+          "kind": "bool",
+          "default": false,
+          "label": "Proceed with a dirty worktree (rare; hides unreviewed edits)"
+        }
+      ]
+    },
+    {
+      "id": "logs",
+      "title": "logs",
+      "description": "Follow compose logs.",
+      "argv": [
+        "bazelisk",
+        "run",
+        "//:manage",
+        "--",
+        "logs"
+      ],
+      "flags": []
+    },
+    {
+      "id": "download-limit",
+      "title": "download-limit",
+      "description": "Throttle Hugging Face pulls. wrap always clears on exit.",
+      "argv": [
+        "bazelisk",
+        "run",
+        "//:manage",
+        "--",
+        "download-limit",
+        "status"
+      ],
+      "flags": []
+    },
+    {
+      "id": "clear-hf-locks",
+      "title": "clear-hf-locks",
+      "description": "Remove stale Hugging Face .lock files under MODELS_DIR.",
+      "argv": [
+        "bazelisk",
+        "run",
+        "//:manage",
+        "--",
+        "clear-hf-locks"
+      ],
+      "flags": []
+    },
+    {
+      "id": "reset-hf-partials",
+      "title": "reset-hf-partials",
+      "description": "Delete *.incomplete under MODELS_DIR. Finished weights kept.",
+      "argv": [
+        "bazelisk",
+        "run",
+        "//:manage",
+        "--",
+        "reset-hf-partials"
+      ],
+      "flags": []
+    },
+    {
+      "id": "print-shot",
+      "title": "print-shot",
+      "description": "Queue one compiled 90s shot into films/<slug>/shots/.",
+      "argv": [
+        "bazelisk",
+        "run",
+        "//:manage",
+        "--",
+        "print-shot"
+      ],
+      "flags": []
+    },
+    {
+      "id": "film-resume",
+      "title": "film-resume",
+      "description": "Reprint failed 90s shots only. Skip ok 5.00s takes.",
+      "argv": [
+        "bazelisk",
+        "run",
+        "//:manage",
+        "--",
+        "film-resume"
+      ],
+      "flags": []
+    },
+    {
+      "id": "film-export-otio",
+      "title": "film-export-otio",
+      "description": "Write films/<slug>/publish OTIO from the jobstore. Host-side.",
+      "argv": [
+        "bazelisk",
+        "run",
+        "//:manage",
+        "--",
+        "film-export-otio"
+      ],
+      "flags": []
+    },
+    {
+      "id": "film-proxies",
+      "title": "film-proxies",
+      "description": "NVENC proxies. Refuse if compose is up. Never rewrite masters.",
+      "argv": [
+        "bazelisk",
+        "run",
+        "//:manage",
+        "--",
+        "film-proxies"
+      ],
+      "flags": []
+    },
+    {
+      "id": "take-promote",
+      "title": "take-promote",
+      "description": "Copy a take into shots/NN.mp4 and mark the shot ok.",
+      "argv": [
+        "bazelisk",
+        "run",
+        "//:manage",
+        "--",
+        "take-promote"
+      ],
+      "flags": []
+    },
+    {
+      "id": "nvidia-lab",
+      "title": "nvidia-lab list",
+      "description": "List the opt-in NVIDIA lab tier with each row's status and license verdict. Reads the catalog only; downloads nothing.",
+      "argv": [
+        "bazelisk",
+        "run",
+        "//:manage",
+        "--",
+        "nvidia-lab",
+        "list"
+      ],
+      "flags": []
+    },
+    {
+      "id": "promote-workflow",
+      "title": "promote-workflow",
+      "description": "Copy a live _user graph into workflows/_lab/<lane>/. Does not commit.",
+      "argv": [
+        "bazelisk",
+        "run",
+        "//:manage",
+        "--",
+        "promote-workflow"
+      ],
+      "flags": []
+    },
+    {
+      "id": "album-render",
+      "title": "album-render",
+      "description": "Queue one shipped album then zip. Compose must already be up.",
+      "argv": [
+        "bazelisk",
+        "run",
+        "//:manage",
+        "--",
+        "album-render"
+      ],
+      "flags": []
+    },
+    {
+      "id": "llm-sidecar",
+      "title": "llm-sidecar",
+      "description": "Host llama-server for occupancy llm-desk (127.0.0.1:30000). Prefer occupancy enter llm-desk.",
+      "argv": [
+        "bazelisk",
+        "run",
+        "//:manage",
+        "--",
+        "llm-sidecar",
+        "status"
+      ],
+      "flags": []
+    },
+    {
+      "id": "blender-mcp",
+      "title": "blender-mcp",
+      "description": "In-tree typed Blender MCP. bpy tools need blender-desk. No execute_code.",
+      "argv": [
+        "bazelisk",
+        "run",
+        "//:manage",
+        "--",
+        "blender-mcp"
+      ],
+      "flags": []
+    },
+    {
+      "id": "blender-llm",
+      "title": "blender-llm",
+      "description": "Optional host Qwen3-4B CPU client for blender-mcp. Path D if llama.cpp missing.",
+      "argv": [
+        "bazelisk",
+        "run",
+        "//:manage",
+        "--",
+        "blender-llm"
+      ],
+      "flags": []
+    },
+    {
+      "id": "blender",
+      "title": "blender",
+      "description": "Host Blender sidecar. Workbench in blender-desk. Dies if Comfy is a heavy job.",
+      "argv": [
+        "bazelisk",
+        "run",
+        "//:manage",
+        "--",
+        "blender"
+      ],
+      "flags": []
+    },
+    {
+      "id": "blender-install",
+      "title": "blender-install",
+      "description": "Host apt install of Ubuntu blender (universe). Never in the Dockerfile. Occupancy does not install Blender.",
+      "argv": [
+        "bazelisk",
+        "run",
+        "//:manage",
+        "--",
+        "blender-install"
+      ],
+      "flags": []
+    },
+    {
+      "id": "export-guides",
+      "title": "export-guides",
+      "description": "Dump a 1280x704 (or 768x1280) / 120f clay+depth+canny pack. Dies if Comfy is heavy.",
+      "argv": [
+        "bazelisk",
+        "run",
+        "//:manage",
+        "--",
+        "export-guides"
+      ],
+      "flags": []
+    },
+    {
+      "id": "blender-stills",
+      "title": "blender-stills",
+      "description": "Dump a single-frame clay/depth/canny still. Dies if Comfy is heavy.",
+      "argv": [
+        "bazelisk",
+        "run",
+        "//:manage",
+        "--",
+        "blender-stills"
+      ],
+      "flags": []
+    },
+    {
+      "id": "house-views",
+      "title": "house-views",
+      "description": "Dump 1024x1280 Instagram clay stills + GLB. Dies if Comfy is heavy.",
+      "argv": [
+        "bazelisk",
+        "run",
+        "//:manage",
+        "--",
+        "house-views"
+      ],
+      "flags": []
+    },
+    {
+      "id": "asset-ls",
+      "title": "asset-ls",
+      "description": "Read-only Asset Bible catalog under COMFY_OUTPUT_DIR/assets.",
+      "argv": [
+        "bazelisk",
+        "run",
+        "//:manage",
+        "--",
+        "asset-ls"
+      ],
+      "flags": []
+    },
+    {
+      "id": "film-accept",
+      "title": "film-accept",
+      "description": "Fail-closed 90s gate: 5.00s, 1280x704, LTX audio.",
+      "argv": [
+        "bazelisk",
+        "run",
+        "//:manage",
+        "--",
+        "film-accept"
+      ],
+      "flags": []
+    },
+    {
+      "id": "shot-sheet",
+      "title": "shot-sheet",
+      "description": "Write films/<slug>/shots.yaml with shot-card defaults.",
+      "argv": [
+        "bazelisk",
+        "run",
+        "//:manage",
+        "--",
+        "shot-sheet"
+      ],
+      "flags": []
+    },
+    {
+      "id": "overlay-qc",
+      "title": "overlay-qc",
+      "description": "50% clay/look overlay. Host ffmpeg; compose may stay up.",
+      "argv": [
+        "bazelisk",
+        "run",
+        "//:manage",
+        "--",
+        "overlay-qc"
+      ],
+      "flags": []
+    },
+    {
+      "id": "film-animatic",
+      "title": "film-animatic",
+      "description": "Cheap 90s animatic from clay.mp4 or stills. Host ffmpeg.",
+      "argv": [
+        "bazelisk",
+        "run",
+        "//:manage",
+        "--",
+        "film-animatic"
+      ],
+      "flags": []
+    },
+    {
+      "id": "stem-mix",
+      "title": "stem-mix",
+      "description": "Picture-lock stems; duck -15 dB; YouTube loudnorm. Occupancy audio.",
+      "argv": [
+        "bazelisk",
+        "run",
+        "//:manage",
+        "--",
+        "stem-mix"
+      ],
+      "flags": []
+    },
+    {
+      "id": "audio-still-video",
+      "title": "audio-still-video",
+      "description": "Mux a still + audio master to YouTube MP4. Host ffmpeg; compose may stay up.",
+      "argv": [
+        "bazelisk",
+        "run",
+        "//:manage",
+        "--",
+        "audio-still-video"
+      ],
+      "flags": []
+    },
+    {
+      "id": "export-song",
+      "title": "export-song",
+      "description": "DAW hand-off bundle for one song: MIDI, MusicXML, timeline JSON, per-lane MIDI and WAV stems, project.md. CPU only.",
+      "argv": [
+        "bazelisk",
+        "run",
+        "//:manage",
+        "--",
+        "export-song"
+      ],
+      "flags": [
+        {
+          "name": "no-stems",
+          "kind": "bool",
+          "default": false,
+          "label": "Skip the band-limited WAV stems"
+        },
+        {
+          "name": "no-quantize",
+          "kind": "bool",
+          "default": false,
+          "label": "Keep the transcriber's raw note timing"
+        }
+      ]
+    },
+    {
+      "id": "icon-pack",
+      "title": "icon-pack",
+      "description": "Sellable Android adaptive icon pack from the catalog, with the launcher appfilter JSON and the store icon.",
+      "argv": [
+        "bazelisk",
+        "run",
+        "//:manage",
+        "--",
+        "icon-pack"
+      ],
+      "flags": [
+        {
+          "name": "validate-only",
+          "kind": "bool",
+          "default": false,
+          "label": "Run the compliance gate and report"
+        },
+        {
+          "name": "dry-run",
+          "kind": "bool",
+          "default": false,
+          "label": "Report the file list, write nothing"
+        }
+      ]
+    },
+    {
+      "id": "watch-face",
+      "title": "watch-face",
+      "description": "Submittable Wear OS Watch Face Format project, gated on the ambient, size, and slot limits.",
+      "argv": [
+        "bazelisk",
+        "run",
+        "//:manage",
+        "--",
+        "watch-face"
+      ],
+      "flags": [
+        {
+          "name": "validate-only",
+          "kind": "bool",
+          "default": false,
+          "label": "Build into scratch and run the gate"
+        },
+        {
+          "name": "size-variants",
+          "kind": "bool",
+          "default": false,
+          "label": "Write the round small and large shapes file"
+        },
+        {
+          "name": "dry-run",
+          "kind": "bool",
+          "default": false,
+          "label": "Compute and report, write nothing"
+        }
+      ]
+    },
+    {
+      "id": "tones-pack",
+      "title": "tones-pack",
+      "description": "Android ringtone, notification, and alarm pack: WAV masters plus M4A and OGG, with the launcher manifest.",
+      "argv": [
+        "bazelisk",
+        "run",
+        "//:manage",
+        "--",
+        "tones-pack"
+      ],
+      "flags": [
+        {
+          "name": "dry-run",
+          "kind": "bool",
+          "default": false,
+          "label": "Print the plan, write nothing"
+        }
+      ]
+    },
+    {
+      "id": "spark-timing",
+      "title": "spark-timing",
+      "description": "Kitchen wall-clock table. Do not record on pytorch-fallback.",
+      "argv": [
+        "bazelisk",
+        "run",
+        "//:manage",
+        "--",
+        "spark-timing",
+        "show"
+      ],
+      "flags": []
+    },
+    {
+      "id": "models-status",
+      "title": "models-status",
+      "description": "Disk bible: keep-set + refuse list. Does not delete.",
+      "argv": [
+        "bazelisk",
+        "run",
+        "//:manage",
+        "--",
+        "models-status"
+      ],
+      "flags": []
+    },
+    {
+      "id": "cleanup",
+      "title": "cleanup",
+      "description": "Type DELETE. Removes ez-comfy-state only. Keeps MODELS_DIR and COMFY_OUTPUT_DIR.",
+      "argv": [
+        "bazelisk",
+        "run",
+        "//:manage",
+        "--",
+        "cleanup"
+      ],
+      "flags": []
+    },
+    {
+      "id": "spark-farm-status",
+      "title": "spark-farm status",
+      "description": "Probe independent Spark workers. Never starts compose remotely. No NCCL.",
+      "argv": [
+        "bazelisk",
+        "run",
+        "//scripts:run-utility",
+        "--",
+        "spark-farm",
+        "status"
+      ],
       "flags": []
     }
   ]

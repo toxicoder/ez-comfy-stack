@@ -1,0 +1,216 @@
+---
+title: MCP and SSH tunnels
+description: "In-tree blender-mcp, research-mcp, studio-mcp, and edit-mcp typed tools, Path D SSH tunnels, and the no execute_code rule."
+tags: [mcp, blender, research, studio, edit, occupancy, ssh]
+---
+
+# MCP and SSH tunnels
+
+**What's on this page**
+
+- **Path D SSH tunnels** - laptop agent as the MCP client, Spark runs stdio servers
+- **blender-mcp** - typed bpy tools behind `blender-desk`, no `execute_code`
+- **research-mcp** - chat, search, and lab App discovery on CPU GGUF
+- **studio-mcp** - clone lab graphs into `_user/`, never Queue
+- **edit-mcp** - typed timeline tools that drive the `/ez_edit` routes
+- **Discovery without a GPU** - `--list-tools` and `--call` skip bpy and llama
+
+**What this enables**
+
+- **Wiring** a laptop agent as the MCP client while the Spark only runs stdio servers
+- **Dumping** clay stills / guides without a cloud 3D API
+- **Keeping** research briefs on `${COMFY_OUTPUT_DIR}/research/` (never `${MODELS_DIR}`)
+- **Cloning** a shipped `_lab` graph into `_user/` without touching Comfy's queue
+- **Driving** the in-browser editing panel from a laptop agent, one typed tool per route
+
+The occupancy rule that decides which of these tools answer (bpy needs the desk) lives on
+[Occupancy desk](../occupancy.md); the concept is [Why one heavy job](../learn/occupancy.md)
+and the mode-by-job table is [Occupancy matrix](occupancy-matrix.md). This page owns the
+tools and the tunnels.
+
+```bash
+export SPARK_HOST="${SPARK_HOST:-127.0.0.1}"
+export SPARK_USER="${SPARK_USER:-$USER}"
+export MODELS_DIR="${MODELS_DIR:-/mnt/models}"
+export COMFY_OUTPUT_DIR="${COMFY_OUTPUT_DIR:-/mnt/comfy-output}"
+export COMFY_PORT="${COMFY_PORT:-8188}"
+export DOWNLOAD_LIMIT="${DOWNLOAD_LIMIT:-auto}"
+```
+
+<Callout type="error" title="No execute_code">
+  In-tree MCP is typed-tool stdio (`scripts/lib/blender_mcp.py`, `research_mcp.py`, `studio_mcp.py`, `edit_mcp.py`). **No** `execute_code`, **no** telemetry, **no** arbitrary `fetch_url`. Official Comfy Cloud MCP / `comfy-mcp` stay out of the image (`manage.sh start` is the Comfy launch path). Host only - never in `docker/Dockerfile`.
+</Callout>
+
+---
+
+## Open the Path D tunnels
+
+Laptop agent = MCP client. Spark = `blender-mcp` / `research-mcp` (and optional Comfy / 35B
+sidecar).
+
+```bash
+ssh -L "${COMFY_PORT}:127.0.0.1:${COMFY_PORT}" "${SPARK_USER}@${SPARK_HOST}"
+ssh -L 30000:127.0.0.1:30000 "${SPARK_USER}@${SPARK_HOST}"
+```
+
+**Check it worked:** `http://127.0.0.1:${COMFY_PORT}` serves the canvas on the laptop, and
+`http://127.0.0.1:30000/v1` answers when `llm-desk` is up on the Spark.
+
+Then on the Spark:
+
+```bash
+bazelisk run //:manage -- occupancy enter blender-desk
+bazelisk run //:manage -- blender-mcp --stdio
+# optional on-box 4B (CPU, same GGUF as prompt-enhance):
+bazelisk run //:manage -- blender-llm "greybox mug on a table, dump still mug"
+```
+
+```bash
+bazelisk run //:manage -- research-mcp --stdio
+bazelisk run //:manage -- research-mcp --call research '{"message":"night rooftop lighting"}'
+```
+
+`--list-tools` and `--call TOOL [JSON]` work without stdio. Discovery-only calls
+(`--list-tools`, occupancy/list/describe) skip bpy / llama.
+
+**Check it worked:** `--list-tools` prints the server's tool list and `--call` prints JSON.
+A bpy tool that answers `occupancy enter blender-desk first (Comfy is a heavy job)` means
+the desk is not up - see [Occupancy desk](../occupancy.md).
+
+---
+
+## blender-mcp
+
+Wrappers: `scripts/utilities/blender-mcp.sh` -> `scripts/lib/blender_mcp.py`. Server name
+`ez-blender`. Protocol `2024-11-05`.
+
+bpy tools require **blender-desk** (or Compose down). Non-desk returns `occupancy enter
+blender-desk first (Comfy is a heavy job)`. Starting bpy MCP records `mcp_pid` and maps
+**idle -> blender-desk**.
+
+`occupancy_enter` **does not start Compose**. Tool description lists
+`idle|blender-desk|klein|trellis|wan|ltx` (the handler still forwards `mode` to
+`occupancy.sh enter`).
+
+| Tool | Args | What |
+| --- | --- | --- |
+| `occupancy_status` | - | Read mode, parked, PIDs |
+| `occupancy_enter` | `mode` (required), `yes` boolean | Enter a CLI occupancy mode |
+| `scene_info` | optional `blend` | List object names (`bpy.data.objects`) |
+| `create_primitive` | `kind` (`cube` `uv_sphere` `cylinder` `plane` `cone`), `name` | Workbench primitive |
+| `set_camera` | `location` `[x,y,z]` (default `[0,-8,2]`) | Set Camera location |
+| `keyframe_object` | `name` (required), `frame` (default 1) | Location keyframe |
+| `export_glb` | optional `path` | GLB under `${COMFY_OUTPUT_DIR}/assets` by default. **Refuses** a path whose parts include `models` but not `assets` |
+| `export_guides` | `film` (default `go-see`), `shot` (default `12`), optional `blend` | Host `blender-guide.sh` |
+| `blender_stills` | `film`, `plate` (default `mug`), optional `size`, `blend` | Host `blender-stills.sh` |
+| `house_views` | `slug` (default `lab-penthouse`) | Host `house-views.sh` |
+
+No cloud 3D APIs.
+
+---
+
+## research-mcp
+
+Wrappers: `scripts/utilities/research-mcp.sh` -> `scripts/lib/research_mcp.py`. Server name
+`ez-research`.
+
+CPU Qwen3-4B + SSRF-safe HTTPS search (Wikipedia + DuckDuckGo). **Does not refuse a GPU Comfy
+session.** Recording `mcp_pid` does **not** remap `idle` -> `blender-desk` or `llm-desk`.
+Same pipeline as **labs/assist/research-chat**. MCP does **not** Queue Comfy.
+
+| Tool | Args | What |
+| --- | --- | --- |
+| `occupancy_status` | - | Read `${COMFY_OUTPUT_DIR}/.occupancy.json` |
+| `list_lab_apps` | - | Shipped `_lab` Apps (`id`, `lane`, `occupancy`, `handoff`) |
+| `describe_app` | `stem` (required) | One App: occupancy, widgets, handoff, `lab_mcp` |
+| `chat` | `message` (required), `history`, `web_search` | One-turn creative-process chat |
+| `web_search` | `query` (required) | Titles, snippets, URLs (`limit=5`, no body fetch) |
+| `research` | `message` (required), `history`, `web_search` (default true), `subagents` (default 2) | Planner + sequential search subagents + synthesizer |
+
+Briefs land under `${COMFY_OUTPUT_DIR}/research/`. Copy prompt ingredients into Prompt Forge,
+then Spark Still.
+
+When `llm-desk` is up, graph occupancy **llm** may use the host sidecar
+(`http://127.0.0.1:30000/v1`; `host.docker.internal` from Comfy). CPU 4B is the OOM-safe path
+next to Wan / LTX / TRELLIS. Research-mcp itself does not GPU-offload llama.
+
+---
+
+## studio-mcp
+
+Wrappers: `scripts/utilities/studio-mcp.sh` -> `scripts/lib/studio_mcp.py`. Server name
+`ez-studio`.
+
+Clones shipped `_lab` graphs into live `${COMFY_OUTPUT_DIR}/comfy-user/default/workflows/_user/`.
+**Does not Queue Comfy.** **Does not refuse a GPU session.** Recording `mcp_pid` does **not**
+remap `idle` -> `blender-desk`. Same pipeline as **labs/assist/app-forge**. Official Comfy Cloud
+MCP stays out of tree.
+
+| Tool | Args | What |
+| --- | --- | --- |
+| `occupancy_status` | - | Read occupancy JSON |
+| `search_templates` | optional `query`, `occupancy`, `lane` | Lab Apps + studio-block ids |
+| `get_template` / `describe_app` | `stem` | Occupancy, widgets, handoff |
+| `apply_slots` | `stem`, `slots` | Patch widgets on a clone (no write) |
+| `validate_workflow` | `stem` or `graph` | Banned strings, Vue-corrected, integer widget ids |
+| `save_workflow` | `stem`, `slug` | Write `_user/` only |
+| `create_app` | `stem`, `slug` | Write `*.app.json` |
+| `generate_app` | `brief`, optional `template`, `slug` | Planner or keyword heuristic -> clone -> save |
+
+```bash
+bazelisk run //:manage -- studio-mcp --stdio
+bazelisk run //:manage -- studio-mcp --call generate_app '{"brief":"1:1 IG still of a mug","slug":"mug-ig"}'
+```
+
+Not included: `run_workflow`, `execute_code`, partner APIs, Comfy Cloud.
+
+**Check it worked:** open `_user/<slug>` in Comfy and Queue it under the **source** graph
+occupancy (klein / wan / ltx / ...) - MCP wrote the file, it did not run it.
+
+---
+
+## edit-mcp
+
+Wrappers: `scripts/utilities/edit-mcp.sh` -> `scripts/lib/edit_mcp.py`. Server name `ez-edit`.
+
+Thin host client of the editing lane's `/ez_edit` routes: **one typed tool per
+`custom_nodes/ez_edit/protocol.py` catalog name, one HTTP call per tool**. No business logic in
+the MCP layer - the routes own the reducer, the jobstore, and the occupancy gate. ComfyUI from
+this stack must be up: the origin is `EZ_EDIT_COMFY_URL`, else `http://127.0.0.1:${COMFY_PORT:-8188}`.
+
+| Tool | Args | What |
+| --- | --- | --- |
+| `occupancy_status` | - | Read `${COMFY_OUTPUT_DIR}/.occupancy.json` |
+| `edit_list_projects` | - | Summary row per saved project (id, title, fps, size, clip count, `updated_at`), newest first - find the `project_id` first |
+| `edit_get_state` | optional `project_id` | Project (clips, overlays, captions) + recent jobs; empty id = most recent |
+| `edit_import` | `path` (required), optional `label`, `track` | Import a file already under `${COMFY_OUTPUT_DIR}` as a clip (`ffprobe` for duration) |
+| `edit_apply_ops` | `ops` (required), optional `project_id` | Ordered timeline ops through the reducer; an unknown op or id fails the whole call |
+| `edit_render` | `mode` (required: `server` / `client`), optional `project_id`, `client_id` | Queue a render: ffmpeg mp4 on the Spark, or a browser-executed webm |
+| `edit_job_status` | `job_id` (required) | One jobstore row |
+| `edit_generate_clip` | `prompt` (required), optional `duration_s`, `fps` | Queue the `film/generate-cutaway` graph. **Heavy GPU** - the route refuses unless occupancy allows |
+| `edit_export_edl` | optional `project_id`, `format` (`json` / `cmx`) | EDL under the edit dir: this lane's own JSON, or CMX 3600 text for the Resolve / Premiere / Kdenlive / Shotcut handoff |
+
+```bash
+bazelisk run //:manage -- edit-mcp --stdio
+bazelisk run //:manage -- edit-mcp --call edit_apply_ops '{"ops":[{"op":"set_title","args":{"title":"cold open"}}]}'
+```
+
+Not included: `execute_code`, telemetry, arbitrary `fetch_url`, and any Queue of its own - the
+heavy print goes through the editing lane's own route, under the same occupancy rule as the
+canvas. Recording `mcp_pid` does **not** remap `idle` -> `blender-desk`.
+
+**Check it worked:** `--list-tools` prints the eight tools above, and `--call edit_get_state`
+returns JSON for the most recent project. A `generate_clip` row that fails naming a heavy mode is
+the XOR gate, not a bug: `bazelisk run //:manage -- occupancy enter idle` first. Panel and modes:
+[Editing lane](../edit-agent.md).
+
+---
+
+## Next
+
+1. [Occupancy desk](../occupancy.md) - park Comfy before a bpy tool call
+2. [Occupancy matrix](occupancy-matrix.md) - which mode allows which GPU job
+3. [ComfyUI Apps](../studio-apps.md) - the App lanes an MCP clone comes from
+4. [Blender GB10 sidecar](../blender-gb10-sidecar.md) - the host Blender these tools drive
+5. [Editing lane](../edit-agent.md) - the panel `edit-mcp` drives, and its laptop-local MCP
+6. [Troubleshooting - studio canvas](troubleshooting-canvas.md) - when the canvas does not show the clone

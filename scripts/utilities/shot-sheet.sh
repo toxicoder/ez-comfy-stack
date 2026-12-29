@@ -6,8 +6,8 @@
 # Does not mutate workflows/shorts/*.shots.yaml unless --lab-example.
 #
 # Usage:
-#   ./scripts/utilities/shot-sheet.sh status [--json] [--film SLUG]
-#   ./scripts/utilities/shot-sheet.sh run --film SLUG [--from PATH] [--out PATH] [--lab-example]
+#   bazelisk run //scripts:run-utility -- shot-sheet status [--json] [--film SLUG]
+#   bazelisk run //scripts:run-utility -- shot-sheet run --film SLUG [--from PATH] [--out PATH] [--lab-example]
 #
 # Safety:
 #   Host only. Does not start Docker. No GPU.
@@ -25,6 +25,8 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]:-$0}")" && pwd)"
 REPO_ROOT="$(cd "${SCRIPT_DIR}/../.." && pwd)"
 # shellcheck source=../lib/common.sh disable=SC1091
 source "${REPO_ROOT}/scripts/lib/common.sh"
+# shellcheck source=../lib/films.sh disable=SC1091
+source "${REPO_ROOT}/scripts/lib/films.sh"
 
 CMD="status"
 JSON_FLAG=""
@@ -43,12 +45,7 @@ LAB_EXAMPLE=0
 #   0 known; 1 unknown
 #######################################
 sheet_film_slug() {
-  case "${1}" in
-    go-see) echo gosee ;;
-    still-here) echo stillhere ;;
-    switchyard) echo switchyard ;;
-    *) return 1 ;;
-  esac
+  film_slug "${1:-}"
 }
 
 #######################################
@@ -62,7 +59,7 @@ sheet_film_slug() {
 #######################################
 cmd_help() {
   echo "Usage: shot-sheet.sh status|run --film SLUG [--from PATH] [--out PATH] [--lab-example]" >&2
-  echo "  Write films/<slug>/shots.yaml with shot-card defaults (audio_policy, clay, …)." >&2
+  echo "  Write films/<slug>/shots.yaml with shot-card defaults (audio_policy, clay, ...)." >&2
   echo "  Does not start Docker. Does not copy YAML into Comfy." >&2
   echo "  --lab-example writes workflows/shorts/<film>.shots.yaml (refused otherwise)." >&2
   return 0

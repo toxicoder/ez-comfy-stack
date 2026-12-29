@@ -1,0 +1,8 @@
+"""Package purpose: Optional studio-ui board server sources."""
+
+package(default_visibility = ["//visibility:public"])
+
+filegroup(
+    name = "sources",
+    srcs = ["server.py"],
+)

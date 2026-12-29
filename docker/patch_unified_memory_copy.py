@@ -7,10 +7,10 @@ With ``--disable-mmap``, ComfyUI's ``comfy/utils.py`` does::
 
     tensor = tensor.to(device=device, copy=True)
 
-On discrete GPUs that copy is a host→device transfer. On GB10 unified memory
+On discrete GPUs that copy is a host->device transfer. On GB10 unified memory
 it **duplicates** the tensor in the same physical pool (GitHub ComfyUI#10896,
 NVIDIA Spark ComfyUI guides). Combined with mmap-disable, large safetensors
-can appear to need ~2× RAM.
+can appear to need ~2x RAM.
 
 This module rewrites that assignment to ``copy=False``. Fail-soft: missing
 files or unknown ComfyUI revisions skip with a warning and exit 0.
@@ -25,6 +25,10 @@ from __future__ import annotations
 import sys
 from pathlib import Path
 
+from patch_common import cli_main
+from patch_common import compiles as _common_compiles
+
+# Unified-memory copy=False rewrite: marker, target file, and exact assignment.
 MARKER = "LAB_SPARK_UM_COPY_PATCH"
 REL_PATH = Path("comfy") / "utils.py"
 NEEDLE = "tensor = tensor.to(device=device, copy=True)"
@@ -32,12 +36,16 @@ REPLACEMENT = f"tensor = tensor.to(device=device, copy=False)  # {MARKER}"
 
 
 def _compiles(source: str, filename: str = "<utils.py>") -> bool:
-    """Return True if source is valid Python syntax."""
-    try:
-        compile(source, filename, "exec")
-        return True
-    except SyntaxError:
-        return False
+    """Return True if source is valid Python syntax.
+
+    Args:
+        source: Python source to compile.
+        filename: Name used in SyntaxError messages.
+
+    Returns:
+        Whether ``source`` compiles as a module.
+    """
+    return _common_compiles(source, filename)
 
 
 def apply_patch(root: Path) -> int:
@@ -97,9 +105,7 @@ def main(argv: list[str] | None = None) -> int:
     Returns:
         Exit code from :func:`apply_patch` (normally ``0``).
     """
-    args = list(sys.argv[1:] if argv is None else argv)
-    root = Path(args[0] if args else "/comfy-state/ComfyUI")
-    return apply_patch(root)
+    return cli_main(apply_patch, argv)
 
 
 if __name__ == "__main__":

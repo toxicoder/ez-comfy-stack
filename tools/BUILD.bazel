@@ -1,0 +1,15 @@
+"""Package purpose: Host Blender helper scripts and the exec_shell launcher rule."""
+
+package(default_visibility = ["//visibility:public"])
+
+exports_files(["exec_shell.bzl"])
+
+filegroup(
+    name = "blender",
+    srcs = [
+        "blender/export_guide_pack.py",
+        "blender/export_house_views.py",
+        "blender/export_still_pack.py",
+        "blender/workbench_passes.py",
+    ],
+)

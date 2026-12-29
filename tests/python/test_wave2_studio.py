@@ -17,9 +17,9 @@ def test_phase_nodes_director_is_opt_in() -> None:
     assert "LAB_ENABLE_LTX_DIRECTOR" in text
     assert "WhatDreamsCost-ComfyUI" in text
     assert "MiniMaxH3-Director" not in text
-    assert "jtydhr88/ComfyUI-OpenCut" in text
+    assert "jtydhr88/ComfyUI-OpenCut" not in text
     assert "WhatDreamsCost-ComfyUI" in text
-    assert "${COMFYUI_OPENCUT_REF}" in text
+    assert "${COMFYUI_OPENCUT_REF}" not in text
     assert "${COMFYUI_MAGCACHE_REF}" in text
     assert "${COMFYUI_LTX_DIRECTOR_REF}" in text
 
@@ -52,9 +52,9 @@ def test_no_wav2lip_in_tree() -> None:
 
 def test_film_graphs_carry_ltx_disclosure() -> None:
     for name in (
-        "film-go-see-90s-run-lab-example.json",
-        "film-still-here-90s-lab-example.json",
-        "film-switchyard-90s-lab-example.json",
+        "film/go-see/feature.json",
+        "film/still-here/feature.json",
+        "film/switchyard/feature.json",
     ):
         graph = json.loads(lab_json(name).read_text(encoding="utf-8"))
         extra = graph["extra"]
@@ -66,7 +66,7 @@ def test_studio_ui_empty_state(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) 
     import sys
 
     sys.path.insert(0, str(ROOT / "studio-ui"))
-    import server as studio_server  # type: ignore[import-not-found]
+    import server as studio_server
 
     monkeypatch.setattr(studio_server, "FILMS", tmp_path / "missing")
     html = studio_server._page().decode("utf-8")

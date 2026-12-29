@@ -1,0 +1,385 @@
+"""Package purpose: Fumadocs (Next.js App Router) documentation site - npm runners, typecheck, unit and visual gates.
+
+The site renders the markdown/MDX content that lives in the sibling `docs/` package, so the
+content data dependencies below come from `//docs:content`.  Keeping content out of this
+package means the generators (`docs/generate_shell_docs.py`, dashboard TypeDoc) keep writing
+into `docs/generated/` and reviewers keep diffing the same files.
+
+Usage:
+  bazelisk run //docs-site:install       # npm ci from the pinned lockfile
+  bazelisk run //docs-site:dev           # dev server (hot reload)
+  bazelisk run //docs-site:build         # static export into docs-site/out/
+  bazelisk run //docs-site:typecheck     # next typegen + tsc --noEmit
+  bazelisk run //docs-site:unit          # Vitest widget/transform suite
+  bazelisk run //docs-site:visual-linux  # screenshot baselines in the CI image (needs Docker)
+  bazelisk run //docs-site:npm -- <args># escape hatch
+"""
+
+load("@rules_shell//shell:sh_binary.bzl", "sh_binary")
+load("@rules_shell//shell:sh_test.bzl", "sh_test")
+
+package(default_visibility = ["//visibility:private"])
+
+# npm runners need the Next app, the markdown tree, and repo-root JSON
+# (glossary + command-builder) so tsc/vitest can resolve ../../includes/*.json.
+_NPM_DATA = [
+    ":sources",
+    "//docs:content",
+    "//includes",
+]
+
+filegroup(
+    name = "sources",
+    srcs = [
+        ".gitignore",
+        "BUILD.bazel",
+        "app/[[...slug]]/page.tsx",
+        "app/api/search/route.ts",
+        "app/global.css",
+        "app/icon.svg",
+        "app/layout.tsx",
+        "app/not-found.tsx",
+        "components/command-vars.tsx",
+        "components/docs-heading.tsx",
+        "components/docs-toc-bar.tsx",
+        "components/docs-trail.tsx",
+        "components/ez-term.tsx",
+        "components/glossary-body.tsx",
+        "components/mdx-components.ts",
+        "components/mermaid.tsx",
+        "components/page-brief.tsx",
+        "components/provider.tsx",
+        "components/published-chip.tsx",
+        "components/search-dialog.tsx",
+        "components/search-from.tsx",
+        "components/table-chrome.tsx",
+        "components/wordmark.tsx",
+        "lib/command-vars.ts",
+        "lib/content.ts",
+        "lib/docs-bug.ts",
+        "lib/href.ts",
+        "lib/nav.json",
+        "lib/nav.ts",
+        "lib/published.ts",
+        "lib/remark-git-ref.ts",
+        "lib/remark-glossary.ts",
+        "lib/remark-media.ts",
+        "lib/remark-page-brief.ts",
+        "lib/search-index.ts",
+        "lib/site.ts",
+        "lib/source.ts",
+        "next.config.ts",
+        "next-env.d.ts",
+        "package.json",
+        "package-lock.json",
+        "pages-root-index.html",
+        "playwright.config.mjs",
+        "postcss.config.mjs",
+        "run_npm.sh",
+        "run_python_test.sh",
+        "scripts/audit_mdx_hazards.py",
+        "scripts/codemod_mkdocs_to_mdx.py",
+        "scripts/gen_nav.py",
+        "scripts/serve_static.mjs",
+        "scripts/verify_site.mjs",
+        "scripts/visual_linux.sh",
+        "scripts/visual_linux_image.py",
+        "scripts/visual_linux_in_container.sh",
+        "source.config.ts",
+        "test_audit_hazards.py",
+        "test_codemod.py",
+        "test_gen_nav.py",
+        "test_visual_tooling.py",
+        "tests/unit/command-vars.test.ts",
+        "tests/unit/docs-bug.test.ts",
+        "tests/unit/docs-toc-bar.test.ts",
+        "tests/unit/href.test.ts",
+        "tests/unit/mermaid.test.ts",
+        "tests/unit/nav.test.ts",
+        "tests/unit/page-footer.test.ts",
+        "tests/unit/remark-glossary.test.ts",
+        "tests/unit/search-index.test.ts",
+        "tests/unit/site.test.ts",
+        "tests/visual/site.spec.mjs",
+        "tsconfig.json",
+        "vitest.config.ts",
+    ],
+    visibility = ["//visibility:public"],
+)
+
+# Committed screenshot baselines.  Produced on the CI image (Linux Chromium): font metrics
+# differ per platform, so a golden captured on a laptop will not match CI.
+#
+# Capture the whole set in the pinned Linux image, review the diff, then commit the PNGs:
+#   bazelisk run //docs-site:visual-linux -- --update
+# The companion guard //docs-site:visual_tooling_test asserts that a baseline exists for
+# every page the spec captures, that every captured route still resolves to a page under
+# //docs, and that the export is stamped with a fixed publish date so the last-published
+# chip cannot drift a baseline as it ages.  allow_empty stays True only because an empty
+# golden set is a legitimate state between "baselines removed" and "recaptured"; the guard
+# is what makes that state transient rather than permanent.
+filegroup(
+    name = "visual-goldens",
+    srcs = glob(
+        [
+            "tests/visual/goldens/*.png",
+            "tests/visual/goldens/**/*.png",
+        ],
+        allow_empty = True,
+    ),
+    visibility = ["//visibility:public"],
+)
+
+exports_files(
+    [
+        "package.json",
+        "package-lock.json",
+        "run_npm.sh",
+    ],
+    visibility = ["//visibility:public"],
+)
+
+sh_binary(
+    name = "install",
+    srcs = ["run_npm.sh"],
+    args = ["install"],
+    data = _NPM_DATA,
+    visibility = ["//visibility:public"],
+)
+
+sh_binary(
+    name = "dev",
+    srcs = ["run_npm.sh"],
+    args = ["dev"],
+    data = _NPM_DATA,
+    visibility = ["//visibility:public"],
+)
+
+sh_binary(
+    name = "build",
+    srcs = ["run_npm.sh"],
+    args = ["build"],
+    data = _NPM_DATA,
+    visibility = ["//visibility:public"],
+)
+
+# Published aliases keep the URLs the MkDocs site had: /<repo>/latest/ and
+# /<repo>/development/ are separate exports built with DOCS_ALIAS set so Next
+# bakes the GitHub Pages project prefix into every asset URL.
+sh_binary(
+    name = "build-latest",
+    srcs = ["run_npm.sh"],
+    args = ["build-latest"],
+    data = _NPM_DATA,
+    visibility = ["//visibility:public"],
+)
+
+sh_binary(
+    name = "build-development",
+    srcs = ["run_npm.sh"],
+    args = ["build-development"],
+    data = _NPM_DATA,
+    visibility = ["//visibility:public"],
+)
+
+sh_binary(
+    name = "serve",
+    srcs = ["run_npm.sh"],
+    args = ["serve"],
+    data = [
+        ":sources",
+    ],
+    visibility = ["//visibility:public"],
+)
+
+sh_test(
+    name = "typecheck",
+    size = "medium",
+    timeout = "moderate",
+    srcs = ["run_npm.sh"],
+    args = ["typecheck"],
+    data = _NPM_DATA,
+    visibility = ["//visibility:public"],
+)
+
+# Widget + content-transform unit suite (Vitest).  Fast and browser-free, so it belongs to
+# the default test set.
+sh_test(
+    name = "unit",
+    size = "medium",
+    timeout = "moderate",
+    srcs = ["run_npm.sh"],
+    args = ["unit"],
+    data = _NPM_DATA,
+    visibility = ["//visibility:public"],
+)
+
+# Navigation transcriber tests (python unittest over docs-site/scripts/gen_nav.py).  Each
+# of these four targets measures its own module and fails below 100% statement coverage, so
+# an untested branch in a docs script cannot land silently.  `local`/`no-sandbox` match
+# //tests:pytest: the host pytest + pytest-cov have to be importable inside the action.
+sh_test(
+    name = "nav_test",
+    size = "small",
+    srcs = ["run_python_test.sh"],
+    args = [
+        "test_gen_nav.py",
+        "--cov=scripts/gen_nav.py",
+    ],
+    data = _NPM_DATA,
+    tags = [
+        "local",
+        "no-sandbox",
+    ],
+    visibility = ["//visibility:public"],
+)
+
+# Codemod tests: prove the MkDocs -> MDX mapping is mechanical and never rewrites prose.
+sh_test(
+    name = "codemod_test",
+    size = "small",
+    srcs = ["run_python_test.sh"],
+    args = [
+        "test_codemod.py",
+        "--cov=scripts/codemod_mkdocs_to_mdx.py",
+    ],
+    data = _NPM_DATA,
+    tags = [
+        "local",
+        "no-sandbox",
+    ],
+    visibility = ["//visibility:public"],
+)
+
+# MDX hazard audit: guards the reporter that tells the migration which lines MDX would
+# misread as JSX or an expression, including what fenced code and inline spans exempt.
+sh_test(
+    name = "audit_hazards_test",
+    size = "small",
+    srcs = ["run_python_test.sh"],
+    args = [
+        "test_audit_hazards.py",
+        "--cov=scripts/audit_mdx_hazards.py",
+    ],
+    data = _NPM_DATA,
+    tags = [
+        "local",
+        "no-sandbox",
+    ],
+    visibility = ["//visibility:public"],
+)
+
+# Golden-pipeline guards: the Linux capture image stays pinned to the Playwright release the
+# suite imports, the container matches the CI platform, a committed baseline exists for every
+# captured page, every captured route still resolves to a page under //docs, the export is
+# stamped with a fixed publish date, and the spec never invents a baseline under CI.  These are
+# the checks that keep a laptop-captured screenshot from being committed, and the only part of
+# the visual lane CI runs: they read text from the checkout and start no container, so they
+# carry no `visual` tag and the --test_tag_filters=-visual used by //:validate, //:test-all and
+# the docs job does not hold them back.  Tagging this target `visual` is what let a blank or
+# wrong-arch baseline set merge green.
+sh_test(
+    name = "visual_tooling_test",
+    size = "small",
+    srcs = ["run_python_test.sh"],
+    args = [
+        "test_visual_tooling.py",
+        "--cov=scripts/visual_linux_image.py",
+    ],
+    data = _NPM_DATA,
+    tags = [
+        "local",
+        "no-sandbox",
+    ],
+    visibility = ["//visibility:public"],
+)
+
+# Playwright visual regression against the committed baselines, on the host browser.
+#
+# The baselines are rendered by the pinned container (see //docs-site:visual-linux), so a host
+# run is only meaningful on a machine whose Chromium matches that image.  These two targets are
+# the escape hatch for debugging a rendering difference inside one environment; `//:validate`
+# and CI use the container path.  Marked manual because the sandboxed test action cannot
+# install or launch a browser reliably, and tagged `visual` because both halves need a
+# container runtime and committed baselines - //:everything probes the daemon, the committed
+# set, and whether that daemon can bind-mount this checkout, and skips with the reason when this
+# host cannot supply one of them.  Run the same comparison with `bazelisk run
+# //docs-site:visual`, which executes from the real checkout: a sandboxed test action hands
+# webpack a runfiles symlink tree it cannot resolve modules through.
+sh_test(
+    name = "visual-test",
+    size = "large",
+    timeout = "long",
+    srcs = ["run_npm.sh"],
+    args = ["visual"],
+    data = _NPM_DATA + [
+        ":visual-goldens",
+    ],
+    tags = [
+        "docs",
+        "manual",
+        "visual",
+    ],
+    visibility = ["//visibility:public"],
+)
+
+sh_binary(
+    name = "visual",
+    srcs = ["run_npm.sh"],
+    args = ["visual"],
+    data = _NPM_DATA + [
+        ":visual-goldens",
+    ],
+    visibility = ["//visibility:public"],
+)
+
+# Rewrite baselines on the host browser.  Debugging aid only: the committed set comes from the
+# container below, so baselines written here would not match CI.  Review any image diff from
+# this target before even considering a commit.
+sh_binary(
+    name = "visual-update",
+    srcs = ["run_npm.sh"],
+    args = ["visual-update"],
+    data = _NPM_DATA + [
+        ":visual-goldens",
+    ],
+    visibility = ["//visibility:public"],
+)
+
+# Capture baselines in the Linux image that matches the docs CI job.  Committed goldens must
+# come from that environment - a laptop capture differs in font metrics and then reports every
+# page as changed in CI - so this is the supported way to refresh them.  Needs Docker running.
+#   bazelisk run //docs-site:visual-linux            # compare
+#   bazelisk run //docs-site:visual-linux -- --update  # rewrite, then review the diff
+sh_binary(
+    name = "visual-linux",
+    srcs = ["scripts/visual_linux.sh"],
+    data = _NPM_DATA,
+    visibility = ["//visibility:public"],
+)
+
+# Generic escape hatch: bazelisk run //docs-site:npm -- ci --force
+sh_binary(
+    name = "npm",
+    srcs = ["run_npm.sh"],
+    data = _NPM_DATA,
+    visibility = ["//visibility:public"],
+)
+
+# Every docs-site gate that can run on a host with the pinned npm tree
+# installed. Before this suite existed all six test targets here were
+# reachable from no suite, so nothing ran them by wildcard. //:test-all names
+# them plus the manual Playwright target; //:test-fast deliberately does not,
+# because every one of these needs npm.
+test_suite(
+    name = "suite",
+    tests = [
+        ":audit_hazards_test",
+        ":codemod_test",
+        ":nav_test",
+        ":typecheck",
+        ":unit",
+        ":visual_tooling_test",
+    ],
+    visibility = ["//visibility:public"],
+)

@@ -1,0 +1,152 @@
+[
+  {
+    "id": "creator_merch-tee-front",
+    "label": "Merch Tee front",
+    "prompt": "A photoreal still of an unmarked charcoal tee laid flat on a pale ground, chest panel square to the lens. The piece presented flat and square on a neutral ground, product filling most of the frame, true material colour and a soft honest shadow beneath it. Unmarked surfaces, empty of lettering."
+  },
+  {
+    "id": "creator_merch-tee-worn",
+    "label": "Merch Tee worn",
+    "prompt": "A photoreal still of an original techno wizard in an unmarked dark indigo-violet suede running coat with silk-felt nap and faint circuit-thread seams wears an unmarked charcoal tee, chest flat and facing the lens. The garment worn and lit so the print reads as fabric ink rather than a sticker, chest area flat and uncreased and facing the lens. Unmarked surfaces, empty of lettering."
+  },
+  {
+    "id": "creator_merch-tee-hang",
+    "label": "Merch Tee hang",
+    "prompt": "A photoreal still of an unmarked tee hangs from a plain wood peg against a matte wall. The piece presented flat and square on a neutral ground, product filling most of the frame, true material colour and a soft honest shadow beneath it. Unmarked surfaces, empty of lettering."
+  },
+  {
+    "id": "creator_merch-tee-detail",
+    "label": "Merch Tee detail",
+    "prompt": "A photoreal still of a close unmarked tee seam with the weave readable and a soft raking key. The piece presented flat and square on a neutral ground, product filling most of the frame, true material colour and a soft honest shadow beneath it. Unmarked surfaces, empty of lettering."
+  },
+  {
+    "id": "creator_merch-tee-back",
+    "label": "Merch Tee back",
+    "prompt": "A photoreal still of an unmarked tee shown from behind, shoulders squared, print area flat. The garment worn and lit so the print reads as fabric ink rather than a sticker, chest area flat and uncreased and facing the lens. Unmarked surfaces, empty of lettering."
+  },
+  {
+    "id": "creator_merch-mug-front",
+    "label": "Merch Mug front",
+    "prompt": "A photoreal still of an unmarked ceramic mug on a bare table, handle turned out, single soft key. The piece presented flat and square on a neutral ground, product filling most of the frame, true material colour and a soft honest shadow beneath it. Unmarked surfaces, empty of lettering."
+  },
+  {
+    "id": "creator_merch-mug-held",
+    "label": "Merch Mug held",
+    "prompt": "A photoreal still of unmarked hands cradle a plain mug, steam lifting, condensation on the glaze. The piece presented flat and square on a neutral ground, product filling most of the frame, true material colour and a soft honest shadow beneath it. Unmarked surfaces, empty of lettering."
+  },
+  {
+    "id": "creator_merch-mug-pair",
+    "label": "Merch Mug pair",
+    "prompt": "A photoreal still of two unmarked mugs side by side on pale stone, matching shadow direction. The piece presented flat and square on a neutral ground, product filling most of the frame, true material colour and a soft honest shadow beneath it. Unmarked surfaces, empty of lettering."
+  },
+  {
+    "id": "creator_merch-mug-table",
+    "label": "Merch Mug table",
+    "prompt": "A photoreal still of an unmarked mug on a honey-oak table, morning window from one side. The piece presented flat and square on a neutral ground, product filling most of the frame, true material colour and a soft honest shadow beneath it. Unmarked surfaces, empty of lettering."
+  },
+  {
+    "id": "creator_merch-bag-front",
+    "label": "Merch Bag front",
+    "prompt": "A photoreal still of an unmarked charcoal canvas weekender bag with cobalt webbing handles stands upright on a pale ground, panels flat and uncreased. The piece presented flat and square on a neutral ground, product filling most of the frame, true material colour and a soft honest shadow beneath it. Unmarked surfaces, empty of lettering."
+  },
+  {
+    "id": "creator_merch-bag-carried",
+    "label": "Merch Bag carried",
+    "prompt": "A photoreal still of an original techno wizard in an unmarked dark indigo-violet suede running coat with silk-felt nap and faint circuit-thread seams carries an unmarked charcoal canvas weekender bag with cobalt webbing handles at the side, strap taut, walking toward the lens. The garment worn and lit so the print reads as fabric ink rather than a sticker, chest area flat and uncreased and facing the lens. Unmarked surfaces, empty of lettering."
+  },
+  {
+    "id": "creator_merch-bag-open",
+    "label": "Merch Bag open",
+    "prompt": "A photoreal still of an unmarked charcoal canvas weekender bag with cobalt webbing handles lies open on a pale floor, interior visible, contents absent. The piece presented flat and square on a neutral ground, product filling most of the frame, true material colour and a soft honest shadow beneath it. Unmarked surfaces, empty of lettering."
+  },
+  {
+    "id": "creator_merch-hoodie-front",
+    "label": "Merch Hoodie front",
+    "prompt": "A photoreal still of an unmarked heavyweight hoodie on a plain form, hood dressed open, chest flat. The garment worn and lit so the print reads as fabric ink rather than a sticker, chest area flat and uncreased and facing the lens. Unmarked surfaces, empty of lettering."
+  },
+  {
+    "id": "creator_merch-hoodie-worn",
+    "label": "Merch Hoodie worn",
+    "prompt": "A photoreal still of an original techno wizard in an unmarked dark indigo-violet suede running coat with silk-felt nap and faint circuit-thread seams wears an unmarked heavyweight hoodie, sleeves pushed, chest facing the lens. The garment worn and lit so the print reads as fabric ink rather than a sticker, chest area flat and uncreased and facing the lens. Unmarked surfaces, empty of lettering."
+  },
+  {
+    "id": "creator_merch-cap-front",
+    "label": "Merch Cap front",
+    "prompt": "A photoreal still of an unmarked six-panel cap on a plain block, brim level, front panel squared. The piece presented flat and square on a neutral ground, product filling most of the frame, true material colour and a soft honest shadow beneath it. Unmarked surfaces, empty of lettering."
+  },
+  {
+    "id": "creator_merch-cap-worn",
+    "label": "Merch Cap worn",
+    "prompt": "A photoreal still of an original techno wizard in an unmarked dark indigo-violet suede running coat with silk-felt nap and faint circuit-thread seams wears an unmarked six-panel cap, brim casting a clean shadow line. The garment worn and lit so the print reads as fabric ink rather than a sticker, chest area flat and uncreased and facing the lens. Unmarked surfaces, empty of lettering."
+  },
+  {
+    "id": "creator_merch-pin-set",
+    "label": "Merch Pin set",
+    "prompt": "A photoreal still of three unmarked enamel pins on a matte card, evenly spaced, bold outlines. The piece presented flat and square on a neutral ground, product filling most of the frame, true material colour and a soft honest shadow beneath it. Unmarked surfaces, empty of lettering."
+  },
+  {
+    "id": "creator_merch-sticker-sheet",
+    "label": "Merch Sticker sheet",
+    "prompt": "A photoreal still of an unmarked sheet of plain die-cut shapes on a pale ground, edges crisp. The piece presented flat and square on a neutral ground, product filling most of the frame, true material colour and a soft honest shadow beneath it. Unmarked surfaces, empty of lettering."
+  },
+  {
+    "id": "creator_merch-poster-wall",
+    "label": "Merch Poster wall",
+    "prompt": "A photoreal still of an unmarked blank poster pinned flat to a matte wall, even frontal light. The piece presented flat and square on a neutral ground, product filling most of the frame, true material colour and a soft honest shadow beneath it. Unmarked surfaces, empty of lettering."
+  },
+  {
+    "id": "creator_merch-poster-room",
+    "label": "Merch Poster room",
+    "prompt": "A photoreal still of an unmarked blank poster hangs above an unmarked bench in a quiet room. Square-friendly composition with one clear focal point that still reads at feed size, and a simple background that stays quiet beside overlaid text. Unmarked surfaces, empty of lettering."
+  },
+  {
+    "id": "creator_merch-tote-front",
+    "label": "Merch Tote front",
+    "prompt": "A photoreal still of an unmarked canvas tote hangs from a plain hook, straps squared, base flat. The piece presented flat and square on a neutral ground, product filling most of the frame, true material colour and a soft honest shadow beneath it. Unmarked surfaces, empty of lettering."
+  },
+  {
+    "id": "creator_merch-tote-carried",
+    "label": "Merch Tote carried",
+    "prompt": "A photoreal still of an original techno wizard in an unmarked dark indigo-violet suede running coat with silk-felt nap and faint circuit-thread seams carries an unmarked canvas tote on one shoulder, walking at ease. The garment worn and lit so the print reads as fabric ink rather than a sticker, chest area flat and uncreased and facing the lens. Unmarked surfaces, empty of lettering."
+  },
+  {
+    "id": "creator_merch-notebook-cover",
+    "label": "Merch Notebook cover",
+    "prompt": "A photoreal still of an unmarked hardcover notebook on pale stone, lid closed, spine to the light. The piece presented flat and square on a neutral ground, product filling most of the frame, true material colour and a soft honest shadow beneath it. Unmarked surfaces, empty of lettering."
+  },
+  {
+    "id": "creator_merch-bottle-front",
+    "label": "Merch Bottle front",
+    "prompt": "A photoreal still of an unmarked insulated bottle stands on a bare surface, condensation beading. The piece presented flat and square on a neutral ground, product filling most of the frame, true material colour and a soft honest shadow beneath it. Unmarked surfaces, empty of lettering."
+  },
+  {
+    "id": "creator_merch-sock-detail",
+    "label": "Merch Sock detail",
+    "prompt": "A photoreal still of an unmarked ribbed sock on a pale ground, cuff ribbing readable, soft key. The piece presented flat and square on a neutral ground, product filling most of the frame, true material colour and a soft honest shadow beneath it. Unmarked surfaces, empty of lettering."
+  },
+  {
+    "id": "creator_merch-lookbook-full",
+    "label": "Merch Full look",
+    "prompt": "A photoreal still of an original techno wizard in an unmarked dark indigo-violet suede running coat with silk-felt nap and faint circuit-thread seams stands full length in unmarked charcoal layers against a matte wall. One dominant subject fills the frame, lit hard enough to separate from the backdrop, with the face high in the frame and the lower band kept open for a title later. Unmarked surfaces, empty of lettering."
+  },
+  {
+    "id": "creator_merch-lookbook-detail",
+    "label": "Merch Look detail",
+    "prompt": "A photoreal still of a close unmarked cuff and wristwatch on an original techno wizard in an unmarked dark indigo-violet suede running coat with silk-felt nap and faint circuit-thread seams, fabric texture leading. One dominant subject fills the frame, lit hard enough to separate from the backdrop, with the face high in the frame and the lower band kept open for a title later. Unmarked surfaces, empty of lettering."
+  },
+  {
+    "id": "creator_merch-shop-tile",
+    "label": "Merch Shop tile",
+    "prompt": "A photoreal still of an unmarked charcoal canvas weekender bag with cobalt webbing handles sits centred on an even field with generous margin for a price line. Square-friendly composition with one clear focal point that still reads at feed size, and a simple background that stays quiet beside overlaid text. Unmarked surfaces, empty of lettering."
+  },
+  {
+    "id": "creator_merch-shop-bundle",
+    "label": "Merch Shop bundle",
+    "prompt": "A photoreal still of an unmarked tee, mug, and cap arranged in a tight triangle on pale ground. Square-friendly composition with one clear focal point that still reads at feed size, and a simple background that stays quiet beside overlaid text. Unmarked surfaces, empty of lettering."
+  },
+  {
+    "id": "creator_merch-shop-tease",
+    "label": "Merch Drop tease",
+    "prompt": "A photoreal still of an unmarked plain box tied with cord on a matte table, one corner lit. One dominant subject fills the frame, lit hard enough to separate from the backdrop, with the face high in the frame and the lower band kept open for a title later. Unmarked surfaces, empty of lettering."
+  }
+]

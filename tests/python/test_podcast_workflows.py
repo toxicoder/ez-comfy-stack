@@ -36,36 +36,40 @@ def _load(stem: str) -> dict:
 
 
 def test_audio_first_podcast_graph() -> None:
-    graph = _load("podcast-audio-first-lab-example")
-    assert graph["id"] == "podcast-audio-first-lab-example"
+    graph = _load("audio/podcast/two-host-episode")
+    assert graph["id"] == "two-host-episode"
+    assert graph["extra"].get("lab_rel") == "audio/podcast/two-host-episode"
     extra = graph["extra"]
     assert extra["lab_profile"] == "us-safe-podcast"
     assert extra["lab_note"].strip()
     assert extra["lab_description"].strip()
     blob = json.dumps(graph)
     for prefix in (
-        "ez_podcast_script",
-        "ez_podcast_voice",
-        "ez_podcast_bed",
+        "Podcast script",
+        "Podcast voice",
+        "Podcast bed",
         "ez_podcast_mix",
         "ez_podcast_ep",
     ):
         assert prefix in blob, prefix
     assert DISCLOSURE in blob
-    assert "klein-podcast-cover-lab-example" in blob
+    assert "photos/podcast-cover" in blob
     titles = {n.get("title") for n in graph["nodes"]}
     assert "MODEL" in {g["title"] for g in graph["groups"]}
     assert "PROMPT" in {g["title"] for g in graph["groups"]}
     assert "SETTINGS" in {g["title"] for g in graph["groups"]}
     assert "OUTPUT" in {g["title"] for g in graph["groups"]}
     script = next(n for n in graph["nodes"] if n["type"] == "EZPodcastScript")
-    assert script["widgets_values"][1] is False
+    sw = script["widgets_values"]
+    assert (sw[2] if len(sw) >= 5 else sw[1]) is False
     assert any(n["type"] == "EZPodcastDisclosure" for n in graph["nodes"])
     assert any(n["type"] == "EZKokoroTTS" for n in graph["nodes"])
     ace = list(iter_ace_encoders(graph))
     assert ace
     for node in ace:
-        assert_ace_encoder_widgets(node, where=f"podcast-audio-first:{node.get('title')}")
+        assert_ace_encoder_widgets(
+            node, where=f"podcast-two-host-episode:{node.get('title')}"
+        )
     pos = next(n for n in ace if "bed" in (n.get("title") or "").lower())
     tags, lyrics = pos["widgets_values"][0], pos["widgets_values"][1]
     assert "instrumental" in tags.lower()
@@ -90,26 +94,33 @@ def test_audio_first_podcast_graph() -> None:
 
 
 def test_radio_drama_graph() -> None:
-    graph = _load("podcast-radio-drama-lab-example")
-    assert graph["id"] == "podcast-radio-drama-lab-example"
+    graph = _load("audio/podcast/radio-drama")
+    assert graph["id"] == "radio-drama"
+    assert graph["extra"].get("lab_rel") == "audio/podcast/radio-drama"
     extra = graph["extra"]
     assert extra["lab_profile"] == "us-safe-radio"
     blob = json.dumps(graph)
     for prefix in (
-        "ez_radio_script",
-        "ez_radio_voice",
-        "ez_radio_bed",
-        "ez_radio_sting",
+        "Radio script",
+        "Radio voice",
+        "Radio bed",
+        "Radio sting",
         "ez_radio_mix",
         "ez_radio_ep",
-        "ez_radio_bumper",
-        "ez_radio_hook",
     ):
         assert prefix in blob, prefix
+    # The Wan bumper and the LTX hook are their own apps now. Parked on this
+    # canvas they were two foreign UNETs an audio Quality can never drive.
+    for prefix in ("ez_radio_bumper", "ez_radio_hook"):
+        assert prefix not in blob, prefix
+    assert not [n for n in graph["nodes"] if n.get("type") == "UNETLoader"]
+    assert "**video/loops/bumper-loop**" in blob
+    assert "**video/av/hook-av**" in blob
     assert DISCLOSURE in blob
     script = next(n for n in graph["nodes"] if n["type"] == "EZPodcastScript")
-    assert script["widgets_values"][1] is False
-    assert script["widgets_values"][2] == "radio_drama"
+    sw = script["widgets_values"]
+    assert (sw[2] if len(sw) >= 5 else sw[1]) is False
+    assert (sw[3] if len(sw) >= 5 else sw[2]) == "radio_drama"
     tts = next(n for n in graph["nodes"] if n["type"] == "EZKokoroTTS")
     assert tts["widgets_values"][3] is True
     for n in iter_ace_encoders(graph):
@@ -120,14 +131,12 @@ def test_radio_drama_graph() -> None:
         assert "instrumental" in tags.lower()
         assert "no vocals" in tags.lower()
         assert lyrics == ""
-    bumper = [
-        n
+    # Nothing waits on the canvas muted or bypassed: every node here queues.
+    assert not [n for n in graph["nodes"] if n.get("mode") != 0], [
+        (n.get("id"), n.get("type"), n.get("title"))
         for n in graph["nodes"]
-        if n.get("title", "").endswith("(off)") or "preview (off)" in n.get("title", "")
+        if n.get("mode") != 0
     ]
-    assert bumper
-    for n in bumper:
-        assert n["mode"] == 4, n.get("title")
     flac = next(n for n in graph["nodes"] if n["type"] == "SaveAudio")
     assert flac["widgets_values"][0] == "ez_radio_ep"
     for needle in BANNED:
@@ -148,7 +157,7 @@ def _app_labels(graph: dict) -> list[str]:
 
 
 def test_podcast_apps_expose_voices_length_not_clone_refs() -> None:
-    audio = _load("podcast-audio-first-lab-example")
+    audio = _load("audio/podcast/two-host-episode")
     names = _app_names(audio)
     assert "speaker_a_voice" in names
     assert "speaker_b_voice" in names
@@ -161,7 +170,7 @@ def test_podcast_apps_expose_voices_length_not_clone_refs() -> None:
     assert "Script" in labels
     assert "Bed tags" in labels
     assert len(labels) == len(set(labels)), labels
-    radio = _load("podcast-radio-drama-lab-example")
+    radio = _load("audio/podcast/radio-drama")
     radio_names = _app_names(radio)
     assert radio_names.count("seconds") == 2
     assert "announcer_voice" in radio_names
@@ -171,3 +180,63 @@ def test_podcast_apps_expose_voices_length_not_clone_refs() -> None:
     assert "Sting tags" in radio_labels
     assert "Bed tags" in radio_labels
     assert len(radio_labels) == len(set(radio_labels)), radio_labels
+
+
+def test_learn_episode_podcast_graph() -> None:
+    graph = _load("audio/podcast/learn-episode")
+    assert graph["id"] == "learn-episode"
+    assert graph["extra"].get("lab_rel") == "audio/podcast/learn-episode"
+    extra = graph["extra"]
+    assert extra["lab_profile"] == "us-safe-learn-podcast"
+    blob = json.dumps(graph)
+    for prefix in (
+        "Learn sources",
+        "Learn voice",
+        "Learn bed",
+        "ez_learn_mix",
+        "ez_learn_ep",
+    ):
+        assert prefix in blob, prefix
+    assert DISCLOSURE in blob
+    assert "photos/podcast-cover" in blob
+    learn = next(n for n in graph["nodes"] if n["type"] == "EZPodcastLearn")
+    lw = learn["widgets_values"]
+    assert (lw[5] if len(lw) >= 7 else lw[4]) is True
+    assert (lw[2] if len(lw) >= 7 else lw[1]) == "Explainer"
+    assert (lw[3] if len(lw) >= 7 else lw[2]) == "8 min briefing"
+    assert any(n["type"] == "EZPodcastDisclosure" for n in graph["nodes"])
+    assert any(n["type"] == "EZKokoroTTS" for n in graph["nodes"])
+    assert any(n["type"] == "EZAudioLoopToMatch" for n in graph["nodes"])
+    ace = list(iter_ace_encoders(graph))
+    assert ace
+    for node in ace:
+        assert_ace_encoder_widgets(node, where=f"podcast-learn:{node.get('title')}")
+    pos = next(n for n in ace if "bed" in (n.get("title") or "").lower())
+    tags, lyrics = pos["widgets_values"][0], pos["widgets_values"][1]
+    assert "instrumental" in tags.lower()
+    assert "no vocals" in tags.lower()
+    assert lyrics == ""
+    duck = next(n for n in graph["nodes"] if n["type"] == "AudioAdjustVolume")
+    assert duck["widgets_values"][0] <= -12
+    flac = next(n for n in graph["nodes"] if n["type"] == "SaveAudio")
+    assert flac["widgets_values"][0] == "ez_learn_ep"
+    mp3 = next(n for n in graph["nodes"] if n["type"] == "SaveAudioMP3")
+    assert mp3["widgets_values"][0] == "ez_learn_mix"
+    for needle in BANNED:
+        assert needle not in blob, needle
+    names = _app_names(graph)
+    assert "sources" in names
+    assert "format" in names
+    assert "duration" in names
+    assert "fetch_links" in names
+    assert "seconds" not in names
+    assert "speaker_a_voice" in names
+    labels = _app_labels(graph)
+    assert "Sources" in labels
+    assert "Format" in labels
+    assert "Duration" in labels
+    assert len(labels) == len(set(labels)), labels
+    groups = {g["title"] for g in graph["groups"]}
+    assert "MODEL" in groups
+    assert "PROMPT" in groups
+    assert "OUTPUT" in groups

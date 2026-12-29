@@ -1,0 +1,275 @@
+"""Package purpose: manage.sh operational binary, utility scripts, validate orchestrator, and doc sources."""
+
+load("@rules_shell//shell:sh_binary.bzl", "sh_binary")
+load("@rules_shell//shell:sh_test.bzl", "sh_test")
+load("//tools:exec_shell.bzl", "exec_shell")
+
+package(default_visibility = ["//visibility:private"])
+
+# Every first-party shell and Python helper, listed by hand: adding a
+# helper is a deliberate BUILD edit, so no helper can go unmapped.
+_LIB_SH = [
+    "lib/blender_host.sh",
+    "lib/bug_report.sh",
+    "lib/check_tool.sh",
+    "lib/client_os.sh",
+    "lib/common.sh",
+    "lib/compose.sh",
+    "lib/disk_scan.sh",
+    "lib/films.sh",
+    "lib/models.sh",
+    "lib/occupancy.sh",
+    "lib/paths.sh",
+    "lib/progress.sh",
+    "lib/safety.sh",
+]
+
+_LIB_PY = [
+    "lib/asset_bible.py",
+    "lib/blender_mcp.py",
+    "lib/disk_catalog.py",
+    "lib/edit_mcp.py",
+    "lib/guide_pack.py",
+    "lib/house_clay_render.py",
+    "lib/house_layout.py",
+    "lib/mcp_runtime.py",
+    "lib/model_manifest.py",
+    "lib/nvidia_lab.py",
+    "lib/operator_log.py",
+    "lib/quality_apply.py",
+    "lib/research_mcp.py",
+    "lib/studio_mcp.py",
+    "lib/tui/__init__.py",
+    "lib/tui/app.py",
+    "lib/tui/catalog.py",
+    "lib/tui/cli.py",
+    "lib/tui/contract.py",
+    "lib/tui/guard.py",
+    "lib/tui/lanes.py",
+    "lib/tui/readmodel.py",
+    "lib/tui/runner.py",
+    "lib/tui/screen.py",
+    "lib/tui/views.py",
+]
+
+_UTILITIES_SH = [
+    "utilities/agent-model.sh",
+    "utilities/album-render.sh",
+    "utilities/asset-ls.sh",
+    "utilities/audio-still-video.sh",
+    "utilities/blender-guide.sh",
+    "utilities/blender-install.sh",
+    "utilities/blender-llm.sh",
+    "utilities/blender-mcp.sh",
+    "utilities/blender-stills.sh",
+    "utilities/blender.sh",
+    "utilities/compile-film.sh",
+    "utilities/compress-cinema-clip.sh",
+    "utilities/concat-shots.sh",
+    "utilities/disk-wizard.sh",
+    "utilities/download-3d.sh",
+    "utilities/download-dreamx.sh",
+    "utilities/download-dub.sh",
+    "utilities/download-image.sh",
+    "utilities/download-limit.sh",
+    "utilities/download-llm.sh",
+    "utilities/download-longcat.sh",
+    "utilities/download-ltx.sh",
+    "utilities/download-music.sh",
+    "utilities/download-podcast.sh",
+    "utilities/download-restore.sh",
+    "utilities/download-wan.sh",
+    "utilities/dub-fetch.sh",
+    "utilities/edit-mcp.sh",
+    "utilities/export-song.sh",
+    "utilities/film-accept.sh",
+    "utilities/film-animatic.sh",
+    "utilities/film-export-otio.sh",
+    "utilities/film-proxies.sh",
+    "utilities/house-views.sh",
+    "utilities/icon-pack.sh",
+    "utilities/llm-sidecar.sh",
+    "utilities/models-manifest.sh",
+    "utilities/nvenc-preview.sh",
+    "utilities/nvidia-lab.sh",
+    "utilities/occupancy.sh",
+    "utilities/overlay-qc.sh",
+    "utilities/pack-frames.sh",
+    "utilities/podcast-loudnorm.sh",
+    "utilities/print-shot.sh",
+    "utilities/promote-workflow.sh",
+    "utilities/reap-models.sh",
+    "utilities/research-mcp.sh",
+    "utilities/runner.sh",
+    "utilities/setup-client.sh",
+    "utilities/shot-sheet.sh",
+    "utilities/spark-farm.sh",
+    "utilities/spark-timing.sh",
+    "utilities/stem-mix.sh",
+    "utilities/studio-mcp.sh",
+    "utilities/studio-tui.sh",
+    "utilities/take-promote.sh",
+    "utilities/tones-pack.sh",
+    "utilities/update-stack.sh",
+    "utilities/watch-face.sh",
+]
+
+_UTILITIES_PS1 = [
+    "utilities/setup-client.ps1",
+]
+
+_CI_SH = [
+    "ci/install-lint-tools.sh",
+    "ci/publish-pages-tree.sh",
+]
+
+exec_shell(
+    name = "manage",
+    src = "manage.sh",
+    data = [
+        ":doc_sources",
+        "//config:policy",
+        "//docker:sources",
+    ],
+    visibility = ["//visibility:public"],
+)
+
+exec_shell(
+    name = "update-stack",
+    src = "utilities/update-stack.sh",
+    data = [
+        ":doc_sources",
+        "//config:policy",
+        "//docker:sources",
+    ],
+    visibility = ["//visibility:public"],
+)
+
+sh_test(
+    name = "manage_help_test",
+    size = "small",
+    srcs = ["manage.sh"],
+    args = ["help"],
+    data = [
+        ":doc_sources",
+        "//config:policy",
+        "//docker:sources",
+    ],
+    tags = [
+        "local",
+        "no-sandbox",
+    ],
+    visibility = ["//visibility:public"],
+)
+
+exports_files(
+    [
+        "manage.sh",
+        "setup-host.sh",
+        "everything.sh",
+        "validate.sh",
+        "ci_check_only.sh",
+    ] + _LIB_SH + _LIB_PY + _UTILITIES_SH + _UTILITIES_PS1 + _CI_SH,
+    visibility = [
+        "//docs:__pkg__",
+        "//lints:__pkg__",
+        "//tests:__pkg__",
+        "//visibility:public",
+    ],
+)
+
+filegroup(
+    name = "doc_sources",
+    srcs = [
+        "manage.sh",
+        "validate.sh",
+    ] + _LIB_SH + _LIB_PY + _UTILITIES_SH,
+    visibility = [
+        "//docs:__pkg__",
+        "//lints:__pkg__",
+        "//tests:__pkg__",
+        "//visibility:public",
+    ],
+)
+
+filegroup(
+    name = "utilities",
+    srcs = _UTILITIES_SH + [
+        # The Windows client bootstrap: same lane as setup-client.sh, run from
+        # a PowerShell prompt on a Spark client. It is a payload of the
+        # utility runner, not of manage.sh.
+        "utilities/setup-client.ps1",
+    ] + _LIB_SH + _LIB_PY,
+    visibility = ["//visibility:public"],
+)
+
+exec_shell(
+    name = "run-utility",
+    src = "utilities/runner.sh",
+    data = [":utilities"],
+    visibility = ["//visibility:public"],
+)
+
+# The guarded operator console. Its own target rather than a manage.sh verb: the
+# console is the operator surface, so it gets an ingress of its own beside
+# //:manage, and the catalog that backs it is checked for covering every manage.sh
+# verb (tests/python/test_tui_catalog.py), which a self-referential verb would
+# break. The launcher dispatches from the git checkout via bazel_checkout_root,
+# so the runfiles copy is only a fallback; the lab graphs and custom_nodes
+# sources ride along for a checkout that cannot be found.
+exec_shell(
+    name = "studio-tui",
+    src = "utilities/studio-tui.sh",
+    data = [
+        ":utilities",
+        "//config:policy",
+        "//custom_nodes:sources",
+        "//docker:sources",
+        "//workflows:lab_graphs",
+    ],
+    visibility = ["//visibility:public"],
+)
+
+sh_binary(
+    name = "validate",
+    srcs = ["validate.sh"],
+    data = [
+        "ci_check_only.sh",
+        "lib/paths.sh",
+    ],
+    visibility = ["//visibility:public"],
+)
+
+# The full-sweep orchestrator behind //:everything. It shells out to bazelisk
+# only, so the single lib it carries is the bug-report handoff gate() prints
+# when a bazelisk gate fails.
+exec_shell(
+    name = "everything",
+    src = "everything.sh",
+    data = ["lib/bug_report.sh"],
+    visibility = ["//visibility:public"],
+)
+
+filegroup(
+    name = "ci_install_lint_tools",
+    srcs = ["ci/install-lint-tools.sh"],
+    visibility = ["//visibility:public"],
+)
+
+# Both lint-tool installers: the implementation here and the thin
+# .github/scripts wrapper the GitHub action path uses. They are not duplicates
+# (the wrapper execs this script), so both stay and both are mapped.
+filegroup(
+    name = "ci_lint_tools",
+    srcs = [
+        "ci/install-lint-tools.sh",
+        "//:.github/scripts/install-lint-tools.sh",
+    ],
+    visibility = ["//visibility:public"],
+)
+
+filegroup(
+    name = "ci_publish_pages_tree",
+    srcs = ["ci/publish-pages-tree.sh"],
+    visibility = ["//visibility:public"],
+)

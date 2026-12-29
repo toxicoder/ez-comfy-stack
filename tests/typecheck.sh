@@ -5,7 +5,9 @@
 # Hermetic Pyright (Pylance) + mypy gate for first-party Python.
 #
 # Purpose:
-#   Run Pyright with pyrightconfig.json and mypy with mypy.ini so local
+#   Run Pyright with pyrightconfig.json and mypy twice - mypy.ini over the
+#   production tree (strong-types law: explicit Any only at a declared
+#   boundary) and mypy-tests.ini over the pytest tree - so local
 #   make test / coverage / lint and CI fail on type errors. Does not require
 #   GPU, ComfyUI, or Docker.
 #
@@ -21,7 +23,9 @@
 #
 set -euo pipefail
 
-ROOT="$(cd "$(dirname "${0}")/.." && pwd)"
+# shellcheck source=repo_root.sh disable=SC1091
+source "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/repo_root.sh"
+ROOT="$(tests_repo_root)"
 cd "${ROOT}"
 
 #######################################
@@ -80,7 +84,13 @@ require_mypy() {
 }
 
 #######################################
-# Run mypy from the repo root using mypy.ini.
+# Run mypy from the repo root.
+#
+# mypy.ini carries the production strong-types law (explicit Any is a declared
+# boundary only) and is absolute: zero errors. The pytest tree is checked by
+# lints/run_mypy_tests.sh instead, which applies mypy-tests.ini against a
+# committed per-file ledger - that tree owes a four-figure backlog, and a
+# hard gate there would be a gate that gets deleted.
 # Globals:
 #   None
 # Arguments:
@@ -88,10 +98,11 @@ require_mypy() {
 # Outputs:
 #   mypy diagnostics on stdout/stderr
 # Returns:
-#   mypy exit status
+#   0 only when mypy.ini reports no errors
 #######################################
 run_mypy() {
-  python3 -m mypy
+  echo "--- mypy: production (mypy.ini) ---"
+  python3 -m mypy --config-file mypy.ini
 }
 
 #######################################
@@ -107,22 +118,34 @@ run_mypy() {
 #######################################
 main() {
   local fail=0
+  local py_status=0
+  local my_status=0
 
-  echo "=== Pyright (Pylance) ==="
   if ! require_pyright; then
     fail=1
-  elif ! run_pyright "$@"; then
-    fail=1
   fi
-
-  echo "=== mypy ==="
   if ! require_mypy; then
     fail=1
-  elif ! run_mypy; then
-    fail=1
+  fi
+  if [[ ${fail} -ne 0 ]]; then
+    return 1
   fi
 
-  if [[ ${fail} -ne 0 ]]; then
+  echo "=== Pyright (Pylance) ==="
+  echo "=== mypy ==="
+  # Separate caches so the two checkers can run concurrently.
+  (
+    run_pyright "$@"
+  ) &
+  local py_pid=$!
+  (
+    export MYPY_CACHE_DIR="${ROOT}/.mypy_cache"
+    run_mypy
+  ) &
+  local my_pid=$!
+  wait "${py_pid}" || py_status=$?
+  wait "${my_pid}" || my_status=$?
+  if [[ ${py_status} -ne 0 || ${my_status} -ne 0 ]]; then
     return 1
   fi
 }

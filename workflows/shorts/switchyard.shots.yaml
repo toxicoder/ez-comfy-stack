@@ -1,6 +1,6 @@
 film: switchyard
 slug: switchyard
-frames: 120
+frames: 121
 fps: 24
 duration_s: 5.00
 beats: 6
@@ -11,7 +11,7 @@ print: ltx
 identity_seed: 42
 identity_enhance: true
 identity_look: |
-  A photoreal night freight-yard still in rain. Three generic unmarked boxcars sit on wet ballast under one yard lamp. Rain streaks in the lamp glow, gravel shining, empty of railroad company marks. Eye-level on a 24mm lens, framed for YouTube 16:9. Clean unmarked steel, empty of lettering.
+  A photoreal night freight-yard still in rain. Three generic unmarked boxcars sit on wet ballast under one yard lamp. Rain streaks in the lamp glow, gravel shining, empty of railroad company marks. Match a standing eyeline. 24mm-equivalent wide, framed for YouTube 16:9. Clean unmarked steel, empty of lettering.
 shots:
   - beat: 1
     shot: 1
@@ -98,7 +98,7 @@ shots:
     prefix: ez_switchyard_b4_s2
     load_from: ez_switchyard_b4_s1_last
     ltx_i2v: |
-      The start image holds as the first frame. A distant generic horn answers far off the yard — not a carrier identity — while rain and breath stay close. The camera keeps the roof walk. No music and no score.
+      The start image holds as the first frame. A distant generic horn answers far off the yard - not a carrier identity - while rain and breath stay close. The camera keeps the roof walk. No music and no score.
     wan_i2v: |
       Roof walk continues. Slow forward along unmarked cars. Rain as texture.
   - beat: 4

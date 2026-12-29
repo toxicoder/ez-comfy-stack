@@ -6,6 +6,7 @@ import json
 import sys
 from pathlib import Path
 from types import SimpleNamespace
+from typing import Any
 
 import pytest
 
@@ -25,6 +26,7 @@ def test_shot_id_and_new_state() -> None:
     assert js.shot_id(6, 3) == "18"
     with pytest.raises(ValueError):
         js.shot_id(7, 1)
+    assert js.shot_id(30, 3, total=90) == "90"
     state = js.new_state("go-see", "gosee")
     assert len(state["shots"]) == SHOT_COUNT
     assert state["shots"][0]["status"] == "pending"
@@ -44,7 +46,7 @@ def test_compile_go_see(tmp_path: Path) -> None:
     ids = [row["id"] for row in state["shots"]]
     assert ids == [f"{i:02d}" for i in range(1, 19)]
     stub = json.loads((dest / "shots" / "01.json").read_text(encoding="utf-8"))
-    assert stub["template"] == "ltx-i2v-5s-lab-example.json"
+    assert stub["template"] == "video/av/still-to-shot.json"
     assert "storm-cloak" in stub["identity"]
     assert "ink-black" in stub["identity"]
     assert "olive windbreaker" not in stub["identity"]
@@ -149,19 +151,19 @@ def test_duration_ok_and_probe(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) 
     assert js.probe_duration_s(p) is None
     monkeypatch.setattr(js.shutil, "which", lambda n: "/usr/bin/ffprobe")
 
-    def fake_run(argv, **_k):
+    def fake_run(argv: list[str], **_k: Any) -> SimpleNamespace:
         return SimpleNamespace(returncode=0, stdout="5.00\n", stderr="")
 
     monkeypatch.setattr(js.subprocess, "run", fake_run)
     assert js.duration_ok(p) is True
 
-    def bad_run(argv, **_k):
+    def bad_run(argv: list[str], **_k: Any) -> SimpleNamespace:
         return SimpleNamespace(returncode=0, stdout="nope\n", stderr="")
 
     monkeypatch.setattr(js.subprocess, "run", bad_run)
     assert js.probe_duration_s(p) is None
 
-    def boom(*a, **k):
+    def boom(*a: Any, **k: Any) -> SimpleNamespace:
         raise OSError("x")
 
     monkeypatch.setattr(js.subprocess, "run", boom)

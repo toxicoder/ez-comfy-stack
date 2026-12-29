@@ -1,0 +1,393 @@
+---
+title: ComfyUI Apps
+description: App Mode surfaces, creator widgets, lanes, occupancy, and handoff chains for every seeded lab graph.
+tags: [comfyui, app-mode, workflows, occupancy, klein, wan, ltx]
+---
+
+# ComfyUI Apps
+
+This page answers one of the four start-creating questions: **what to edit in App
+Mode, which lane a graph belongs to, and what to stop before loading the next one**. It covers the App surface itself. Which graph to pick is on
+[Workflow catalog](studio-workflows.md), the loop a graph sits in is on
+[The still-to-motion-to-AV pipeline](visual-generative-ai.md), and the words you
+type are on [Prompting](prompting.md).
+
+**What's on this page**
+
+- **Graph vs App** - what each surface edits, and what the Detail row owns
+- **App panel labels** - what each row reads, where those words come from, and what you cannot rename
+- **Seeded input plates** - the placeholder stills behind every LoadImage default, and the verb that re-seeds them
+- **Reference stills (optional)** - the picker, the three slots, and the mute
+- **Occupancy** - the one-heavy-job table and what must be stopped
+- **Lane A - Labs** - the explore desks
+- **Lane B - Produce** - the ship plates and clips
+- **Lane DCC - clay desk** - the Blender-to-Comfy Apps
+- **Handoff chains** - what to load after each App
+- **Related** - where to go once you know the surface
+
+**What this enables**
+
+- **Opening a lab graph** from Comfy's **Apps** sidebar, not only Workflows
+- **Queueing a lab graph** from creator widgets instead of hunting the canvas
+- **Knowing which App to stop** before you load the next one
+- **A/B-ing one setup** with the reference stills muted, without clearing what you picked
+- **Following Spark Still -> Hero -> Silent 5s -> AV 5s** without renaming files
+
+**Who this is for:** studio users after `photos/still-draft` has been loaded once.
+
+Lab graphs are the host `_lab/<lane>/*.json` files (folder-scoped ids). On `start` they seed into Comfy as `*.app.json` when App Mode is the default view, so they appear under **Apps** as well as **Workflows**. [App Mode](learn/comfyui.md#graph-and-app) is a widget surface on that JSON (ComfyUI frontend **1.41.13+**). It is **not** a second frontend and not [`studio-ui`](reference/studio-ui.md). A small occupancy chip sits at the top of the App widget list (under the menu if you are in graph view) and shows which family is running, a one-line summary of what the App does (`extra.lab_description`), the active Detail rung, still N of M on multi-plate Apps, and the next handoff. Widget help text wraps so the full description stays readable. It does not cover Run. **Minimize** collapses the chip to an **App - family** pill (click the pill to expand). **Close** hides it until the next run or App load, when it returns as that pill. The choice is stored in this browser. Restart the container after a pull so `custom_nodes/ez_studio_app` is copied.
+
+```mermaid
+flowchart LR
+  Load["Load _lab graph"] --> App["App Mode widgets"]
+  App --> Queue["Queue"]
+  Queue --> Out["PNG / MP4"]
+  App --> Graph["Graph view to inspect"]
+```
+
+---
+
+## Graph vs App
+
+| Surface | What you edit | When |
+| --- | --- | --- |
+| **App** | Unique creator widgets. When the graph needs a still, **Start image** (or **First frame** / **Last frame**) is first so Queue cannot hide a missing file. Then **Detail** (Draft / Standard / Final / Custom), **Sample prompt** (30 lab recipes + **Custom**), **Prompt**, **Format / platform** (on Apps that own a canvas), **Output size** (Match input uses a loaded still's aspect; Force format keeps the Format pick - and an App with no still of its own to follow opens on Force format, so the default never promises an aspect it cannot read), **Duration** (LTX 5/8/10/12 s, default 8 s; Wan stays 5 s), **Style** (`none` = off), **Rewrite prompt**, then **Seed**, then Width / Height (and Batch on Klein stills). Format sets pixels and Rewrite prompt framing; Custom uses the size widgets (Klein div16, Wan div16, LTX div32 - pick **LTX - 16:9 YouTube (1280x704)**, never type 720). Filename / LoadImage / LoadAudio widgets upload a file or choose one already on the output disk. **Start image** only when that LoadImage is wired (I2V, talking-head, character tweak, text-swap). The clay desk is the deliberate exception: `photos/dream-house-clay` hides its pickers because `manage.sh start` seeds its LoadImage, so an upload row there would only let you overwrite the plate the walkthrough handed you. Optional references stay empty by default. The App surfaces **Example / reference (optional)** (one LoadImage-style picker) and the **Use reference stills** mute; the node card adds the two extra pickers, thumbnails, and the drop zone. Blank is the default and Queues as text-to-image. **video/av/first-last-8s** exposes **First frame** and **Last frame**. **video/av/audio-to-video-8s** exposes **Audio file**. **video/av/clip-chain** keeps Start image first, then Detail, Sample prompt (Beat 1), four **Beat N prompt** boxes, Format, Output size (Match input), Duration (default 8 s), Describe image, shared Rewrite / Audio notes / Logline, Seed, then Width / Height (Custom only). Occupancy stays on the chip, not as an App row. Style is hidden on I2V (the start frame owns look). **photos/still-studio** also adds **Look recipe** and Steps / CFG - prefix follows Format. **photos/image-studio** adds **Mode category**, **Creator mode** (100 presets), Look recipe, Steps / CFG, and **Example / reference (optional)** - prefix follows Creator mode. **photos/still-daily** keeps Steps / CFG. Music adds duration + vocal/instrumental; podcast adds bed length + Kokoro stock voices; **audio/podcast/learn-episode** adds **Sources**, **Format**, and **Duration** (ACE bed stays 30 s and loops); dub adds source file + upload, optional URL, rights, and target language. Duplicate widgets get distinct labels (Klein prompt / Wan prompt, Beat 1 prompt, Bed tags). | Daily Queue |
+| **Graph** | Groups, bypass (Ctrl+B), VHS preview, UNET/CLIP/VAE, hidden shot cards, unwired placeholders (Fun InP end frame, VACE shot B), voice-clone refs | Debug, film one-click, unused plates |
+
+**Detail** is a per-graph row (`EZQuality`) near the top of `linearData` (first on graphs with no required still; second when a LoadImage picker leads). It offers four selectable values: three rungs and one opt-out. **Draft** is for a quick look, **Standard** for what this App ships tuned for, **Final** for the best this App's own stack can do, and **Custom** for "send the widgets exactly as they are". **Standard** is the default, and **Standard** and **Custom** both write nothing, everywhere - Standard means "leave the graph exactly as this App ships it", so the default rung cannot drift, and Custom names no level at all, so it cannot drift either. Every App opens on **Standard**; nothing carries your last pick over from the previous App. Draft and Final attempt every write in their table (below) on **every** sampler and loader instance the family can reach in the open App (Vue-safe widget writes) and do not live-link other open tabs. An App whose graph holds nothing the ladder can write ships no row at all - a selector that changes nothing is worse than none, so album renders, Labs desks, and other loader-less graphs simply omit it.
+
+The caption under the row is the only place truth lives. It is one line derived from the live widgets, never from the rung name: `<stack> - <steps> steps - CFG <cfg> - <license>`, with the CFG term omitted on a family whose ladder has no CFG. It states the real steps, CFG, weights, and license Queue will send. When the live widgets do not hold what the selected rung wrote - a hand edit, or a partial write - the line is prefixed `Edited: ` and each differing term says what the rung sets, e.g. `Edited: Klein 4B base - 20 steps (Final sets 24) - CFG 3.5 - Apache-2.0`. Every differing reason is written; none is dropped. The caption is stored on the graph (`extra.lab_quality_caption`) and mirrored into the App row label as `Detail - <caption>`, so the label and the wire cannot disagree. Prompt / tags / lyrics edits Queue at every rung; typing the box selects Sample prompt **custom** so the textarea is what encodes.
+
+Draft and Final are **write-or-refuse**. If any write cannot land - a widget is missing, a weight file is not in that loader's options, the graph is another family, a weight is banned - the whole apply is refused: nothing is renamed, the row keeps its previous rung, and the caption names every reason plus the host command that stages the missing file. Nothing queues under a rung name with the old weights still in the widgets, and nothing is ever substituted for a weight that is not installed. **Standard** writes nothing, so it always succeeds and is never refused. At Queue the rung is re-applied only if you moved the row since the last successful write, so a hand edit is never silently overwritten; a re-apply that would be refused refuses Queue with the same caption text. The browser and `--quality RUNG` refuse the same set of applies: the CLI names the family and the rung on stderr and writes the graph unchanged rather than stamping a level it did not apply.
+
+The three named rungs are a step-and-weight ladder inside one stack, with **Custom** beside them as the value that writes nothing, defined once in `custom_nodes/ez_quality/presets.py` (`QUALITY_CHOICES` is the selectable set and `NAMED_QUALITY_CHOICES` the three that name a level); `custom_nodes/ez_quality/js/ez_quality_presets.js` is generated from it, so regenerate with `bazelisk run //tests:build_quality_js` after editing presets.py (hand-editing the generated file is a defect). Every family that carries a ladder offers the same four rows, and **Standard** and **Custom** write nothing on every one of them.
+
+| Family | Draft writes | Final writes |
+| --- | --- | --- |
+| Klein stills | Image model `flux-2-klein-4b-nvfp4`, 4 steps, CFG 1.0, CLIP `qwen_3_4b`, small-decoder VAE, CLIP type `flux2` | Image model `flux-2-klein-base-4b-fp8`, 24 steps, CFG 3.5, CLIP `qwen_3_4b`, VAE `flux2-vae`, CLIP type `flux2` |
+| FLUX 3 Image stills (`labs/opt-in/still-flux3-*`) | 16 steps, CFG 1.0, the INT8 fast build | 50 steps, CFG 3.5, the NVFP4 build |
+| Qwen-Image 2.1 stills (`labs/opt-in/still-qwen-image`) | 16 steps, CFG 1.0, the turbo INT8 build | 50 steps, CFG 3.5, the base INT8 build |
+| Wan / LTX / film | steps 12 | steps 32 |
+| Audio (ACE-Step) | steps 4 | steps 24 |
+| TRELLIS | steps 8 - on the three guided stages only | steps 28 - on the three guided stages only |
+| `llm` / `none` / Wan 14B | no rungs: the row and the node are stripped | - |
+
+Three rules hold on every rung. A rung never changes size: no rung writes `EZImageFormat` or any width / height / format widget. A rung never writes a weight outside its own family, so Klein 9B and FLUX.2-dev are no longer reachable from a rung on any graph. And a rung never writes CFG on a family whose table has no CFG - Wan, LTX, film, audio, and TRELLIS move steps only. The TRELLIS unguided texture stage (`KSampler (texture)`, authored CFG 1) keeps its own step count: the ladder is tuned against the guided stages, so it leaves that recipe alone.
+
+The caption closes with one license word per family: `Apache-2.0` on Klein, Wan, LTX, film, audio, and TRELLIS; `FLUX Non-Commercial` on the opt-in FLUX 3 graphs; `Qwen Research license` on the opt-in Qwen graphs. Licensing is stated where you make the choice, not only in prose - see [Model licenses](licenses.md).
+
+### What the old tier names mean now
+
+`lab`, `high`, `ultra`, `max`, **Free Commercial Use (\<$10M)**, `flux3-*`, and `qwen-*` are no longer selectable, and none of them is a row on any App. `custom` is the exception: it was a frozen id, it is now the fourth selectable value, and it normalizes onto itself. They stay accepted input - a saved graph's `extra.lab_quality`, `--quality`, `EZ_QUALITY`, the console - and each normalizes onto a rung:
+
+| What you used to pick | What it means now |
+| --- | --- |
+| `high`, `ultra`, `max`, **Free Commercial Use (\<$10M)** | **Final** |
+| `lab`, an empty or unknown value | **Standard** |
+| `custom` | **Custom** - it is selectable now, so folding it back would rename the operator's pick |
+| `flux3-fast`, `qwen-image-turbo`, `qwen-image-turbo-nvfp4` | **Draft** |
+| `flux3-quality`, `qwen-image` | **Standard** |
+| `flux3-nvfp4`, `qwen-image-nvfp4` | **Final** |
+
+Two of those names carried weight, so they get their own sentence. **Free Commercial Use (\<$10M)** was byte-identical to `high` on Klein and also retargeted **Format / platform**; it is now simply **Final**, and no rung changes size, so nothing retargets. `ultra` and `max` reached Klein 9B (and FLUX.2-dev) - weights outside the App's own stack - and that reach is gone: a rung cannot select them on any graph, and they stay opt-in downloads with no row that picks them ([Model licenses](licenses.md)).
+
+The FLUX 3 and Qwen-Image weights load only on the opt-in graphs under `workflows/_lab/labs/opt-in/` (`still-flux3-fast`, `still-flux3-quality`, `still-qwen-image`), so the license you take on is the graph you open, not the rung you pick. Those graphs are opt-in and never promoted into `photos/`; their download packs are `download-image --tier flux3` / `flux3-base` / `flux3-nvfp4` and `--tier qwen-image` / `qwen-image-turbo` / `qwen-image-nvfp4` / `qwen-image-turbo-nvfp4`. The Qwen app sizes from **Resolution** (one square side): the encoder builds the 64-channel latent itself, so that App carries no Format / platform picker.
+
+### One App per model stack
+
+An App drives one model stack, and **Detail** is the only weight swap it offers. Every rung an App lists loads a weight from that App's own stack: the Klein Apps move between the Klein 4B nvfp4 and Klein 4B base builds, the FLUX 3 Image Apps between their INT8 and NVFP4 builds, the Qwen App between its turbo and base builds, and the Wan and LTX Apps between step counts on the transformer they already pin. A rung never writes outside the family it belongs to, so no rung can reach Klein 9B or FLUX.2-dev from a Klein App.
+
+That scoping is why the selector is reliable. A loader combo lists every `.safetensors` in the mounted `models/` tree, so an App that showed one let a single Queue pair a Klein UNET with a Qwen text encoder and fail on CLIP type or VAE. For that reason **UNET / CLIP / VAE stay off every App surface**, even though a Detail rung writes those four widgets: the loader nodes stay on the canvas for graph view, the stamper never stamps a loader widget as an App input, and the Detail caption is the surface that names the weights a rung selects. Two tests hold that line, and both run in CI: `tests/python/test_app_mode_stamp.py::test_no_app_panel_carries_a_loader_row` fails any App row offering `unet_name`, `clip_name`, the CLIPLoader `type`, or `vae_name`, and `tests/python/test_creator_workflows.py::test_no_app_exposes_a_disk_model_list` fails an App that pins `unet_name`.
+
+What the panel does carry beyond the creator widgets is the Run's own plumbing: **Sampler**, **Scheduler**, and **Denoise** come off the first `KSampler` and sit after **Seed**, because Queue sends all three on every Run and no other row named them. Not every App shows them - the 3D and film lanes ship without them, and **stills/upscale-reframe** sets `hide_sampler_plumbing` on purpose, because its **Detail** and **Check models** rows already carry the look decisions. **Look recipe** ships on **photos/still-studio** and **photos/image-studio** only; every other App hides it.
+
+Reaching another stack is a second App authored for that stack, and several objectives deliberately ship twice. The still desk is the clearest case:
+
+| Objective | Klein App (Apache, default) | Other stacks, separate Apps |
+| --- | --- | --- |
+| One hero still | `photos/still-daily`, `photos/still-studio`, `photos/image-studio` | `labs/opt-in/still-flux3-fast`, `labs/opt-in/still-flux3-quality` (FLUX 3 Image Klein), `labs/opt-in/still-qwen-image` (Qwen-Image 2.1) |
+
+Those Apps share a purpose and differ in weights, so they stay apart: the CLIP type, the VAE, the latent channel count, and the license all change with the stack, and an App that carried two of them would need a row that reaches both. Adding a stack means adding an App (register it in the matching `tests/python/_build_*.py` builder and pin its family in `custom_nodes/ez_quality/presets.py`), never widening an existing App's ladder.
+
+The FLUX 3 Image pair is the one place two Apps share a stack. Each App authors one build and walks the operator through its own gated Hugging Face acceptance (`bazelisk run //scripts:run-utility -- download-image run --tier flux3` for the distilled INT8, `--tier flux3-base` for the base INT8), so the App you open names the pull you most likely still owe. The separation is a prompt toward the right license click, and nothing more: the FLUX 3 ladder is family-wide, so either App can write either build, and **Check models** names the command for whichever weight is missing.
+
+Two gates hold the line, and both run in CI:
+
+- `bazelisk test //tests:pytest` runs `tests/python/test_lab_model_stack.py`, which classifies every weight pin in every shipped graph and fails a graph that pins two stacks, pins a weight no stack claims, or claims a heavy occupancy with nothing loaded.
+- `bazelisk test //tests:bats_workflow_test` runs `tests/python/_audit_lab_graphs.py`, which applies the same rule per graph and also fails a note that tells the operator to load a graph the catalog does not ship.
+
+No rung touches the Width / Height or Duration widgets, and **Detail** is not `--tier quality` (that flag is a download pack id - [Download tiers](download-tiers.md)). The old **Free Commercial Use (\<$10M)** retarget went with the row: a rung never writes a size, so a generic 16:9 / 9:16 **Format** row keeps the pixels that row owns and nothing snaps it to an LTX feeder. The FLUX 3 and Qwen rungs exist only on the opt-in graphs that pin those weights - the FLUX 3 pair is gated FLUX Kommunity (not YouTube-ok) and the Qwen builds are opt-in **Qwen RESEARCH LICENSE AGREEMENT** weights (ungated, no `HF_TOKEN`, still not YouTube-ok - section 2.b bars commercial use until you hold a separate paid Qwen license). A graph the ladder cannot write - no sampler and no loader to reach, or a family with no rungs (`llm`, `none`, Wan 14B) - carries no row at all, so there is no level there to misread.
+
+`EZQuality` nodes that are muted or bypassed (LiteGraph `mode` other than 0) are ignored by the ladder and wear no caption. No film graph ships one muted: each film app carries a single model family, so the plate App (`workflows/_lab/film/<slug>/00-plate.json`) moves Klein rungs only and the act / feature App (`act-01.json` .. `act-05.json`, `feature.json`) moves LTX rungs only. Set the rung in the App you are about to Queue - the plate's row has no effect on the print pass, because they are two separate Queues over a file on disk.
+
+The CLI submits the same table: `bazelisk run //scripts:run-utility -- print-shot <film> <id> --quality RUNG` and `bazelisk run //scripts:run-utility -- album-render run --album ARTIST/SLUG --quality RUNG` (or `EZ_QUALITY=RUNG`) overlay the graph before each POST; with neither, the rung the graph records is used. An accepted legacy name (`high`, `ultra`, `max`, a `flux3-*` or `qwen-*` id) normalizes to its rung first. A rung the graph's family cannot honor is refused the same way the browser refuses it: the CLI names the family and the rung on stderr and writes the graph unchanged rather than stamping a level it did not apply.
+
+Official persist is `extra.linearData` (`inputs` / `outputs`). Each input is `[nodeId, widgetName, config?]` with an **integer** node id. `outputs` is the list of node ids App Mode shows as the run's deliverables after Queue, so it names exactly the live nodes that write a file (or print the text result) - a node that is muted, or one that only converts in memory on the way to the writer such as `MeshToFile3D` before `SaveGLB`, stays out, and no file the graph writes is left out. A film act or feature App lists its own cut (`ez_<slug>_actN_90s.mp4`) first, ahead of the per-shot stills. ComfyUI frontend **1.49.6+** (this stack pins **1.62.3** with v0.50.0) upgrades that to a live `graphId:nodeId:name` WidgetId at load. Do **not** persist `"11:prompt"` two-part ids - the frontend treats a colon as a subgraph locator and drops the widget, leaving App view with Run and occupancy but no Prompt. The lab contract is `extra.lab_app_mode` (`lane`, `occupancy`, `handoff`, `frontend_min`). Do not require `extra.linearMode` - upstream does not write it.
+
+Comfy's **Apps** sidebar lists files whose name ends in `.app.json`. On `start`, the entrypoint seeds every App Mode graph (`default_view: app`) as `_lab/<lane>/*.app.json`. The same stem still appears under **Workflows** in that folder. The film **plate** apps are App Mode (`default_view: app`); the act / feature print graphs stay `default_view: graph` (too many widgets) and keep the `.json` suffix - App Mode is still **enabled**, but they stay Workflows-only. Folders do not add `workflows/apps/`.
+
+Filenames: [Workflow catalog](studio-workflows.md). Playbook: [The still-to-motion-to-AV pipeline](visual-generative-ai.md). Restart the container after a pull so the `.app.json` copy runs.
+
+Save your own Apps under **`_user/`**. Duplicate a lab graph (App Forge, Save As `_user/`, or a new file under live `_lab/`) and it stays in `_user/`. A Save that overwrites live `_lab/<lane>/*.app.json` is rescued into `_user/_rescued/` on the next `start` - re-open a rescued file, because `_lab/` is the shipped catalog. If `_user/_rescued/` is already full of catalog clones from older starts, delete that folder (keep the rest of `_user/`). Folder rules and the sidebar tree: [Workflow catalog](studio-workflows.md#where-the-graphs-live).
+
+---
+
+## App panel labels
+
+Every row an App shows is a widget on the graph, and the words beside it are chosen when the App
+renders, by the chrome in `custom_nodes/ez_studio_app/js/ez_studio_app.js`. A graph does not have to
+carry a label for its own knob for that knob to read as English. The chrome picks the row text in
+this order, and the first one that exists wins:
+
+| Order | The row reads | Why it wins |
+| --- | --- | --- |
+| 1 | The label the graph stamps | `extra.linearData.inputs` holds `[nodeId, widgetName, config]`, and a `config.label` is written by the graph that knows what this knob is for in this shot |
+| 2 | A word from the chrome's own table | 132 entries map a raw widget name to a label, covering the first-party knobs the shipped graphs leave in `snake_case` (`upscale` reads **Upscale by**, `params_json` reads **Parameters (JSON)**, `speaker_a_ref` reads **Speaker A reference WAV**), the input sockets a graph hands in (`latent` -> **Latent**, `vae` -> **VAE**, `bed` -> **Music bed**, `size_src` -> **Size reference**), plus the core ComfyUI and VHS rows those graphs also leave unlabelled (`sampler_name` -> **Sampler**, `noise_seed` -> **Seed**, `filename_prefix` -> **Output filename**) |
+| 3 | The raw widget name | Neither the graph nor the table named it, so the row prints `snake_case`. That is the one case to report: [Troubleshooting](troubleshooting.md#app-chrome-input-plates-tooltips-and-mcp-arguments) |
+
+One built-in case sits between rows 1 and 2: **Rewrite negative** on `EZNegativePromptEnhance`. That
+node's `enhance` widget is the negative pass, so it never borrows the forward rewrite's label.
+
+The node card on the canvas is titled by the same kind of lookup. A title the graph authored always
+wins; a node the graph left wearing its class name gets a human one instead (`KSampler` reads
+**Sampling**, and the second `KSampler` on the same graph **Sampling - pass 2**, so a two-pass graph
+never shows two identical boxes). A title you type yourself outranks both and survives every repaint,
+because the chrome only fills a title still equal to the class name.
+
+Two limits worth knowing before you try to fix a label from the panel:
+
+- **A widget row you rename on the canvas does not keep the name.** The chrome writes the stamped or
+  table label back onto the widget when the App loads, so a hand-typed row label is gone on the next
+  open. A rename you want to keep belongs in the graph: [Workflow catalog](studio-workflows.md#notes-that-apply-to-every-lab-graph).
+- **The table is not the operator's file to widen.** When a knob reaches you as `snake_case` the
+  graph is the place that should name it, which keeps one graph's wording from becoming every
+  graph's wording.
+
+`bazelisk test //tests:pytest` runs
+`tests/python/test_nodes2_js.py::test_app_mode_labels_cover_every_input_the_shipped_graphs_surface`:
+it walks every `extra.linearData.inputs` entry in every shipped graph that carries no stamped label
+and fails if the chrome's table has no entry for that widget. A shipped App cannot hand you a
+`snake_case` row and stay green.
+
+---
+
+## Seeded input plates
+
+Several shipped Apps default a **LoadImage**, or the one **LoadAudio**, to a bare filename. This
+stack remaps Comfy's input folder onto the `/inputs` bind and ships no `input/` tree of its own, so
+those files have to be created - otherwise the first **Queue** on a fresh host dies on a missing
+plate instead of rendering. The container seeds each one at start:
+
+| Plate | Size | What defaults to it |
+| --- | --- | --- |
+| `example.png` | 1024x1024 | the stock LoadImage default ComfyUI would normally ship itself, and the name more lab LoadImage widgets carry than any other |
+| `cover.png` | 1024x1024 | album art in the `audio/albums/` graphs |
+| `first.png` | 1280x704 | the guide desks (**guides/clay-hero**, **guides/clay-plates**, **guides/depth-control-shorts**, **guides/first-last-from-guide**) |
+| `last.png` | 832x480 | the closing frame of **guides/first-last-from-guide** |
+| `canny.png` | 1280x704 | **guides/canny-hero** |
+| `ez_<film>_plate.png` and `ez_<film>_b<N>_s3_last.png`, 28 files | 1280x704 | each film title's plate and the act hand-off frames |
+| `ez_house_clay_01.png` .. `ez_house_clay_10.png` | 1024x1280 | the clay desk Apps, when the host layout dump did not stage them |
+| `ez_a2v_bed.wav` | 8 s, 16 kHz mono | the **Audio file** on **video/av/audio-to-video-8s** |
+
+A placeholder is a real image, not a blank: a tonal gradient with a tinted stripe band along the
+bottom, so two plates at the same size never look alike and the sampler has something to render.
+Swap it whenever you like - **Upload media** on the picker puts your own still there. The audio bed
+works the same way: a soft eight-second A-minor pad, faded at both ends so a loop point does not
+click, quiet enough that it never clips. Drop your own `ez_a2v_bed.wav` in and it stays yours.
+
+Seeding never replaces a file that is already a readable PNG, or - for the bed - any real WAV: 24-bit,
+surround, and float exports from a DAW are all left alone, and only a file with no WAV header at all
+or no frames in it is replaced. So a plate you uploaded, and the clay pack the host staged, survive
+every restart. It runs in the container's start phase, so the verb that
+re-seeds is `bazelisk run //:manage -- start` on a fresh host and `bazelisk run //:manage -- restart`
+after you deliberately delete a plate you want back. A run that worked prints one
+`input plates ready in /inputs` line in `bazelisk run //:manage -- logs`; the failure line and what
+to do about it are on [Troubleshooting](troubleshooting.md#app-chrome-input-plates-tooltips-and-mcp-arguments).
+
+`bazelisk test //tests:pytest` runs
+`tests/python/test_seed_clay_inputs.py::test_placeholder_table_matches_shipped_graphs`, which fails
+the moment a shipped graph defaults a LoadImage to a name nothing seeds.
+
+---
+
+## Reference stills (optional)
+
+**Example / reference (optional)** is the App label for the canvas node **Optional reference stills** (`EZOptionalImage`). Every Klein graph in the catalog ships it empty. Leave it blank and Queue: the graph runs text-to-image exactly as before. That is the default path, not a fallback.
+
+Give the model something to look at when you need it:
+
+1. Pick a still in **Example / reference (optional)**. To attach more than one, use **+ Add reference** on the node card to reveal the other two pickers (`filename_2`, `filename_3`). Each one is a real LoadImage-style picker: drag a file onto the card's drop zone, upload, choose a file already on disk, or pick a name from `input/`. A wired IMAGE batch also lands on the node.
+2. Read the card status line. `Reference stills: 2 of 3` means two stills attach, `No reference still - Queue as is` means Queue runs text-to-image, and `Reference stills muted` means the mute has them parked. A wired batch reads `plus a wired batch`. Each filled slot shows a thumbnail, so you can see what is going in.
+3. Queue. Up to three picked stills plus one wired batch reach Klein / Flux.2 as real reference latents.
+4. To compare with and without the stills, turn the **Use reference stills** mute off (the node widget reads **Use references** / **References off**) and Queue again. The stills stop reaching the model - the node reports `references off` - and your picks stay put, so turning it back on restores them. Picking a new still also turns the mute back on for you. Do not clear the picker to A/B.
+
+**Klein canvas (optional ref)** (`EZKleinRefCanvas`) attaches at most **max_refs** frames (1-4, default 3). Set it to 1 to make one still dominate, or when a wired batch is sending more frames than you meant.
+
+Nothing about the node name, its outputs, or the App input label changed, so graphs you saved keep loading. A graph saved against the older node keeps its single picker and gets the toggle plus the two extra pickers at their defaults (references on, extra slots empty).
+
+Stills that will not apply: [Troubleshooting](troubleshooting.md#reference-stills-optional-refs). Node table: [Custom nodes](reference/custom-nodes.md#ez_image).
+
+---
+
+## Occupancy
+
+One GB10 job. Cover art != film != podcast. Every App Note includes a one-line occupancy stanza.
+
+| Occupancy | Allowed | Must be stopped |
+| --- | --- | --- |
+| `none` / `llm` | Prompt Forge, Research Chat, Beat Sheet | nothing GPU |
+| `klein` | still Apps + Platform Pack | Wan, LTX, podcast, music |
+| `wan` | silent 5 s / GIF / bumper | LTX, podcast, music |
+| `ltx` | any AV 8 s App | Wan, podcast, music, other LTX |
+| `film` | 90 s one-click | everything else on that Spark |
+| `audio` | podcast / dub / rap | Klein / Wan / LTX session |
+
+Prompt Enhance GGUF stays CPU-only (`n_gpu_layers=0`). Sidecar occupancy (Comfy XOR Blender) is unchanged: [Host sidecars overview](studio-sidecars.md). `export-guides` / `blender-stills` / `house-views` die if compose is up.
+
+---
+
+## Lane A - Labs
+
+Explore identity, cameras, and world bibles. Occupancy **klein** unless noted.
+
+| App | What it does |
+| --- | --- |
+| **photos/still-draft** | Spark Still. Default 768x432; **Format / platform** retargets (YouTube, Shorts, ...). Prefix `ez_still_draft` |
+| **photos/identity-sheet** | Front / three-quarter / profile. 1280x704, Enhance on (identity mode) |
+| **photos/storyboard-6up** | Six new cameras of one scene (`ez_board_01`...`06`) |
+| **photos/dream-house** | Virtual tour. Ten 4:5 stills of **one place**, each a different room or view (tower, foyer, lounge, kitchen, dining, bedroom, bath, terrace, drone, study; default placeholder is a full-floor penthouse in a dense city) |
+| **photos/dream-house-clay** | Same walkthrough as Klein edit of clay plates (`ez_house_clay_01`...`10`). `start` seeds LoadImage; optional `house-views` dump. Prefix `ez_dream_house_clay_01`...`10` |
+| **photos/style-lock** | One place, four cameras |
+| **photos/lighting-trio** | Same subject, three lights |
+| **photos/camera-angles** | Wide / medium / close |
+| **photos/color-moods** | Warm plate plus three grades |
+| **photos/time-of-day** | Dusk plate, then dawn / noon / night |
+| **photos/hook-still** | Vertical 9:16 first-frame hook (`ez_hook_still`) |
+| **photos/character-draft** | Character still. Prompt + style, 1024x1280, prefix `ez_character` |
+| **photos/character-tweak** | Edit that still. LoadImage + change prompt, ReferenceLatent, prefix `ez_character_tweak` |
+| **labs/assist/prompt-forge** | No UNET. One Prompt + optional Context, then Klein / Wan / LTX / Z-Image / LongCat / DreamX enhance preview. Occupancy **llm** (CPU GGUF) |
+| **labs/assist/cinema-rack** | No UNET. Pick cinematography axes (shot size, move, light, ...) and splice Klein / Wan / LTX prompts. Occupancy **llm** (CPU GGUF). [Cinema Rack](create/cinema-rack.md) |
+| **labs/assist/audio-rack** | No UNET. Pick audio/music axes (genre, tempo, drums, ...) and splice ACE-Step tags / lyrics form. Occupancy **llm** (CPU GGUF). Do not load ACE-Step on this canvas. [Audio Rack](create/audio-rack.md) |
+| **labs/assist/research-chat** | Creative-process chat with web search and sequential research subagents. Occupancy **llm** (CPU GGUF). Laptop agents: `research-mcp` |
+| **labs/assist/app-forge** | No UNET. Clone a shipped lab graph into live `_user/` as a new App. Occupancy **llm** (CPU GGUF). Laptop agents: `studio-mcp`. [App Forge](create/app-forge.md) |
+| **labs/assist/beat-sheet** | Script desk. Logline / script / audio policy / score pack into every card rewrite. 18 cards (`action \| camera \| world SFX \| dialogue`); after Queue the panel lists each card's rewritten text beside the prompt you typed. `shot-sheet` writes `films/<slug>/shots.yaml`. Occupancy **none** |
+
+---
+
+## Lane B - Produce
+
+Ship plates and ~5 s clips. UNET / CLIP / VAE stay hidden on every App: a loader
+combo lists every weight in `models/`, so showing one would let an App reach
+another stack's weights. **Detail** is the only weight swap an App offers, and it
+stays inside that App's stack.
+
+| App | Occupancy | Prefix / output |
+| --- | --- | --- |
+| **photos/still-daily** | klein | `ez_still_app` - Format / platform; Detail steps Klein 4B nvfp4 -> Klein 4B base fp8 |
+| **photos/still-studio** | klein | Format / platform desk. Prefix follows Format (`ez_still_studio` when Custom). Default 1280x704 |
+| **photos/image-studio** | klein | Universal still desk. **Iterate** (first control, off by default) does text-to-image, then edits that still. **This run** shows the values Queue will send. 100 creator modes + Format / platform + optional reference. Prefix follows Creator mode unless Iterate is on (`ez_iterate`). Default 1280x704 |
+| **photos/still-hero** | klein | `ez_still_hero` - default 1280x704 LTX feeder; Format / platform retargets |
+| **photos/thumbnail** | klein | `ez_thumbnail` 1280x720 |
+| **photos/instagram-square** | klein | `ez_ig_square` 1:1 |
+| **photos/open-graph** | klein | `ez_og` 1216x640 |
+| **photos/banner-wide** | klein | `ez_banner` ~3:1 |
+| **photos/shorts-still** | klein | `ez_shorts_still` 432x768 |
+| **video/silent/still-to-video-5s** | wan | Silent 5 s, 121 frames, MagCache draft-only |
+| **video/loops/gif-loop** | wan | 49-frame ping-pong GIF |
+| **video/av/still-to-video-8s** | ltx | AV 8 s, 1280x704 |
+| **video/av/clip-chain** | ltx | Four 8 s AV beats, last-frame continuity, `ez_clip_chain.mp4`. Prefix `ez_clip_b01`...`b04` |
+| **video/av/hook-av** | ltx | AV cold open |
+| **video/av/dialogue-8s** | ltx | Quoted speech + world SFX. Prefix `ez_ltx_dialogue` |
+| **video/av/multishot-8s** | ltx | Native multishot (named cuts). Prefix `ez_ltx_multishot` |
+| **video/av/product-hero** | ltx | Packshot I2V orbit. Prefix `ez_ltx_product` |
+| **video/av/first-last-8s** | ltx | First + last still -> one AV take. Prefix `ez_ltx_flf` |
+| **video/av/audio-to-video-8s** | ltx | Freeze a ~8 s wav; mux original audio. Prefix `ez_ltx_a2v` |
+| **photos/platform-pack** | klein | Six plates from one identity (`ez_pack_thumb` / ig / portrait / shorts / og / banner). Ctrl+B unused groups |
+| **photos/text-swap** | klein | `ez_text_swap` - replace lettering, lock type/angle/look, match source size |
+| **photos/background-swap** | klein | `ez_bg_swap` - replace backdrop, ground, and nearby set dressing; empty Flux.2 canvas; photo reference for place swaps; Cubic block world erases the people from a block study and pastes them back at full resolution, or (person mask unavailable) keeps them photoreal on the photo-anchored rebuild. Other/background character toggles |
+| **photos/background-edit** | klein | `ez_bg_edit` - restyle the environment in place (cartoon, add/remove, weather); match source size. Other/background character toggles |
+| **photos/cutout** | none | Input prep for image-to-3D: `EZCutout` (BiRefNet) keeps one character or object and drops the room, writing the cut still, a grey matte, and the MASK. **Backdrop** (white / black / grey / green / blue / transparent / keep original), **Dilate**, **Feather**, **Upscale**. BiRefNet is the opt-in `birefnet` pack; without the weights, without `timm` / `kornia` / `einops` / `transformers`, or with `EZ_CUTOUT=0` the still passes through unchanged and the status line says why. Prefix `ez_cutout` |
+| **photos/background-removal** | none | Isolate ONE focal character or object out of a photo as an asset the other Apps reuse. `EZCutout` (BiRefNet) writes the still and the grey matte; the still's alpha is the node's `save_mask` through stock `InvertMask` -> `JoinImageWithAlpha`, so **Backdrop** `transparent` is the only pick that prints real emptiness behind the edge - white / black / grey / green / blue stay opaque (green and blue are chroma keys) and `keep original` changes no pixel. **Backdrop**, **Dilate**, **Feather**, **Upscale** (one dropdown drives both prints). Same opt-in `birefnet` pack and the same fail-soft pass-through as **photos/cutout**; nothing here parks the GPU. Prefixes `ez_bgremove` and `ez_bgremove_matte` |
+| **photos/multi-view** | klein | One plate -> four views of the same subject (`ez_multiview`): front, side, back, top-down. Shared seed and one `ReferenceLatent`, so only the camera moves. **Sample prompt**, **Prompt**, **Upscale**, **Style**, **Rewrite prompt**, **Seed**. Feed it into **3d/multi-image-asset** |
+
+Creator plates (packshot, end-card, quote, food, bumper, B-roll, orbit, ...) stay in the [catalog](studio-workflows.md). One hundred extra platform Apps live under `_lab/social/` (YouTube channel art, IG 4:5, Pinterest 2:3, Twitch BRB, Spotify Canvas, merch mocks): [Creator pack](create/workflows-creator.md). Example chain: **social/stills/instagram-portrait** -> **social/silent/instagram-story-loop** -> **social/av/instagram-reel-lifestyle**. Klein stills may use 1280x720; LTX feeders stay **1280x704**. Lab sizes match platform **aspect**; scale in an editor if a host wants more pixels.
+
+Audio Apps (`audio/podcast/two-host-episode`, `audio/podcast/radio-drama`, `audio/podcast/learn-episode`, `dub-*`, `audio/music/rap-draft`, `audio/music/rap-full`, **audio/stem-mix**) are occupancy **audio**. Catalog albums live under `_lab/audio/albums/<artist>/<album>/` with numbered tracks, `cover.json` (klein), and `album.json` (zip). Outputs are FLAC + MP3 tagged with artist/album/title; optional cover is in the tags. One-go: `bazelisk run //:manage -- album-render --album nill-bye/peer-review`. Mux a still for YouTube with `bazelisk run //:manage -- audio-still-video --audio FILE --image FILE` (host ffmpeg; compose may stay up). Film Apps under `_lab/film/` are one family each: `00-plate` is occupancy **klein**, `feature` / `act-01` .. `act-05` are occupancy **ltx**, and `generate-cutaway` is occupancy **wan**. Control-guide Apps live under `_lab/guides/` (lane **guides**) and the meshes under `_lab/3d/` (lane **3d**). Clay-to-finish playbook: [Clay blockout to finished clip](learn/clay-to-finish.md). Blender stills + video: [Blender creator suite](learn/blender-creator.md).
+
+---
+
+## Lane DCC - clay desk
+
+Block in host Blender (Comfy **down**), then Queue these Apps. Occupancy XOR with dumps is unchanged.
+
+| App | Occupancy | What it does |
+| --- | --- | --- |
+| **guides/clay-hero** | klein | Klein edit of guide `first.png`, 1280x704, prefix `ez_clay_hero` |
+| **guides/clay-plates** | klein | One clay still -> hero 704 / packshot 1:1 / IG 4:5 / shorts 9:16 (`ez_clay_pack_*`) |
+| **guides/canny-hero** | klein | Klein edit of `canny.png`, 1280x704, prefix `ez_canny_hero` |
+| **guides/depth-control-8s** | ltx | Union Control envelope, depth from `depth.mp4` |
+| **guides/canny-control-8s** | ltx | Same envelope, canny from `canny.mp4` |
+| **guides/depth-control-shorts** | ltx | Depth envelope at **768x1280** |
+| **guides/first-last-from-guide** | wan | Fun InP `first.png` + `last.png` (opt-in `download-wan --tier fun-inp`) |
+| **guides/guide-still** | klein | In-canvas loaders + occupancy gate. Prefix `ez_guide_hero` |
+| **guides/depth-from-loader** | ltx | Envelope from loaders. MagCache off. Prefix `ez_iclora_guide` |
+| **3d/trellis2** | trellis | Klein still via `LoadImage` -> textured TRELLIS.2 INT8 mesh. `SaveGLB` writes `assets/objects/_lab-trellis2/mesh` |
+| **3d/still-to-mesh** | trellis | Still pack `mug` via `EZDCCLoadStillPack` -> textured mesh. `SaveGLB` writes `assets/objects/_lab-mug/mesh` |
+| **3d/blockout-mesh** | trellis | Still pack via `EZDCCLoadStillPack` -> **untextured gray-box blockout**: structure + shape stages only, no upsample, no texture VAE, no `PaintMesh`. The fast layout proxy. `SaveGLB` writes `assets/objects/_lab-blockout/blockout` |
+| **3d/shot-to-prop** | trellis | DCC guide still via `EZDCCLoadGuideStill` (`slug=go-see`, `shot_id=12`, `layer=first`) -> textured mesh of one hero object, for re-compositing that object into other shots. `SaveGLB` writes `assets/objects/_lab-shot-prop/prop` |
+| **3d/prop-variants** | trellis | Klein still via `LoadImage`, `EmptyTrellis2LatentStructure` `batch_size=4` -> four candidate meshes from one still in a single occupancy session. `SaveGLB` writes four files under `assets/objects/_lab-variants/prop` |
+| **3d/hero-from-photos** | trellis | One clean plate via `LoadImage` -> one textured hero `.glb`, full chain at the 1024 upsample floor. The pick-one-take App: Queue it on the view you keep. `SaveGLB` writes `assets/objects/_lab-hero/hero` |
+| **3d/multi-image-asset** | trellis | **Four** views of one subject (`Front view` / `Side view` / `Back view` / `Top-down view`, all `LoadImage`) fused into one mesh: front conditions structure, side the shape stage, back the upsample, top-down the texture pass. `SaveGLB` writes `assets/objects/_lab-multiview/asset`. Feed it from **photos/multi-view** |
+| **3d/character-batch** | trellis | Character sheet via `LoadImage`, `batch_size=4` -> four candidate characters off one plate and one occupancy session, one `.glb` per item straight off `PaintMesh`. `SaveGLB` writes `assets/objects/_lab-characters/character` |
+| **3d/world-elements** | trellis | Prop source **plus** a ground plate (two `LoadImage`, two `Trellis2Conditioning`) -> one textured `.glb` painted against the surface it will sit on, **and** the `scene.json` for it, from the `EZSceneLayout` node in the same graph. One Queue, two files: `assets/objects/_lab-world/element` + `scenes/world-elements_NNNNN.json` |
+| **3d/set-dressing** | none | The world half with no GPU: `EZSceneLayout` alone takes Asset Bible slugs (one per line), a camera, and an HDRI and writes `scenes/set-dressing_NNNNN.json` against repo-root `schemas/scene.json`. Prints no mesh, loads no model, queues beside a running take |
+
+All ten mesh Apps are lane **3d** (`_lab/3d/`); nine claim occupancy **trellis** - one heavy 3D job at a time, so stop the previous family before you Queue the next - and **3d/set-dressing** claims **none**. Each printer takes an image in (`LoadImage`, `EZDCCLoadStillPack`, or `EZDCCLoadGuideStill`) and emits one `.glb` per batch item on the output disk under the prefix above; `MeshToFile3D` has no widgets and writes nothing, `SaveGLB` is the node that puts the file on disk. `3d/blockout-mesh` stops after the shape stage, so it has no texture VAE and no painted surface - Queue it for layout, then re-run the full chain on the take you keep. A world here is instanced `.glb` assets plus a `scene.json` document, assembled off-line: this stack mints no gaussian splat and no captured point cloud ([declined integrations](reference/declined-integrations.md), [splat sidecar](splat-sidecar.md)). Prep the plate first - a busy room behind the product teaches the structure stage that the room is the object: **photos/cutout**, then **photos/multi-view**. The chain and the model pins: [DCC guide pack](dcc-workflows.md#lab-graphs).
+
+---
+
+## Handoff chains
+
+| From | To |
+| --- | --- |
+| Spark Still | Hero Still -> Silent 5s (`wan-i2v-5s`) -> AV 8s (`ltx-i2v-5s`) or FLF (`video/av/first-last-8s`) |
+| Product packshot | `video/av/product-hero` |
+| Talking-head still | `video/av/audio-to-video-8s` (real freeze; two-stage stays Templates) |
+| Spark Still | Platform Pack (`klein-platform-pack`) -> Silent 5s / Hook AV |
+| Character Draft | Character Tweak -> Identity Sheet -> Silent 5s |
+| Hook Still | `wan-shorts-i2v` -> `ltx-shorts-i2v` |
+| Storyboard 6-up | `wan-i2v-shot` / `ltx-i2v-shot` |
+| Research Chat | Prompt Forge -> Spark Still (`klein-still-draft`) |
+| Beat sheet (script desk) | `shot-sheet` -> identity sheet / clay dump / `klein-from-clay` |
+| Klein-from-clay | `overlay-qc` -> `ltx-iclora-depth` -> `audio-finish` / `stem-mix` |
+| Klein-from-clay | Silent 5s (`wan-i2v-5s`) |
+| Klein-from-clay-plates | `wan-shorts-i2v` / `ltx-iclora-depth-shorts` |
+| Klein-from-canny | `ltx-iclora-canny` |
+| Guide pack first+last | `wan-flf-from-guide` |
+| World bible (dream-house) | Loop kit (GIF / bumper / sticker) |
+| Clay dream-house | `start` (or `house-views` dump) -> **photos/dream-house-clay** -> same loop kit |
+| Photo of one character or object | **photos/cutout** -> **photos/multi-view** -> **3d/multi-image-asset** -> **3d/world-elements** -> **3d/set-dressing** |
+| One clean hero plate | **photos/cutout** -> **3d/hero-from-photos** -> **3d/set-dressing** |
+| Printed `.glb` slugs | **3d/set-dressing** (writes the `scene.json`; Blender or the host viewer assembles it) |
+| IG 4:5 (`social/stills/instagram-portrait`) | `social/silent/instagram-story-loop` -> `social/av/instagram-reel-lifestyle` |
+| Shorts thumb (`social/stills/youtube-shorts-thumb`) | `social/silent/zoom-punch` -> `video/av/shorts-still-8s` |
+| Canvas still (`social/stills/spotify-canvas-still`) | `social/silent/spotify-canvas` (silent rebound) |
+| Twitch starting (`social/stills/twitch-starting`) | `social/silent/twitch-starting-loop` -> `social/av/twitch-starting-av` |
+
+Set I2V **LoadImage** to the still prefix you just saved (`ez_still_draft_*.png`, `ez_hook_still_*.png`, ...). I2V graphs also Queue on Comfy's `example.png`.
+
+Do **not** Queue Wan and LTX in the same session. Stop the other occupancy first.
+
+<Callout type="warning" title="Do not weaken">
+  `restart: "no"`, type **yes** on start, headroom, and download-limit are unchanged. Apps do not add `workflows/apps/`. Optional graphs live under `_lab/labs/opt-in/`. App Mode graphs seed as `*.app.json` inside `_lab/<lane>/`, not as a second tree.
+</Callout>
+
+---
+
+## Related
+
+1. Choose the graph before you open the App: [Workflow catalog](studio-workflows.md)
+2. Run the loop these Apps chain together: [The still-to-motion-to-AV pipeline](visual-generative-ai.md)
+3. Write the prompt the widgets feed: [Prompting](prompting.md)
+4. Clone an App you can keep: [App Forge](create/app-forge.md)
+5. Splice a look into the Prompt box: [Cinema Rack](create/cinema-rack.md)

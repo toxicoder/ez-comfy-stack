@@ -1,0 +1,152 @@
+[
+  {
+    "id": "terrace-ambient",
+    "label": "Terrace ambient",
+    "prompt": "fixed-camera ambient B-roll of a tropical coastal city rooftop terrace at golden hour. Coat hem stirs, holographic glyph motes drift, palm fronds move, distant bay traffic and a warm breeze, a glyph chime once. photoreal shot, unmarked surfaces, empty of lettering. No music and no score. Twelve seconds."
+  },
+  {
+    "id": "storm-weather",
+    "label": "Storm weather",
+    "prompt": "fixed-camera weather B-roll. A tropical storm streaks across a rooftop terrace and a dark indigo-violet suede running coat; palms thrash and rain sheets off unmarked glass. Soft wind, rain on glass, thunder far off. Unmarked surfaces. No music and no score. Twelve seconds."
+  },
+  {
+    "id": "interior-room",
+    "label": "Interior room tone",
+    "prompt": "Locked-camera ambient interior of an unmarked teak room. Curtain breath, dust in a window shaft. The camera holds a fixed frame. Room tone, a distant drip, fabric hush. Unmarked surfaces, empty of lettering. No music and no score. Twelve seconds."
+  },
+  {
+    "id": "palm-lock",
+    "label": "Palm lock",
+    "prompt": "Locked-camera palms on an unmarked terrace. The camera holds a fixed frame. Palm rustle and a warm breeze. Unmarked surfaces, empty of lettering. No music and no score. Twelve seconds."
+  },
+  {
+    "id": "rain-glass",
+    "label": "Rain on glass",
+    "prompt": "Locked-camera rain sheeting on unmarked glass. The camera holds a fixed frame. Rain on glass, thunder far off. Unmarked surfaces, empty of lettering. No music and no score. Twelve seconds."
+  },
+  {
+    "id": "harbor-lap",
+    "label": "Harbor lap",
+    "prompt": "Locked-camera unmarked pier, water lap in fog. The camera holds a fixed frame. Water lap, fog hush. Unmarked surfaces, empty of lettering. No music and no score. Twelve seconds."
+  },
+  {
+    "id": "fountain",
+    "label": "Fountain",
+    "prompt": "Locked-camera unmarked stone fountain. The camera holds a fixed frame. Water beads, courtyard hush. Unmarked surfaces, empty of lettering. No music and no score. Twelve seconds."
+  },
+  {
+    "id": "workshop-idle",
+    "label": "Workshop idle",
+    "prompt": "Locked-camera teak bench, glyph motes idle. The camera holds a fixed frame. Lamp hum, a single metal tick. Unmarked surfaces, empty of lettering. No music and no score. Twelve seconds."
+  },
+  {
+    "id": "night-lanterns",
+    "label": "Night lanterns",
+    "prompt": "Locked-camera terrace lanterns at night. The camera holds a fixed frame. Insect hush, distant traffic. Unmarked surfaces, empty of lettering. No music and no score. Twelve seconds."
+  },
+  {
+    "id": "dawn-ridge",
+    "label": "Dawn ridge wind",
+    "prompt": "Locked-camera high unmarked ridge at first light. The camera holds a fixed frame. Thin wind, grit. Unmarked surfaces, empty of lettering. No music and no score. Twelve seconds."
+  },
+  {
+    "id": "snow-sift",
+    "label": "Snow sift",
+    "prompt": "Locked-camera pines, snow sift. The camera holds a fixed frame. Thin wind, snow. Unmarked surfaces, empty of lettering. No music and no score. Twelve seconds."
+  },
+  {
+    "id": "arcade-hum",
+    "label": "Arcade hum",
+    "prompt": "Locked-camera unmarked arcade practicals. The camera holds a fixed frame. Soft cabinet hum. Unmarked surfaces, empty of lettering. No music and no score. Twelve seconds."
+  },
+  {
+    "id": "ferry-water",
+    "label": "Ferry water",
+    "prompt": "Locked-camera unmarked ferry rail, water glitter. The camera holds a fixed frame. Water slap, a distant bell. Unmarked surfaces, empty of lettering. No music and no score. Twelve seconds."
+  },
+  {
+    "id": "concourse-hush",
+    "label": "Concourse hush",
+    "prompt": "Locked-camera unmarked concourse, far figures. The camera holds a fixed frame. Far crowd hush. Unmarked surfaces, empty of lettering. No music and no score. Twelve seconds."
+  },
+  {
+    "id": "library-dust",
+    "label": "Library dust",
+    "prompt": "Locked-camera unmarked stacks, dust in a shaft. The camera holds a fixed frame. Paper hush. Unmarked surfaces, empty of lettering. No music and no score. Twelve seconds."
+  },
+  {
+    "id": "greenhouse-drip",
+    "label": "Greenhouse drip",
+    "prompt": "Locked-camera unmarked greenhouse aisle. The camera holds a fixed frame. Drip, leaf rustle. Unmarked surfaces, empty of lettering. No music and no score. Twelve seconds."
+  },
+  {
+    "id": "mesa-wind",
+    "label": "Mesa wind",
+    "prompt": "Locked-camera unmarked mesa at dusk. The camera holds a fixed frame. Dry wind, grit. Unmarked surfaces, empty of lettering. No music and no score. Twelve seconds."
+  },
+  {
+    "id": "studio-paper",
+    "label": "Studio paper",
+    "prompt": "Locked-camera unmarked teak desk, paper stir. The camera holds a fixed frame. Room tone, paper tick. Unmarked surfaces, empty of lettering. No music and no score. Twelve seconds."
+  },
+  {
+    "id": "cloak-idle",
+    "label": "Cloak idle",
+    "prompt": "Locked-camera storm-cloak on a rail, lining idle. The camera holds a fixed frame. Wind, fabric hush. Unmarked surfaces, empty of lettering. No music and no score. Twelve seconds."
+  },
+  {
+    "id": "glyph-idle",
+    "label": "Glyph idle",
+    "prompt": "Locked-camera compact unmarked data-staff, motes idle. The camera holds a fixed frame. A single glyph chime, then hush. Unmarked surfaces, empty of lettering. No music and no score. Twelve seconds."
+  },
+  {
+    "id": "slow-look",
+    "label": "Slow look",
+    "prompt": "An original techno wizard in an unmarked dark indigo-violet suede running coat with silk-felt nap and faint circuit-thread seams turns to look off-frame as wind moves coat nap. Slow locked camera. Empty of lettering."
+  },
+  {
+    "id": "step-forward",
+    "label": "Step forward",
+    "prompt": "An original techno wizard in an unmarked dark indigo-violet suede running coat with silk-felt nap and faint circuit-thread seams takes two slow steps toward camera on wet stone. Slow locked camera. Empty of lettering."
+  },
+  {
+    "id": "coat-wind",
+    "label": "Coat in wind",
+    "prompt": "An original techno wizard in an unmarked dark indigo-violet suede running coat with silk-felt nap and faint circuit-thread seams holds still while wind lifts the coat lining. Slow locked camera. Empty of lettering."
+  },
+  {
+    "id": "staff-glow",
+    "label": "Staff glow",
+    "prompt": "An original techno wizard in an unmarked dark indigo-violet suede running coat with silk-felt nap and faint circuit-thread seams raises a compact unmarked data-staff as glyph rings bloom. Slow locked camera. Empty of lettering."
+  },
+  {
+    "id": "head-turn",
+    "label": "Head turn",
+    "prompt": "An original techno wizard in an unmarked dark indigo-violet suede running coat with silk-felt nap and faint circuit-thread seams turns from profile to camera, city lights in the glass. Slow locked camera. Empty of lettering."
+  },
+  {
+    "id": "rain-pause",
+    "label": "Rain pause",
+    "prompt": "An original techno wizard in an unmarked dark indigo-violet suede running coat with silk-felt nap and faint circuit-thread seams pauses under an overhang while rain ticks the stone. Slow locked camera. Empty of lettering."
+  },
+  {
+    "id": "rail-lean",
+    "label": "Rail lean",
+    "prompt": "An original techno wizard in an unmarked dark indigo-violet suede running coat with silk-felt nap and faint circuit-thread seams leans on a rail as boats pass below. Slow locked camera. Empty of lettering."
+  },
+  {
+    "id": "door-enter",
+    "label": "Door enter",
+    "prompt": "An original techno wizard in an unmarked dark indigo-violet suede running coat with silk-felt nap and faint circuit-thread seams steps through an unmarked doorway into warmer light. Slow locked camera. Empty of lettering."
+  },
+  {
+    "id": "stair-down",
+    "label": "Stair down",
+    "prompt": "An original techno wizard in an unmarked dark indigo-violet suede running coat with silk-felt nap and faint circuit-thread seams descends three unmarked stairs toward camera. Slow locked camera. Empty of lettering."
+  },
+  {
+    "id": "window-look",
+    "label": "Window look",
+    "prompt": "An original techno wizard in an unmarked dark indigo-violet suede running coat with silk-felt nap and faint circuit-thread seams looks out an unmarked window as weather moves. Slow locked camera. Empty of lettering."
+  }
+]

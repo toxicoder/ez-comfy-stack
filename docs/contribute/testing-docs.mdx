@@ -1,0 +1,195 @@
+---
+title: Testing docs
+description: "Run the docs gates before you push: coverage, typecheck, lint, and the Fumadocs export, one command each."
+tags: [testing, coverage, fumadocs, contributing]
+---
+
+# Testing docs
+
+**What's on this page**
+
+- **Validate lanes** - one command per gate, and what each one runs
+- **100% Python gate** - the packages it covers and how the GPU paths stay hermetic
+- **Shell function inventory** - invoked by a test, not merely named
+- **Docs build** - generators first, then the Fumadocs export, with the per-generator escape hatches
+- **deploy-docs.yml** - which branch publishes which Pages alias
+- **Related** - the style rules these gates enforce
+
+**What this enables**
+
+- **Running** the same gates CI uses before a docs PR
+- **Knowing** the 100% gate is every first-party production Python module, with GPU/bpy/network branches covered by hermetic fakes
+- **Publishing** versioned docs without mike or MkDocs
+- **Regenerating** `docs/generated/` so the committed tree matches the generators
+
+Fifth page in Contribute, after [Building with Bazel](building-with-bazel.md). Next:
+[Contributor Dev Container](devcontainer.md) if you want these pins in a container, or
+[Docs style](docs-style.md) before you write a page.
+
+Open this page when a docs change has to pass CI and you want the exact command. Take the row
+from **Validate lanes** that matches what you edited; the rest of the page explains what that row
+actually checks. Canonical command list: [Building with Bazel](building-with-bazel.md).
+
+Style: [Docs style](docs-style.md). Root workflow: [Contributing](contributing.md).
+
+```bash
+export SPARK_HOST="${SPARK_HOST:-127.0.0.1}"
+export SPARK_USER="${SPARK_USER:-$USER}"
+export MODELS_DIR="${MODELS_DIR:-/mnt/models}"
+export COMFY_OUTPUT_DIR="${COMFY_OUTPUT_DIR:-/mnt/comfy-output}"
+export COMFY_PORT="${COMFY_PORT:-8188}"
+export DOWNLOAD_LIMIT="${DOWNLOAD_LIMIT:-auto}"
+```
+
+Hermetic tests do not need a Spark. Docs JS session vars still use those names in fences.
+
+---
+
+## Validate lanes
+
+Makefile shims call Bazelisk when present. Canonical commands: [Building with Bazel](building-with-bazel.md).
+
+| Lane | What it runs |
+| --- | --- |
+| **`bazelisk test //:test-fast`** | BATS + node:test (`tests/js/`) + Python (`pytest-xdist` when installed) + Pyright + mypy |
+| **`bazelisk test //:coverage`** | Same as `//:test-fast` via Bazel, plus the kcov report |
+| **`bazelisk test //:lint --test_tag_filters=manual`** | ShellCheck + shfmt + buildifier (Pyright + mypy live in `//:test-fast`) |
+| **`bazelisk test //tests:typecheck`** | Pyright (Pylance) + mypy |
+| **`bazelisk run //docs:docs`** | generators then Fumadocs static export (`docs-site/out/`) |
+| **`bazelisk run //docs:generate`** | the four `docs/generate_*.py` generators only; no npm, no export |
+| **`bazelisk run //tests:build_quality_js`** | regenerate the Detail ladder JS from `presets.py` |
+| **`bazelisk run //:fix`** | buildifier + `shfmt -w` |
+| **`bazelisk run //:manage -- doctor`** | Host health check (not hermetic) |
+
+Install once: `pip install -r tests/requirements.txt` and Node 22+ (`bazelisk run //docs-site:install`).
+
+Pyright errors and mypy errors are **defects**. Do not skip the gate.
+
+---
+
+## 100% Python gate
+
+`bazelisk test //:coverage` (`tests/run_pytest.sh` underneath) fail-under **100** on every first-party production package:
+
+- `custom_nodes`
+- `docker` (UM patches, `seed_clay_inputs`, `pythonpath/sitecustomize`)
+- `docs` generators (`commands.py`, `glossary.py`, `page_brief.py`, workflow/cinema/audio/shell)
+- `scripts/lib`
+- `studio-ui`
+- `tools` (Blender exporters; `bpy` is faked)
+
+The docs-site scripts carry the same floor under their own suites, each measuring its own
+module: `//docs-site:nav_test` (the nav transcriber), `//docs-site:codemod_test` (the MkDocs
+to MDX codemod), `//docs-site:audit_hazards_test` (the MDX hazard auditor), and
+`//docs-site:visual_tooling_test` (the capture-image pin).
+
+Nothing skips the floor. `//tests:pytest` fails the target when `pytest` or `pytest-cov`
+cannot be imported, naming `bazelisk run //:setup-host` as the repair, and
+`//tests:python/test_coverage_gate.py` audits the runner, the omit list, and the target wiring
+so a first-party tree cannot leave the measured scope and an omit rule cannot name production
+code.
+
+Vendored `custom_nodes/ez_dcc/_guide_pack.py` is included (same tests as `scripts/lib/guide_pack.py`). GPU loaders, llama.cpp, and host Blender are exercised with `sys.modules` fakes - tests stay hermetic.
+
+`PYTHONPATH=docker:docker/pythonpath:custom_nodes:scripts/lib:studio-ui:docs:tools`.
+
+---
+
+## Shell function inventory
+
+Every function under `scripts/**/*.sh` and `docker/**/*.sh` must be **invoked by a test** under `tests/` (strict; a comment that only names the function does not count). Entrypoint `main` is skipped. New library functions ship with BATS/pytest in the **same commit**. kcov remains optional and non-fatal.
+
+---
+
+## Docs build
+
+```bash
+bazelisk run //docs-site:install               # npm ci --legacy-peer-deps, once
+bazelisk run //docs:generate                    # the four generators only, no npm, no export
+bazelisk run //docs:docs                        # generators, then the Fumadocs export
+
+# One generator only, when you are iterating on that generator
+bazelisk run //docs:generate_shell              # docs/generated/shell/reference.md
+bazelisk run //docs:generate_workflow           # docs/generated/workflows/ + workflow-nodes.md
+bazelisk run //docs:generate_cinema             # docs/generated/cinema/
+bazelisk run //docs:generate_audio              # docs/generated/audio/
+```
+
+`//docs:generate` is the loop you want after editing a shell function, a workflow graph, or a Cinema/Audio Rack JSON: no npm install, no webpack, and it prints the file count it wrote. `bazelisk test //tests:pytest` then fails if the committed `docs/generated/` no longer matches the generators, so regenerate and commit in the same change.
+`generate_shell_docs.py` writes `docs/generated/shell/reference.md` from `# ##`, `# @command`, and `# @function` comments. `generate_workflow_docs.py` writes `docs/generated/workflows/` and `docs/reference/workflow-nodes.md` from `_lab` JSON plus `docs/workflow_nodes.py`. `generate_cinema_docs.py` writes `docs/generated/cinema/` from Cinema Rack JSON. `generate_audio_docs.py` writes `docs/generated/audio/` from Audio Rack JSON. Do not hand-edit those files. The Next export fails closed on MDX/TypeScript errors. MDX compiles on demand (`dynamic: true` in `docs-site/source.config.ts`), so webpack does not bundle the ~850-page corpus.
+
+Pins: Fumadocs on Next.js 16 (`docs-site/package.json`). Node **22+**. [Docs style](docs-style.md).
+
+---
+
+## deploy-docs.yml
+
+`.github/workflows/deploy-docs.yml` runs on push to **`main`** / **`development`** (docs paths) or `workflow_dispatch`.
+
+| Git branch | Pages alias |
+| --- | --- |
+| **`main`** | **`latest`** (default site) |
+| **`development`** | **`development`** |
+
+PR validation is `bazelisk run //docs:docs` in CI only (no Pages push). Each run builds **one** alias and keeps the other from `origin/gh-pages`. The export is `next build --webpack` in-process with one static-generation worker and `NODE_OPTIONS=--max-old-space-size=5120` so the ~850-page site fits GitHub's 7 GB runner. CI calls `./docs/manage-docs.sh build` after `bazelisk shutdown` so Bazel is not resident during the compile. Publish uses `scripts/ci/publish-pages-tree.sh` (a separate git worktree) so Next's rewrite of tracked `docs-site/next-env.d.ts` cannot block the `gh-pages` checkout. The helper refuses any file at GitHub's 100 MiB blob limit. Generated encyclopedias are indexed by title, headings, and tags only so the static `/api/search` export stays under that cap. Deploy sets `EZ_DOCS_PUBLISHED_AT` for the last-published chip. `docs-site/lib/site.ts` stamps `__DOCS_GIT_REF__` and GitHub blob/tree URLs to the long-lived ref.
+
+Public URLs: [latest](https://toxicoder.github.io/ez-comfy-stack/latest/) - [development](https://toxicoder.github.io/ez-comfy-stack/development/).
+
+<Callout type="warning" title="AI-drafted docs still need a human pass">
+  Green `bazelisk run //docs:docs` does not prove the page matches the code. Read `nodes.py` / compose / occupancy before merge.
+</Callout>
+
+---
+
+## Screenshot baselines
+
+`docs-site/tests/visual/site.spec.mjs` photographs ten pages in two viewports and compares them
+with `docs-site/tests/visual/goldens/`. Capture them in the pinned Linux image: font metrics
+differ per platform, so a laptop capture reports every page as changed the next time the lane
+renders on Linux.
+
+```bash
+bazelisk run //docs-site:visual-linux              # compare against the committed set
+bazelisk run //docs-site:visual-linux -- --update  # recapture, then review the diff
+bazelisk run //docs-site:visual-linux -- --check   # why the lane cannot run on this host
+```
+
+`//:everything` runs the lane in that container, which is the renderer the goldens came from, and
+skips it with the reason printed when the daemon, the baselines, or a bind-mountable checkout is
+missing. On a checkout whose daemon lives somewhere else - a DinD sidecar, a remote context - it
+prints `SKIP docs-site visual lane (the Docker daemon cannot read this checkout at <path>; the lane needs a daemon that can bind-mount it)`,
+counts the skip in its summary, and carries on. `bazelisk run //docs-site:visual-linux` with no
+flags stops with that same line and exit 1 rather than rendering an empty `/lab`. `--check` is the
+explicit probe and prints `visual lane ready in <image> (<platform>)` when the lane can run.
+
+**No CI job runs either browser comparison.** The CI docs job takes
+`--test_tag_filters=-visual`, the same filter `//:validate` and gate 3 of `//:everything` use, so
+neither the container capture nor the host twin is what turns a PR red. `//docs-site:visual-test`
+is the host-browser twin; it stays `manual` because a sandboxed test action hands webpack a
+runfiles tree it cannot resolve through, and from a real checkout the same comparison is
+`bazelisk run //docs-site:visual` on a host that has Chromium's system libraries.
+
+Three pins stop a baseline drifting on its own, and `bazelisk test
+//docs-site:visual_tooling_test` holds each of them. That target carries no `visual` tag, so it is
+the half of the lane CI does run: it is in `//docs-site:suite`, which the docs job runs, and it
+also runs under `//:validate` and `//:test-all`:
+
+- the export is built by `npm run build:visual`, which fixes `SOURCE_DATE_EPOCH`, so the
+  last-published chip reads the same date on every machine;
+- the spec rewrites that chip's relative label from the baked `datetime` before it shoots, because
+  the phrase it shows is a function of when the browser ran;
+- every route in `KEY_PAGES` must still resolve to a page under `docs/`, and a navigation that does
+  not return OK fails the run, so a route that rotted out of the corpus cannot be baselined as the
+  404 page.
+
+A new docs page needs no baseline. Adding a page to `KEY_PAGES` does: run the capture, review the
+images, and commit them with the spec change.
+
+## Related
+
+| Need | Page |
+| --- | --- |
+| The full gate list and per-lane commands | [Building with Bazel](building-with-bazel.md) |
+| Page template, ezcmd ids, glossary, session vars | [Docs style](docs-style.md) |
+| A host or container with these tools pinned | [Set up a contributor host](host-setup.mdx) |
+| The PR checklist the gates feed | [Contributing](contributing.md) |

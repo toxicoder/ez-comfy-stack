@@ -1,7 +1,7 @@
 """First-party glossary: JSON source, markdown render, HTML wrap, modal inject.
 
-Designed for MkDocs hooks (``docs/hooks.py``) and hermetic pytest (stdlib
-``json`` only — CI's test job does not install PyYAML).
+Designed for the Fumadocs remark plugin and hermetic pytest (stdlib
+``json`` only - CI's test job does not install PyYAML).
 """
 
 from __future__ import annotations
@@ -13,6 +13,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Iterable, Sequence
 
+# Glossary JSON path, categories, wrap regexes, skip tags, and term cache.
 PLACEHOLDER = "<!-- ez-glossary:render -->"
 
 DEFAULT_GLOSSARY_PATH = (
@@ -23,6 +24,7 @@ CATEGORY_ORDER = (
     "Models",
     "Modalities",
     "Studio",
+    "Downloads",
     "Hardware and safety",
     "Film",
     "Audio",
@@ -286,7 +288,7 @@ def render_glossary_markdown(terms: Sequence[Term]) -> str:
                 chunks.append("")
             if term.see_also:
                 by_id = {t.id: t for t in terms}
-                links = " · ".join(
+                links = " - ".join(
                     f"[{by_id[ref].title}](#{ref})" for ref in term.see_also
                 )
                 chunks.append(f"**See also:** {links}")
@@ -320,7 +322,7 @@ def _alias_index(
         terms: Glossary entries.
 
     Returns:
-        Compiled pattern capturing the alias, and alias-lower → Term.
+        Compiled pattern capturing the alias, and alias-lower -> Term.
     """
     lookup: dict[str, Term] = {}
     aliases: list[str] = []
@@ -353,6 +355,8 @@ def _render_span(raw: str, term: Term, href: str) -> str:
         'aria-haspopup="dialog" aria-expanded="false" '
         f'data-term="{html.escape(term.id, quote=True)}" '
         f'data-href="{html.escape(href, quote=True)}" '
+        f'data-short="{html.escape(term.short, quote=True)}" '
+        f'data-category="{html.escape(term.category, quote=True)}" '
         f'title="{html.escape(term.short, quote=True)}">{raw}</span>'
     )
 
@@ -369,7 +373,7 @@ def _wrap_text(
     Args:
         text: Raw HTML text node.
         pattern: Combined alias regex.
-        lookup: Lowercased alias → Term.
+        lookup: Lowercased alias -> Term.
         seen: Term ids already wrapped on this page (mutated).
         page_url: MkDocs page URL for relative hrefs.
 
@@ -458,7 +462,7 @@ def _wrap_fragment(
     Args:
         html_fragment: HTML (article inner or whole document).
         pattern: Combined alias regex.
-        lookup: Lowercased alias → Term.
+        lookup: Lowercased alias -> Term.
         seen: Term ids already wrapped (mutated).
         page_url: MkDocs page URL.
 
@@ -532,6 +536,7 @@ def _terms_payload(terms: Sequence[Term]) -> dict[str, dict[str, Any]]:
         term.id: {
             "title": term.title,
             "short": term.short,
+            "category": term.category,
             "see_also": list(term.see_also),
         }
         for term in terms
@@ -561,6 +566,7 @@ def inject_glossary_assets(document: str, terms: Sequence[Term]) -> str:
         '<button type="button" class="ez-glossary-dialog__close" '
         'id="ez-glossary-close" aria-label="Close definition">Close</button>'
         '<h2 class="ez-glossary-dialog__title" id="ez-glossary-title"></h2>'
+        '<p class="ez-glossary-dialog__category" id="ez-glossary-category"></p>'
         '<p class="ez-glossary-dialog__body" id="ez-glossary-body"></p>'
         '<p class="ez-glossary-dialog__see" id="ez-glossary-see" hidden></p>'
         '<p class="ez-glossary-dialog__more">'

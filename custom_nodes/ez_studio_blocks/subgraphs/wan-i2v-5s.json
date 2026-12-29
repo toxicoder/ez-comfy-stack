@@ -8,8 +8,8 @@
       "id": 1,
       "type": "7c3e9b10-6a21-4f0a-9c11-00000000aa02",
       "pos": [
-        100,
-        100
+        40,
+        220
       ],
       "size": [
         280,
@@ -60,27 +60,42 @@
     }
   ],
   "links": [],
-  "groups": [],
+  "groups": [
+    {
+      "id": 1,
+      "title": "SETTINGS",
+      "bounding": [
+        20,
+        148,
+        320,
+        276
+      ],
+      "color": "#a1309b",
+      "font_size": 24,
+      "flags": {}
+    }
+  ],
   "definitions": {
     "subgraphs": [
       {
         "id": "7c3e9b10-6a21-4f0a-9c11-00000000aa02",
         "name": "wan-i2v-5s",
         "version": 1,
-        "revision": 2,
+        "revision": 9,
         "config": {},
         "extra": {
-          "lab_occupancy": "wan"
+          "lab_occupancy": "wan",
+          "workflowRendererVersion": "Vue-corrected"
         },
         "groups": [
           {
             "id": 1,
-            "title": "Load models",
+            "title": "NOTE",
             "bounding": [
               20,
-              24.0,
-              400,
-              430
+              8,
+              1000,
+              436
             ],
             "color": "#3f789e",
             "font_size": 24,
@@ -88,12 +103,90 @@
           },
           {
             "id": 2,
+            "title": "QUALITY",
+            "bounding": [
+              1028,
+              8,
+              728,
+              256
+            ],
+            "color": "#a1309b",
+            "font_size": 24,
+            "flags": {}
+          },
+          {
+            "id": 3,
+            "title": "Load models",
+            "bounding": [
+              20,
+              492,
+              400,
+              510
+            ],
+            "color": "#3f789e",
+            "font_size": 24,
+            "flags": {}
+          },
+          {
+            "id": 4,
             "title": "For i2v, LoadImage enabled (bypass for t2v)",
             "bounding": [
               20,
-              464.0,
+              1002,
+              360,
+              430
+            ],
+            "color": "#3f789e",
+            "font_size": 24,
+            "flags": {}
+          },
+          {
+            "id": 5,
+            "title": "INPUT",
+            "bounding": [
+              2768,
+              492,
+              320,
+              206
+            ],
+            "color": "#a1309b",
+            "font_size": 24,
+            "flags": {}
+          },
+          {
+            "id": 6,
+            "title": "PROMPT",
+            "bounding": [
+              3096,
+              492,
+              460,
+              1492
+            ],
+            "color": "#3f789e",
+            "font_size": 24,
+            "flags": {}
+          },
+          {
+            "id": 7,
+            "title": "SETTINGS",
+            "bounding": [
+              3564,
+              492,
               400,
-              380
+              982
+            ],
+            "color": "#a1309b",
+            "font_size": 24,
+            "flags": {}
+          },
+          {
+            "id": 8,
+            "title": "OUTPUT",
+            "bounding": [
+              3972,
+              492,
+              360,
+              996
             ],
             "color": "#3f789e",
             "font_size": 24,
@@ -135,7 +228,7 @@
             "type": "UNETLoader",
             "pos": [
               40,
-              80
+              564
             ],
             "size": [
               360,
@@ -170,7 +263,7 @@
             "type": "CLIPLoader",
             "pos": [
               40,
-              212
+              718
             ],
             "size": [
               360,
@@ -207,7 +300,7 @@
             "type": "VAELoader",
             "pos": [
               40,
-              372
+              900
             ],
             "size": [
               360,
@@ -242,7 +335,7 @@
             "type": "LoadImage",
             "pos": [
               40,
-              520
+              1074
             ],
             "size": [
               320,
@@ -257,14 +350,15 @@
                 "name": "IMAGE",
                 "type": "IMAGE",
                 "links": [
-                  6
+                  6,
+                  28
                 ],
                 "slot_index": 0
               },
               {
                 "name": "MASK",
                 "type": "MASK",
-                "links": null,
+                "links": [],
                 "slot_index": 1
               }
             ],
@@ -282,8 +376,8 @@
             "id": 6,
             "type": "CLIPTextEncode",
             "pos": [
-              940,
-              280
+              3116,
+              1056
             ],
             "size": [
               420,
@@ -322,7 +416,7 @@
               "cnr_id": "comfy-core"
             },
             "widgets_values": [
-              "Slow cinematic dolly-in toward the techno wizard. Coat hem and holographic glyph motes drift in a warm bay breeze. Palms and unmarked glass towers hold over a bright waterfront. Keep the start-image identity locked. Keep every object and surface from the start image; do not redesign. One continuous five-second take at 24 fps."
+              "Slow dolly in toward the start-image subject. Gentle motion in fabric, hair, or foliage. Keep the start-image identity locked. Keep every object and surface from the start image; do not redesign. One continuous five-second take at 24 fps. dolly in. No audio."
             ],
             "title": "Motion / prompt"
           },
@@ -330,8 +424,8 @@
             "id": 7,
             "type": "CLIPTextEncode",
             "pos": [
-              940,
-              460
+              3116,
+              1780
             ],
             "size": [
               420,
@@ -345,6 +439,14 @@
                 "name": "clip",
                 "type": "CLIP",
                 "link": 15
+              },
+              {
+                "name": "text",
+                "type": "STRING",
+                "link": 17,
+                "widget": {
+                  "name": "text"
+                }
               }
             ],
             "outputs": [
@@ -370,8 +472,8 @@
             "id": 8,
             "type": "Wan22ImageToVideoLatent",
             "pos": [
-              1420,
-              520
+              3584,
+              946
             ],
             "size": [
               280,
@@ -391,6 +493,22 @@
                 "shape": 7,
                 "type": "IMAGE",
                 "link": 6
+              },
+              {
+                "name": "width",
+                "type": "INT",
+                "link": 19,
+                "widget": {
+                  "name": "width"
+                }
+              },
+              {
+                "name": "height",
+                "type": "INT",
+                "link": 20,
+                "widget": {
+                  "name": "height"
+                }
               }
             ],
             "outputs": [
@@ -419,8 +537,8 @@
             "id": 9,
             "type": "ModelSamplingSD3",
             "pos": [
-              1420,
-              80
+              3584,
+              816
             ],
             "size": [
               210,
@@ -459,8 +577,8 @@
             "id": 10,
             "type": "KSampler",
             "pos": [
-              1700,
-              80
+              3584,
+              1168
             ],
             "size": [
               320,
@@ -520,8 +638,8 @@
             "id": 11,
             "type": "VAEDecode",
             "pos": [
-              2080,
-              80
+              3992,
+              564
             ],
             "size": [
               240,
@@ -564,8 +682,8 @@
             "id": 12,
             "type": "SaveImage",
             "pos": [
-              2080,
-              176
+              3992,
+              1174
             ],
             "size": [
               280,
@@ -594,8 +712,8 @@
             "id": 13,
             "type": "VHS_VideoCombine",
             "pos": [
-              2420,
-              80
+              3992,
+              682
             ],
             "size": [
               320,
@@ -633,7 +751,7 @@
               {
                 "name": "Filenames",
                 "type": "VHS_FILENAMES",
-                "links": null,
+                "links": [],
                 "slot_index": 0
               }
             ],
@@ -652,14 +770,14 @@
               "pingpong": false,
               "save_output": true
             },
-            "title": "Save video (MP4) \u2014 open node for preview"
+            "title": "Save video (MP4) - open node for preview"
           },
           {
             "id": 14,
             "type": "Note",
             "pos": [
               40,
-              900
+              80
             ],
             "size": [
               960,
@@ -674,7 +792,7 @@
               "Node name for S&R": "Note"
             },
             "widgets_values": [
-              "## wan-i2v-5s-lab-example\n\nAfter Queue, click **Save video (MP4) \u2014 open node for preview** for an inline preview. File lands on the host at `${COMFY_OUTPUT_DIR}/ez_*_*.mp4` (container `/outputs`). Save frames PNG is secondary.\n\nWan 2.2 TI2V-5B Apache 2.0 silent I2V smoke (~5 s @ 24 fps).\nModels: wan2.2_ti2v_5B_fp16.safetensors + umt5_xxl_fp8_e4m3fn_scaled.safetensors (CLIP type wan) + wan2.2_vae.safetensors.\nWidgets: seed 42 fixed \u00b7 121 frames \u00b7 832x480 \u00b7 24 fps.\n\nLoadImage default example.png. After a still, set ez_still_draft_*.png or ez_still_hero_*.png.\nEdit Motion / prompt only. PRIMARY OUTPUT: VHS_VideoCombine MP4 24 fps.\n\nThis graph is a smoke/demo (121 frames). For 90s films or ez_shot_01..06 concat, use wan-i2v-shot-lab-example (120 frames + last frame).\nPrompt enhance is on by default (on-box Qwen3-4B-Instruct-2507). After Queue, the Enhance node shows the prompt CLIP used (or a passthrough reason). Turn Enhance off to use the widget text as-is. Optional style dropdown.\n\nOccupancy: wan \u2014 stop LTX, podcast, music. One GB10 job.\n"
+              "## video/silent/still-to-video-5s\n\nFormat / platform sets pixels (Custom uses Width x Height). Detail does not change size.\n\nAfter Queue, click **Save video (MP4) - open node for preview** for an inline preview. File lands on the host at `${COMFY_OUTPUT_DIR}/ez_*_*.mp4` (container `/outputs`). Save frames PNG is secondary.\n\nWan 2.2 TI2V-5B Apache 2.0 silent I2V smoke (~5 s @ 24 fps).\nModels: wan2.2_ti2v_5B_fp16.safetensors + umt5_xxl_fp8_e4m3fn_scaled.safetensors (CLIP type wan) + wan2.2_vae.safetensors.\nWidgets: seed 42 fixed - 121 frames - 832x480 - 24 fps.\n\nLoadImage default example.png. After a still, set ez_still_draft_*.png or ez_still_hero_*.png.\nEdit Motion / prompt only. PRIMARY OUTPUT: VHS_VideoCombine MP4 24 fps.\n\nThis graph is a smoke/demo (121 frames). For 90s films or ez_shot_01..06 concat, use video/silent/still-to-shot (120 frames + last frame).\nPrompt enhance is on by default (on-box Qwen3-4B-Instruct-2507). After Queue, the Enhance node shows the prompt CLIP used (or a passthrough reason). Turn Enhance off to use the widget text as-is. Optional style dropdown.\n\nOccupancy: wan - stop LTX, podcast, music. One GB10 job.\n"
             ],
             "title": "Operator note"
           },
@@ -682,8 +800,8 @@
             "id": 15,
             "type": "EZWanPromptEnhance",
             "pos": [
-              480,
-              280
+              3116,
+              564
             ],
             "size": [
               420,
@@ -692,13 +810,28 @@
             "flags": {},
             "order": 4,
             "mode": 0,
-            "inputs": [],
+            "inputs": [
+              {
+                "name": "duration_hint",
+                "type": "STRING",
+                "link": 21,
+                "widget": {
+                  "name": "duration_hint"
+                }
+              },
+              {
+                "name": "image_desc",
+                "type": "STRING",
+                "link": 23
+              }
+            ],
             "outputs": [
               {
                 "name": "prompt",
                 "type": "STRING",
                 "links": [
-                  16
+                  16,
+                  18
                 ],
                 "slot_index": 0
               }
@@ -707,13 +840,218 @@
               "Node name for S&R": "EZWanPromptEnhance"
             },
             "widgets_values": [
-              "Slow cinematic dolly-in toward the techno wizard. Coat hem and holographic glyph motes drift in a warm bay breeze. Palms and unmarked glass towers hold over a bright waterfront. Keep the start-image identity locked. Keep every object and surface from the start image; do not redesign. One continuous five-second take at 24 fps.",
+              "custom",
+              "Slow dolly in toward the start-image subject. Gentle motion in fabric, hair, or foliage. Keep the start-image identity locked. Keep every object and surface from the start image; do not redesign. One continuous five-second take at 24 fps. dolly in. No audio.",
               true,
               "i2v",
               "5 seconds, 24 fps",
-              "none"
+              "none",
+              "video/silent/still-to-video-5s"
             ],
             "title": "Wan Prompt Enhance"
+          },
+          {
+            "id": 16,
+            "type": "EZNegativePromptEnhance",
+            "pos": [
+              3116,
+              1288
+            ],
+            "size": [
+              420,
+              280
+            ],
+            "flags": {},
+            "order": 5,
+            "mode": 0,
+            "inputs": [
+              {
+                "name": "positive",
+                "type": "STRING",
+                "link": 18
+              }
+            ],
+            "outputs": [
+              {
+                "name": "prompt",
+                "type": "STRING",
+                "links": [
+                  17
+                ],
+                "slot_index": 0
+              }
+            ],
+            "properties": {
+              "Node name for S&R": "EZNegativePromptEnhance"
+            },
+            "widgets_values": [
+              "morphing, identity drift, warping objects, face melting, flicker, jitter, frame stutter, rubbery motion, melting edges, texture crawl, sudden cuts, watermark, burned-in text",
+              true,
+              "wan"
+            ],
+            "title": "Negative Prompt Enhance"
+          },
+          {
+            "id": 17,
+            "type": "EZQuality",
+            "pos": [
+              1416,
+              80
+            ],
+            "size": [
+              320.0,
+              82.0
+            ],
+            "flags": {},
+            "order": 0,
+            "mode": 0,
+            "inputs": [],
+            "outputs": [
+              {
+                "name": "quality",
+                "type": "STRING",
+                "links": [],
+                "slot_index": 0
+              }
+            ],
+            "properties": {
+              "Node name for S&R": "EZQuality"
+            },
+            "widgets_values": [
+              "lab"
+            ],
+            "title": "Quality"
+          },
+          {
+            "id": 18,
+            "type": "EZVideoFormat",
+            "pos": [
+              3584,
+              564
+            ],
+            "size": [
+              360,
+              180
+            ],
+            "flags": {},
+            "order": 18,
+            "mode": 0,
+            "inputs": [],
+            "outputs": [
+              {
+                "name": "width",
+                "type": "INT",
+                "links": [
+                  19
+                ],
+                "slot_index": 0
+              },
+              {
+                "name": "height",
+                "type": "INT",
+                "links": [
+                  20
+                ],
+                "slot_index": 1
+              },
+              {
+                "name": "hint",
+                "type": "STRING",
+                "links": [
+                  21
+                ],
+                "slot_index": 2
+              },
+              {
+                "name": "prefix",
+                "type": "STRING",
+                "links": [],
+                "slot_index": 3
+              }
+            ],
+            "properties": {
+              "Node name for S&R": "EZVideoFormat"
+            },
+            "widgets_values": [
+              "Wan 5B",
+              "Wan - 16:9 YouTube (832x480)",
+              832,
+              480,
+              "Match input",
+              "8 seconds"
+            ],
+            "title": "Format / platform"
+          },
+          {
+            "id": 19,
+            "type": "EZImageDescribe",
+            "pos": [
+              2788,
+              564
+            ],
+            "size": [
+              280,
+              90
+            ],
+            "flags": {},
+            "order": 19,
+            "mode": 0,
+            "inputs": [
+              {
+                "name": "enable",
+                "type": "BOOLEAN",
+                "link": null,
+                "widget": {
+                  "name": "enable"
+                }
+              },
+              {
+                "name": "image",
+                "type": "IMAGE",
+                "link": 28
+              }
+            ],
+            "outputs": [
+              {
+                "name": "caption",
+                "type": "STRING",
+                "links": [
+                  23
+                ],
+                "slot_index": 0
+              }
+            ],
+            "properties": {
+              "Node name for S&R": "EZImageDescribe"
+            },
+            "widgets_values": [
+              false
+            ],
+            "title": "Describe image"
+          },
+          {
+            "id": 20,
+            "type": "EZModelCheck",
+            "pos": [
+              1048,
+              80
+            ],
+            "size": [
+              320.0,
+              140.0
+            ],
+            "flags": {},
+            "order": 0,
+            "mode": 0,
+            "inputs": [],
+            "outputs": [],
+            "properties": {
+              "Node name for S&R": "EZModelCheck"
+            },
+            "widgets_values": [
+              "Click Check models. Queue does not run this node."
+            ],
+            "title": "Check models"
           }
         ],
         "links": [
@@ -828,6 +1166,62 @@
             6,
             1,
             "STRING"
+          ],
+          [
+            17,
+            16,
+            0,
+            7,
+            1,
+            "STRING"
+          ],
+          [
+            18,
+            15,
+            0,
+            16,
+            0,
+            "STRING"
+          ],
+          [
+            19,
+            18,
+            0,
+            8,
+            2,
+            "INT"
+          ],
+          [
+            20,
+            18,
+            1,
+            8,
+            3,
+            "INT"
+          ],
+          [
+            21,
+            18,
+            2,
+            15,
+            0,
+            "STRING"
+          ],
+          [
+            23,
+            19,
+            0,
+            15,
+            1,
+            "STRING"
+          ],
+          [
+            28,
+            4,
+            0,
+            19,
+            1,
+            "IMAGE"
           ]
         ]
       }
@@ -836,6 +1230,7 @@
   "version": 0.4,
   "extra": {
     "lab_occupancy": "wan",
-    "lab_note": "Occupancy: wan \u2014 stop LTX, podcast, music. One GB10 job."
+    "lab_note": "Occupancy: wan - stop LTX, podcast, music. One GB10 job.",
+    "workflowRendererVersion": "Vue-corrected"
   }
 }

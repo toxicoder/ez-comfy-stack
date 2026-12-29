@@ -1,0 +1,141 @@
+---
+title: Host and Docker
+description: Fix missing Docker, group and daemon problems, unwritable model and output trees, and farm SSH over the wrong NIC.
+tags: [troubleshooting, docker, models-dir, spark-farm]
+---
+
+# Host and Docker
+
+**What's on this page**
+
+- **Start here** - the fastest checks before you read a table
+- **Symptom table** - Docker, permissions, NGC pulls, and farm SSH at a glance
+- **Docker missing on DGX Spark** - apt Docker CE, not snap
+- **MODELS_DIR permission denied** - sudo-heal or last-resort chown
+- **COMFY_OUTPUT_DIR nested permission denied** - the `_user/_rescued` chain
+
+**What this enables**
+
+- **Getting** `doctor` green after an OS reimage
+- **Sharing** weights on the fabric without rsync over the mgmt NIC or a remote compose up
+- **Recovering** a root-owned nested layout dir without sudo-ing the whole command
+
+<Callout type="warning" title="Prefer apt Docker CE">
+  Snap Docker cannot attach the NVIDIA Container Toolkit. After `bazelisk run //:manage -- setup --install-docker`, `newgrp docker` or re-login SSH. Prefer `bazelisk run //:manage -- setup` when Docker or `${MODELS_DIR}` is missing.
+</Callout>
+
+<Callout type="error" title="Never remote compose up">
+  Farm nodes still use `restart: "no"` and local heavy confirm. `spark-farm.sh` never starts compose on another Spark.
+</Callout>
+
+Open this page when the host itself blocks the stack: doctor says `docker missing`,
+`docker permission denied` fails, a nested `mkdir` or `ln` under `${MODELS_DIR}` or
+`${COMFY_OUTPUT_DIR}` fails with `Permission denied`, an `nvcr.io` pull is refused, or farm
+SSH/rsync is going over the wrong NIC. A `start` that simply refuses on headroom is
+[Start and runtime](troubleshooting-start-runtime.md).
+
+## Start here
+
+Run these three checks in order. Each one decides which section below is yours.
+
+- **Run `bazelisk run //:manage -- doctor`.** It names `docker missing`, an unreachable daemon, and a
+  nested layout dir that is not writable.
+- **Confirm the GPU side.** `nvidia-smi` proves the driver is up before you debug the daemon.
+- **Reach for `bazelisk run //:manage -- setup` before any `sudo`.** `setup` (and `download-models` /
+  `start`) sudo-heal the layout dirs themselves. Do not prefix the manage verbs with `sudo`.
+
+## Symptom table
+
+| Symptom | Likely cause | Action |
+| --- | --- | --- |
+| `docker missing` in doctor | Docker not installed / snap-only | `bazelisk run //:manage -- setup --install-docker` (sudo apt CE + compose); then `newgrp docker` or re-login |
+| docker permission denied | Not in `docker` group this session | `sudo usermod -aG docker $USER` then `newgrp docker` or re-login SSH |
+| docker daemon not reachable | dockerd not running | `sudo systemctl start docker` |
+| `MODELS_DIR ... not writable` | `${MODELS_DIR}` missing or root-owned | `bazelisk run //:manage -- setup` (sudo mkdir + chown). Last resort: `sudo mkdir -p "${MODELS_DIR}" && sudo chown "$USER:$USER" "${MODELS_DIR}"` **or** `MODELS_DIR=$HOME/models` |
+| `mkdir: .../comfy/...: Permission denied` during `download-models` | Nested `comfy/<subdir>` is root-owned (container `mkdir` on the bind-mount) while snapshots under `${MODELS_DIR}` are writable. Cache-hit still needs a writable layout dir to symlink. | Re-run `bazelisk run //:manage -- download-models` - linking now sudo-heals each layout dir (same heal on `setup` / `start`). Last resort: `sudo chown -R "$USER:$USER" "${MODELS_DIR}/comfy"` |
+| `mkdir: .../comfy-user/.../_rescued: Permission denied` during `start` | Nested `${COMFY_OUTPUT_DIR}/comfy-user` (or `_user`) is root-owned from the container bind while the output **root** is writable. `start` needs `_user/_rescued` for lab-graph rescue. | Re-run `bazelisk run //:manage -- start` (type **yes**) - `start` / `setup` sudo-heal each output layout dir (not recursive over PNG/MP4). Last resort: `sudo chown "$USER:$USER"` those layout dirs. Do not `sudo ./scripts/manage.sh start` |
+| `ln: ... comfy/llm/....gguf: Permission denied` then `GGUF ready` | Relink into a nested dir the user cannot write; the GGUF is already present | Start is OK - Enhance works if that path exists. Heal: `bazelisk run //:manage -- download-models` **or** `setup` / `start` (sudo-chown `comfy/`). Do not abort start |
+| Pending / can't start container | Docker/GPU runtime | `nvidia-smi`, Container Toolkit install |
+| `failed to fetch oauth token: denied` / `nvcr.io` Access Denied on `start` | NGC base image pull without login | Pull latest (default bases are **Docker Hub** `nvidia/cuda` **runtime** for builder and final). Rebuild: `bazelisk run //:manage -- start`. If you set `CUDA_BASE_IMAGE` / `CUDA_RUNTIME_IMAGE` to `nvcr.io/...`, run `docker login nvcr.io` (user `$oauthtoken`, password = NGC API key) |
+| Spark farm SSH / rsync over the wrong NIC | Using management hostnames for weights, or expecting remote compose | Source `config/spark-farm.example.env` (`SPARK_HOSTS` + `${SPARK_USER}` for SSH; `SPARK_FABRIC_IPS` for NFS/rsync). Never rsync weights over the management NIC. `bazelisk run //scripts:run-utility -- spark-farm` **never** remote `compose up` - run `bazelisk run //:manage -- start` locally on each node (type **yes**). [Spark farm](../spark-farm.md) |
+
+## Fixes
+
+### Docker missing on DGX Spark
+
+Docker is usually pre-installed on DGX Spark, but updates or OS reimages can remove it. Prefer **apt Docker CE** (not snap) so the NVIDIA Container Toolkit can attach GPUs.
+
+```bash
+bazelisk run //:manage -- setup --install-docker
+# sudo password + type yes if prompted
+newgrp docker   # if permission denied in this shell
+bazelisk run //:manage -- doctor
+```
+
+<Tabs groupId="interactive-non-interactive" items={["Interactive", "Non-interactive"]} persist>
+  <Tab value="Interactive">
+    ```bash
+    bazelisk run //:manage -- setup --install-docker
+    ```
+  </Tab>
+  <Tab value="Non-interactive">
+    ```bash
+    LAB_NON_INTERACTIVE=1 LAB_CONFIRM_TOKEN=yes SETUP_INSTALL_DOCKER=1 \
+      bazelisk run //:manage -- setup
+    ```
+  </Tab>
+</Tabs>
+
+### MODELS_DIR permission denied
+
+Default cache is `/mnt/models` (shared with nvidia-dgx-spark-lab). Prefer bootstrap:
+
+```bash
+bazelisk run //:manage -- setup
+# creates/chowns MODELS_DIR and MODELS_DIR/comfy with sudo when needed
+```
+
+`download-models` and `start` also sudo-heal nested `comfy/` (HF snapshots at the top level can be writable while `comfy/` is still root-owned). Do not prefix those commands with `sudo`.
+
+Manual last resort:
+
+```bash
+sudo mkdir -p "${MODELS_DIR:-/mnt/models}/comfy"
+sudo chown -R "$USER:$USER" "${MODELS_DIR:-/mnt/models}"
+# or in .env:
+# MODELS_DIR=$HOME/models
+bazelisk run //:manage -- doctor
+```
+
+### COMFY_OUTPUT_DIR nested permission denied
+
+Default media tree is `/mnt/comfy-output`. The root can be writable while `comfy-user/default/workflows/_user` is still root-owned (Comfy runs as root on the bind). `start` creates `_user/_rescued` on the host before compose up.
+
+Prefer bootstrap or a second `start` after pulling this heal:
+
+```bash
+bazelisk run //:manage -- setup
+bazelisk run //:manage -- start
+# sudo mkdir + chown for COMFY_OUTPUT_DIR layout dirs when needed
+```
+
+`setup` and `start` sudo-heal `input/`, `custom-nodes-user/`, and the `comfy-user/.../_user/_rescued` chain. They do **not** recurse `chown` over generated PNG/MP4 or operator JSON. `doctor` warns (does not hard-fail) when a nested layout dir is not writable. Do not prefix `start` with `sudo`.
+
+Manual last resort:
+
+```bash
+sudo mkdir -p "${COMFY_OUTPUT_DIR:-/mnt/comfy-output}/comfy-user/default/workflows/_user/_rescued"
+sudo chown "$USER:$USER" \
+  "${COMFY_OUTPUT_DIR:-/mnt/comfy-output}/comfy-user" \
+  "${COMFY_OUTPUT_DIR:-/mnt/comfy-output}/comfy-user/default" \
+  "${COMFY_OUTPUT_DIR:-/mnt/comfy-output}/comfy-user/default/workflows" \
+  "${COMFY_OUTPUT_DIR:-/mnt/comfy-output}/comfy-user/default/workflows/_user" \
+  "${COMFY_OUTPUT_DIR:-/mnt/comfy-output}/comfy-user/default/workflows/_user/_rescued"
+bazelisk run //:manage -- start
+```
+
+## Related
+
+- [Troubleshooting overview](../troubleshooting.md) - the symptom router and the doctor-first rule
+- [Docs site widgets](troubleshooting-docs-site.md) - when only the docs page looks broken
+- [Spark farm](../spark-farm.md) - fabric IPs and the no-remote-compose rule

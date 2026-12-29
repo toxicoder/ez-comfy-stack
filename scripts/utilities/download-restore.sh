@@ -6,8 +6,8 @@
 # download-models. Unload Comfy denoise first (occupancy).
 #
 # Usage:
-#   ./scripts/utilities/download-restore.sh status [--tier seedvr2-3b] [--json]
-#   ./scripts/utilities/download-restore.sh run [--tier seedvr2-3b]
+#   bazelisk run //scripts:run-utility -- download-restore status [--tier seedvr2-3b] [--json]
+#   bazelisk run //scripts:run-utility -- download-restore run [--tier seedvr2-3b]
 #
 # Environment:
 #   MODELS_DIR, HF_TOKEN, LAB_MOCK_HF_DOWNLOAD
@@ -140,7 +140,7 @@ link_into_comfy() {
     base="$(basename "${f}")"
     dest="${src}/${base}"
     if ln_sfn_relative "${f}" "${dest}"; then
-      log "linked ${base} → comfy/upscale_models/"
+      log "linked ${base} -> comfy/upscale_models/"
     fi
   done < <(find "${dir}" -maxdepth 1 -type f \( -name '*.pth' -o -name '*.pt' -o -name '*.safetensors' \) 2>/dev/null)
 }
@@ -180,6 +180,7 @@ cmd_run() {
   fi
   check_hf_cli
   prepare_comfy_layout "${MODELS_DIR}" || exit 1
+  log_step 1 1 "restore ${TIER}"
   dir="$(tier_dir "${TIER}")"
   if tier_files_ready "${TIER}"; then
     log "skip ${TIER}: already present"

@@ -6,22 +6,22 @@
 #
 # Purpose:
 #   Concatenate approved 5.00 s lab MP4s. Default glob is six ez_shot_01..06
-#   files. --film joins the 18-shot US-safe 90s shorts (go-see / still-here /
-#   switchyard) in beat/shot order and caps the result at 90 s. Video is
+#   files. --film joins a catalog film in beat/shot order (18x5s / 90s, or
+#   90x5s / 450s) and caps at the film's publish_cap_s. Video is
 #   libx264 CRF 18 (stream-copy fallback); audio is AAC + YouTube loudnorm +
 #   faststart (same contract as EZFilmConcat).
 #
 # Usage:
-#   ./scripts/utilities/concat-shots.sh [--dir DIR] [--out FILE] [--dry-run|--yes]
-#   ./scripts/utilities/concat-shots.sh --files a.mp4,b.mp4 [--out FILE]
-#   ./scripts/utilities/concat-shots.sh --film go-see|still-here|switchyard [--yes]
-#   ./scripts/utilities/concat-shots.sh --film go-see --xfade 10 --yes
+#   bazelisk run //scripts:run-utility -- concat-shots [--dir DIR] [--out FILE] [--dry-run|--yes]
+#   bazelisk run //scripts:run-utility -- concat-shots --files a.mp4,b.mp4 [--out FILE]
+#   bazelisk run //scripts:run-utility -- concat-shots --film FILM [--yes]
+#   bazelisk run //scripts:run-utility -- concat-shots --film go-see --xfade 10 --yes
 #
 # Environment:
-#   COMFY_OUTPUT_DIR — default /mnt/comfy-output
+#   COMFY_OUTPUT_DIR - default /mnt/comfy-output
 #   Default glob: ez_shot_0{1..6}*.mp4
-#   --film: ez_<slug>_b{1..6}_s{1..3}_ltx_video*.mp4 (prefers *-audio.mp4; fallback _wan_video)
-#   --cap-seconds: publish cap (default 90)
+#   --film: ez_<slug>_b{1..beats}_s{1..3}_ltx_video*.mp4 (prefers *-audio.mp4; fallback _wan_video)
+#   --cap-seconds: publish cap (default from catalog, else 90)
 #
 # Safety:
 #   Does not start Docker. Dry-run by default unless --yes.
@@ -39,6 +39,8 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]:-$0}")" && pwd)"
 REPO_ROOT="$(cd "${SCRIPT_DIR}/../.." && pwd)"
 # shellcheck source=../lib/common.sh disable=SC1091
 source "${REPO_ROOT}/scripts/lib/common.sh"
+# shellcheck source=../lib/films.sh disable=SC1091
+source "${REPO_ROOT}/scripts/lib/films.sh"
 
 SHOT_DIR="${COMFY_OUTPUT_DIR:-/mnt/comfy-output}"
 OUT_MP4=""
@@ -46,13 +48,14 @@ DRY_RUN=1
 FILE_CSV=""
 FILM=""
 CAP_SECONDS="90"
+CAP_EXPLICIT=0
 XFADE_CS=0
 SKIP_ACCEPT=0
 
 #######################################
 # Parse CLI flags.
 # Globals:
-#   SHOT_DIR, OUT_MP4, DRY_RUN, FILE_CSV, FILM, CAP_SECONDS, XFADE_CS
+#   SHOT_DIR, OUT_MP4, DRY_RUN, FILE_CSV, FILM, CAP_SECONDS, CAP_EXPLICIT, XFADE_CS
 # Arguments:
 #   $@
 # Outputs:
@@ -81,6 +84,7 @@ parse_args() {
         ;;
       --cap-seconds)
         CAP_SECONDS="${2:?}"
+        CAP_EXPLICIT=1
         shift
         ;;
       --xfade)
@@ -91,8 +95,8 @@ parse_args() {
       --yes | -y) DRY_RUN=0 ;;
       --skip-accept) SKIP_ACCEPT=1 ;;
       -h | --help)
-        echo "Usage: $0 [--dir DIR] [--out FILE] [--files a.mp4,b.mp4] [--film go-see|still-here|switchyard] [--cap-seconds N] [--xfade CS] [--dry-run|--yes]" >&2
-        echo "  --xfade CS  audio acrossfade in centiseconds (10 = 0.10s). Default 0 (hard cut)." >&2
+        echo "Usage: $0 [--dir DIR] [--out FILE] [--files a.mp4,b.mp4] [--film FILM] [--cap-seconds N] [--xfade CS] [--dry-run|--yes]" >&2
+        echo "  --xfade CS  audio acrossfade in centiseconds (10 = 0.10s, overlap off). Default 0 (hard cut)." >&2
         echo "              Video is a hard cut (H.264). Requires audio on every shot (LTX, not Wan-silent)." >&2
         echo "  --film --yes runs film-accept first (duration/res/audio). --skip-accept bypasses." >&2
         exit 0
@@ -104,24 +108,6 @@ parse_args() {
     esac
     shift
   done
-}
-
-#######################################
-# Map --film name to prefix slug.
-# Arguments:
-#   $1  go-see|still-here|switchyard
-# Outputs:
-#   slug on stdout
-# Returns:
-#   0 known; 1 unknown
-#######################################
-film_slug() {
-  case "${1}" in
-    go-see) echo gosee ;;
-    still-here) echo stillhere ;;
-    switchyard) echo switchyard ;;
-    *) return 1 ;;
-  esac
 }
 
 #######################################
@@ -183,7 +169,7 @@ best_shot_mp4() {
 }
 
 #######################################
-# Collect 18 US-safe short MP4s in beat/shot order.
+# Collect catalog-film MP4s in beat/shot order.
 # Prefers LTX print; falls back to Wan rehearsal.
 # Globals:
 #   SHOT_DIR, FILM
@@ -193,9 +179,10 @@ best_shot_mp4() {
 #   0
 #######################################
 list_film_shot_files() {
-  local slug b s ltx wan
+  local slug b s ltx wan beats
   slug="$(film_slug "${FILM}")" || return 1
-  for b in 1 2 3 4 5 6; do
+  beats="$(film_beats "${FILM}")" || return 1
+  for b in $(seq 1 "${beats}"); do
     for s in 1 2 3; do
       ltx="$(best_shot_mp4 "${SHOT_DIR}/ez_${slug}_b${b}_s${s}_ltx_video*.mp4")"
       wan="$(best_shot_mp4 "${SHOT_DIR}/ez_${slug}_b${b}_s${s}_wan_video*.mp4")"
@@ -261,6 +248,59 @@ probe_mp4_seconds() {
 }
 
 #######################################
+# True when duration is the 113-frame LTX VAE floor of an illegal 120 widget.
+# Arguments:
+#   $1  seconds
+# Returns:
+#   0 if ~4.708333s (113/24); 1 otherwise
+#######################################
+is_ltx_120_floor_s() {
+  local dur="${1}"
+  [[ -n ${dur} ]] || return 1
+  awk -v d="${dur}" 'BEGIN {
+    t = 113 / 24
+    diff = d - t
+    if (diff < 0) diff = -diff
+    exit !(diff <= (1 / 24) + 0.000001)
+  }'
+}
+
+#######################################
+# Pad a 113-frame LTX neighbor to 5.00s (clone last frame + apad).
+# Globals:
+#   None
+# Arguments:
+#   $1  source mp4
+# Outputs:
+#   path on stdout (original or temp)
+# Returns:
+#   0; 1 if pad ffmpeg fails
+#######################################
+maybe_pad_ltx_neighbor() {
+  local src="${1}"
+  local dur dest
+  dur="$(probe_mp4_seconds "${src}")"
+  if [[ -z ${dur} ]] || ! is_ltx_120_floor_s "${dur}"; then
+    printf '%s\n' "${src}"
+    return 0
+  fi
+  dest="$(mktemp "${TMPDIR:-/tmp}/ez-film-pad.XXXXXX.pad.mp4")"
+  log "padded ${dur}s -> 5.00s (LTX 8n+1 neighbor 113 frames) (${src})"
+  if ! run_ffmpeg_logged "pad LTX 113-frame stem -> 5.00s" -- ffmpeg -y -i "${src}" \
+    -filter_complex \
+    "[0:v]tpad=stop_mode=clone:stop=7,fps=24,trim=duration=5.00,setpts=PTS-STARTPTS[v];[0:a]apad=pad_dur=0.291667,atrim=duration=5.00,asetpts=PTS-STARTPTS[a]" \
+    -map "[v]" -map "[a]" -t 5.00 -r 24 \
+    -c:v libx264 -preset veryfast -crf 18 -pix_fmt yuv420p \
+    -c:a aac -ar 48000 -ac 2 -b:a 192k \
+    "${dest}"; then
+    rm -f "${dest}"
+    err "failed to pad 113-frame stem (${src})"
+    return 1
+  fi
+  printf '%s\n' "${dest}"
+}
+
+#######################################
 # Write an ffmpeg concat demuxer list.
 # Globals:
 #   None
@@ -306,9 +346,12 @@ shot_has_audio() {
 
 #######################################
 # Build a chained audio acrossfade filter_complex (plus loudnorm).
+# Globals:
+#   CAP_SECONDS
 # Arguments:
 #   $1  input count
 #   $2  duration seconds (e.g. 0.10)
+#   $3  optional publish cap seconds (default CAP_SECONDS)
 # Outputs:
 #   filter graph on stdout
 # Returns:
@@ -317,29 +360,40 @@ shot_has_audio() {
 audio_acrossfade_filter() {
   local n="${1}"
   local d="${2}"
+  local cap="${3:-${CAP_SECONDS}}"
+  local cap_fmt shot_fmt
   local i prev label
+  local -a prep=()
   local -a parts=()
   if [[ ${n} -lt 2 ]]; then
     return 1
   fi
-  if [[ ${n} -eq 2 ]]; then
-    printf '[0:a][1:a]acrossfade=d=%s:c1=tri:c2=tri[ax];[ax]aresample=48000,loudnorm=I=-14:LRA=11:TP=-1.5[a]\n' "${d}"
-    return 0
-  fi
-  parts+=("[0:a][1:a]acrossfade=d=${d}:c1=tri:c2=tri[a1]")
-  i=2
+  cap_fmt="$(awk "BEGIN {printf \"%.2f\", ${cap}}")"
+  shot_fmt="5.00"
+  i=0
   while [[ ${i} -lt ${n} ]]; do
-    prev=$((i - 1))
-    if [[ ${i} -eq $((n - 1)) ]]; then
-      label="ax"
-    else
-      label="a${i}"
-    fi
-    parts+=("[a${prev}][${i}:a]acrossfade=d=${d}:c1=tri:c2=tri[${label}]")
+    prep+=("[${i}:a]apad,atrim=duration=${shot_fmt},asetpts=PTS-STARTPTS[s${i}]")
     i=$((i + 1))
   done
+  if [[ ${n} -eq 2 ]]; then
+    parts+=("[s0][s1]acrossfade=d=${d}:o=0:c1=tri:c2=tri[ax]")
+  else
+    parts+=("[s0][s1]acrossfade=d=${d}:o=0:c1=tri:c2=tri[a1]")
+    i=2
+    while [[ ${i} -lt ${n} ]]; do
+      prev=$((i - 1))
+      if [[ ${i} -eq $((n - 1)) ]]; then
+        label="ax"
+      else
+        label="a${i}"
+      fi
+      parts+=("[a${prev}][s${i}]acrossfade=d=${d}:o=0:c1=tri:c2=tri[${label}]")
+      i=$((i + 1))
+    done
+  fi
   local IFS=';'
-  printf '%s;[ax]aresample=48000,loudnorm=I=-14:LRA=11:TP=-1.5[a]\n' "${parts[*]}"
+  printf '%s;%s;[ax]aresample=48000,loudnorm=I=-14:LRA=11:TP=-1.5,apad,atrim=duration=%s,asetpts=PTS-STARTPTS[a]\n' \
+    "${prep[*]}" "${parts[*]}" "${cap_fmt}"
 }
 
 #######################################
@@ -397,20 +451,20 @@ EOF
 concat_playable() {
   local list="${1}"
   local out="${2}"
-  if ffmpeg -y -fflags +genpts -f concat -safe 0 -i "${list}" \
+  if run_ffmpeg_logged "encoding concat -> ${out}" -- ffmpeg -y -fflags +genpts -f concat -safe 0 -i "${list}" \
     -t "${CAP_SECONDS}" -avoid_negative_ts make_zero \
     -r 24 -c:v libx264 -preset veryfast -crf 18 -pix_fmt yuv420p \
     -c:a aac -ar 48000 -ac 2 -b:a 192k \
-    -af "aresample=48000,loudnorm=I=-14:LRA=11:TP=-1.5" \
+    -af "aresample=48000,loudnorm=I=-14:LRA=11:TP=-1.5,apad" \
     -movflags +faststart \
     "${out}"; then
     return 0
   fi
   warn "libx264 missing; falling back to stream-copy + faststart"
-  ffmpeg -y -fflags +genpts -f concat -safe 0 -i "${list}" \
+  run_ffmpeg_logged "encoding concat (stream copy) -> ${out}" -- ffmpeg -y -fflags +genpts -f concat -safe 0 -i "${list}" \
     -t "${CAP_SECONDS}" -avoid_negative_ts make_zero \
     -c:v copy -c:a aac -ar 48000 -ac 2 -b:a 192k \
-    -af "aresample=48000,loudnorm=I=-14:LRA=11:TP=-1.5" \
+    -af "aresample=48000,loudnorm=I=-14:LRA=11:TP=-1.5,apad" \
     -movflags +faststart \
     "${out}" || return 1
 }
@@ -439,7 +493,7 @@ concat_xfade_audio() {
     fi
   done
   d="$(awk "BEGIN {printf \"%.2f\", ${XFADE_CS}/100}")"
-  filter="$(audio_acrossfade_filter "${#files[@]}" "${d}")" || {
+  filter="$(audio_acrossfade_filter "${#files[@]}" "${d}" "${CAP_SECONDS}")" || {
     err "acrossfade needs at least 2 shots"
     return 1
   }
@@ -447,12 +501,12 @@ concat_xfade_audio() {
   video_tmp="${list}.v.mp4"
   audio_tmp="${list}.a.m4a"
   write_concat_list "${list}" "${files[@]}"
-  if ! ffmpeg -y -fflags +genpts -f concat -safe 0 -i "${list}" \
+  if ! run_ffmpeg_logged "encoding concat video -> ${video_tmp}" -- ffmpeg -y -fflags +genpts -f concat -safe 0 -i "${list}" \
     -t "${CAP_SECONDS}" -avoid_negative_ts make_zero \
     -r 24 -c:v libx264 -preset veryfast -crf 18 -pix_fmt yuv420p -an \
     "${video_tmp}"; then
     warn "libx264 missing; falling back to stream-copy for xfade video"
-    ffmpeg -y -fflags +genpts -f concat -safe 0 -i "${list}" \
+    run_ffmpeg_logged "encoding concat video (stream copy)" -- ffmpeg -y -fflags +genpts -f concat -safe 0 -i "${list}" \
       -t "${CAP_SECONDS}" -avoid_negative_ts make_zero -c:v copy -an "${video_tmp}" ||
       return 1
   fi
@@ -461,8 +515,8 @@ concat_xfade_audio() {
     aargv+=(-i "${f}")
   done
   aargv+=(-filter_complex "${filter}" -map "[a]" -c:a aac -ar 48000 -ac 2 -b:a 192k "${audio_tmp}")
-  "${aargv[@]}"
-  ffmpeg -y -i "${video_tmp}" -i "${audio_tmp}" -t "${CAP_SECONDS}" \
+  run_ffmpeg_logged "encoding concat acrossfade audio" -- "${aargv[@]}"
+  run_ffmpeg_logged "mux concat -> ${out}" -- ffmpeg -y -i "${video_tmp}" -i "${audio_tmp}" -t "${CAP_SECONDS}" \
     -c:v copy -c:a copy -movflags +faststart "${out}"
   rm -f "${list}" "${video_tmp}" "${audio_tmp}"
 }
@@ -482,9 +536,13 @@ cmd_run() {
   local -a files=()
   # slug="" so bash 4.4+ set -u is safe when FILM is empty (CI).
   local line slug=""
+  local expected="" master=""
   if [[ -n ${FILM} ]] && ! slug="$(film_slug "${FILM}")"; then
-    err "Unknown film: ${FILM} (go-see|still-here|switchyard)"
+    err "Unknown film: ${FILM}"
     return 1
+  fi
+  if [[ -n ${FILM} && ${CAP_EXPLICIT} -eq 0 ]]; then
+    CAP_SECONDS="$(film_publish_cap "${FILM}")" || return 1
   fi
   while IFS= read -r line; do
     [[ -n ${line} ]] && files+=("${line}")
@@ -493,13 +551,17 @@ cmd_run() {
     err "No shot MP4s found under ${SHOT_DIR} (expected ez_shot_01*.mp4 or --film prefixes) and --files is empty"
     return 1
   fi
-  if [[ -n ${FILM} ]] && [[ ${#files[@]} -ne 18 ]]; then
-    err "film ${FILM} expected 18 shots, found ${#files[@]}"
-    return 1
+  if [[ -n ${FILM} ]]; then
+    expected="$(film_total_shots "${FILM}")" || return 1
+    if [[ ${#files[@]} -ne ${expected} ]]; then
+      err "film ${FILM} expected ${expected} shots, found ${#files[@]}"
+      return 1
+    fi
   fi
   if [[ -z ${OUT_MP4} ]]; then
-    if [[ -n ${slug} ]]; then
-      OUT_MP4="${SHOT_DIR}/ez_${slug}_90s.mp4"
+    if [[ -n ${FILM} ]]; then
+      master="$(film_master_name "${FILM}")" || return 1
+      OUT_MP4="${SHOT_DIR}/${master}"
     else
       OUT_MP4="${SHOT_DIR}/ez_concat_shots.mp4"
     fi
@@ -510,7 +572,7 @@ cmd_run() {
     log "  ${f}"
   done
   if [[ ${DRY_RUN} -eq 1 ]]; then
-    log "dry-run: would concat → ${OUT_MP4} cap ${CAP_SECONDS}s xfade_cs=${XFADE_CS} (pass --yes to run ffmpeg)"
+    log "dry-run: would concat -> ${OUT_MP4} cap ${CAP_SECONDS}s xfade_cs=${XFADE_CS} (pass --yes to run ffmpeg)"
     return 0
   fi
   if [[ -n ${FILM} && ${SKIP_ACCEPT} -ne 1 ]]; then
@@ -524,20 +586,46 @@ cmd_run() {
     return 1
   fi
   if [[ ${XFADE_CS} -lt 0 || ${XFADE_CS} -gt 50 ]]; then
-    err "xfade_cs must be 0–50 (centiseconds), got ${XFADE_CS}"
+    err "xfade_cs must be 0-50 (centiseconds), got ${XFADE_CS}"
     return 1
   fi
+  local -a work=()
+  local -a pad_tmps=()
+  local padded
+  for f in "${files[@]}"; do
+    padded="$(maybe_pad_ltx_neighbor "${f}")" || {
+      if [[ ${#pad_tmps[@]} -gt 0 ]]; then
+        rm -f "${pad_tmps[@]}"
+      fi
+      return 1
+    }
+    work+=("${padded}")
+    if [[ ${padded} != "${f}" ]]; then
+      pad_tmps+=("${padded}")
+    fi
+  done
   if [[ ${XFADE_CS} -gt 0 ]]; then
-    concat_xfade_audio "${OUT_MP4}" "${files[@]}" || return 1
+    concat_xfade_audio "${OUT_MP4}" "${work[@]}" || {
+      if [[ ${#pad_tmps[@]} -gt 0 ]]; then
+        rm -f "${pad_tmps[@]}"
+      fi
+      return 1
+    }
   else
     local list
     list="$(mktemp)"
-    write_concat_list "${list}" "${files[@]}"
+    write_concat_list "${list}" "${work[@]}"
     concat_playable "${list}" "${OUT_MP4}" || {
       rm -f "${list}"
+      if [[ ${#pad_tmps[@]} -gt 0 ]]; then
+        rm -f "${pad_tmps[@]}"
+      fi
       return 1
     }
     rm -f "${list}"
+  fi
+  if [[ ${#pad_tmps[@]} -gt 0 ]]; then
+    rm -f "${pad_tmps[@]}"
   fi
   write_preview_html "${OUT_MP4}"
   local dur

@@ -1,6 +1,7 @@
 """Hermetic tests for ez_podcast (no Comfy, no network, no GGUF, no Kokoro)."""
 
 from __future__ import annotations
+import pytest
 
 import sys
 from pathlib import Path
@@ -18,8 +19,10 @@ from ez_podcast.nodes import (  # noqa: E402
     BACKEND_KOKORO,
     BACKEND_QWEN3TTS,
     DISCLOSURE_TEXT,
+    EZAudioLoopToMatch,
     EZKokoroTTS,
     EZPodcastDisclosure,
+    EZPodcastLearn,
     EZPodcastScript,
     NODE_CLASS_MAPPINGS,
     SEED_SCRIPT,
@@ -36,6 +39,8 @@ def test_pack_imports_without_kokoro() -> None:
         "EZPodcastScript",
         "EZPodcastDisclosure",
         "EZKokoroTTS",
+        "EZPodcastLearn",
+        "EZAudioLoopToMatch",
     }
     for cls in NODE_CLASS_MAPPINGS.values():
         assert cls.CATEGORY == "ez-comfy/podcast"
@@ -103,8 +108,12 @@ def test_writer_prompts_exist() -> None:
 
 
 def test_script_enhance_off_passthrough() -> None:
+    types = EZPodcastScript.INPUT_TYPES()
+    assert types["optional"]["context"][1]["forceInput"] is True
     with patch("ez_prompt_enhance.client.complete") as complete:
-        out = EZPodcastScript().run(SEED_SCRIPT, False, "podcast_two_host")
+        out = EZPodcastScript().run(
+            SEED_SCRIPT, False, "podcast_two_host", "research brief"
+        )
     complete.assert_not_called()
     assert out["result"][0] == SEED_SCRIPT
     assert out["ui"]["passthrough"][0] == "enhance off"
@@ -122,12 +131,26 @@ def test_script_missing_gguf_passthrough() -> None:
 
 def test_script_success_unloads_writer() -> None:
     with (
-        patch("ez_prompt_enhance.client.complete", return_value=("Speaker A: Hi.\nSpeaker B: Yo.", None)),
+        patch("ez_prompt_enhance.client.complete", return_value=("Speaker A: Hi.\nSpeaker B: Yo.", None)) as complete,
         patch("ez_prompt_enhance.client._close_llm") as close,
     ):
-        out = EZPodcastScript().run("lazy", True, "podcast_two_host")
+        out = EZPodcastScript().run("lazy", True, "podcast_two_host", "stay on the rack")
     close.assert_called()
     assert "Speaker A: Hi." in out["result"][0]
+    user = complete.call_args[0][1]
+    assert "lazy" in user
+    assert "Context:" in user
+    assert "stay on the rack" in user
+
+
+def test_ensure_lab_custom_nodes_path_inserts_parent(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(
+        sys,
+        "path",
+        [p for p in sys.path if Path(p).resolve() != CUSTOM.resolve()],
+    )
+    nodes._ensure_lab_custom_nodes_path()
+    assert Path(sys.path[0]).resolve() == CUSTOM.resolve()
 
 
 def test_kokoro_tts_no_turns_empty_audio() -> None:
@@ -135,8 +158,122 @@ def test_kokoro_tts_no_turns_empty_audio() -> None:
     assert audio["sample_rate"] == 24000
 
 
-def test_kokoro_missing_onnx_does_not_raise(monkeypatch, tmp_path: Path) -> None:
+def test_kokoro_missing_onnx_does_not_raise(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
     monkeypatch.setenv("MODELS_DIR", str(tmp_path))
     monkeypatch.setenv("MODELS_ROOT", str(tmp_path))
     audio = EZKokoroTTS().run(SEED_SCRIPT)[0]
     assert "sample_rate" in audio
+
+
+# --------------------------------------------------------------------------- #
+# Operator-facing widget surfaces
+# --------------------------------------------------------------------------- #
+
+# Every widget the five registered classes expose, pinned by name so a widget
+# dropped from INPUT_TYPES cannot pass the tooltip invariant by not existing.
+PODCAST_WIDGETS: dict[str, tuple[str, ...]] = {
+    "EZPodcastScript": ("sample", "prompt", "enhance", "flavor", "catalog", "context"),
+    "EZPodcastDisclosure": ("script",),
+    "EZKokoroTTS": (
+        "script",
+        "speaker_a_voice",
+        "speaker_b_voice",
+        "announcer_voice",
+        "include_announcer",
+        "backend",
+        "speaker_a_ref",
+        "speaker_b_ref",
+        "speed",
+    ),
+    "EZPodcastLearn": (
+        "sample",
+        "sources",
+        "format",
+        "duration",
+        "fetch_links",
+        "enhance",
+        "catalog",
+    ),
+    "EZAudioLoopToMatch": (),
+}
+
+# Connection-only sockets: the graphs wire these names, so they stay bare
+# tuples and owe no tooltip (no options dict exists to carry one).
+PODCAST_SOCKETS: dict[str, tuple[str, ...]] = {
+    "EZPodcastScript": (),
+    "EZPodcastDisclosure": (),
+    "EZKokoroTTS": (),
+    "EZPodcastLearn": (),
+    "EZAudioLoopToMatch": ("speech", "bed"),
+}
+
+PODCAST_NODE_CLASSES = (
+    EZPodcastScript,
+    EZPodcastDisclosure,
+    EZKokoroTTS,
+    EZPodcastLearn,
+    EZAudioLoopToMatch,
+)
+
+
+def test_every_registered_widget_carries_an_operator_tooltip() -> None:
+    """Every knob says what to put there and what happens."""
+    assert set(PODCAST_WIDGETS) == set(NODE_CLASS_MAPPINGS)
+    for cls in PODCAST_NODE_CLASSES:
+        spec = cls.INPUT_TYPES()
+        sockets = PODCAST_SOCKETS[cls.__name__]
+        seen: list[str] = []
+        for section in ("required", "optional"):
+            for widget, field in spec.get(section, {}).items():
+                where = f"{cls.__name__}.{section}.{widget}"
+                assert isinstance(field, tuple), where
+                if widget in sockets:
+                    assert field == (field[0],), f"{where} socket is not bare"
+                    continue
+                assert len(field) == 2, f"{where} has no options dict"
+                assert isinstance(field[1], dict), where
+                tooltip = field[1].get("tooltip")
+                assert isinstance(tooltip, str), f"{where} has no tooltip"
+                assert tooltip.strip(), f"{where} tooltip is blank"
+                assert tooltip.isascii(), f"{where} tooltip is not ASCII"
+                assert tooltip.endswith("."), f"{where} tooltip is not a sentence"
+                seen.append(widget)
+        assert tuple(seen) == PODCAST_WIDGETS[cls.__name__], cls.__name__
+
+
+def test_loop_to_match_sockets_stay_bare_tuples() -> None:
+    """The bed and speech sockets stay the bare form the graphs wire."""
+    types = EZAudioLoopToMatch.INPUT_TYPES()
+    assert types["required"]["speech"] == ("AUDIO",)
+    assert types["required"]["bed"] == ("AUDIO",)
+
+
+def test_speaker_ref_widgets_name_the_wav_its_folder_and_the_empty_case() -> None:
+    """Free-text refs say what they are, where they live, and what blank does."""
+    required = EZKokoroTTS.INPUT_TYPES()["required"]
+    for widget in ("speaker_a_ref", "speaker_b_ref"):
+        tooltip = required[widget][1]["tooltip"]
+        where = f"EZKokoroTTS.{widget}"
+        assert "operator-owned reference WAV" in tooltip, where
+        assert "COMFY_OUTPUT_DIR/input" in tooltip, where
+        assert "/inputs" in tooltip, where
+        assert "empty keeps the built-in Kokoro voice" in tooltip, where
+
+
+def test_number_widgets_name_their_unit_or_multiplier() -> None:
+    """Speed is a multiplier and duration a length in minutes, not a bare float."""
+    speed = EZKokoroTTS.INPUT_TYPES()["required"]["speed"][1]
+    assert "not seconds" in speed["tooltip"]
+    assert speed["step"] == 0.05
+    assert speed["default"] == 1.0 and speed["min"] == 0.5 and speed["max"] == 1.5
+    duration = EZPodcastLearn.INPUT_TYPES()["required"]["duration"][1]
+    assert "minutes" in duration["tooltip"]
+
+
+def test_catalog_widgets_name_the_sample_folder_and_its_lister() -> None:
+    """The hidden stem field says which file it picks and who lists it."""
+    for cls in (EZPodcastScript, EZPodcastLearn):
+        tooltip = cls.INPUT_TYPES()["required"]["catalog"][1]["tooltip"]
+        where = cls.__name__
+        assert "custom_nodes/ez_prompt_enhance/js/samples/" in tooltip, where
+        assert "ez_prompt_enhance/samples.py lists" in tooltip, where

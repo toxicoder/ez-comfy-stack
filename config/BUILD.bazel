@@ -1,0 +1,13 @@
+"""Package purpose: Resource policy, disk catalog, and model manifest filegroups."""
+
+package(default_visibility = ["//visibility:public"])
+
+filegroup(
+    name = "policy",
+    srcs = [
+        "disk-catalog.yaml",
+        "model-manifest.yaml",
+        "resource-policy.yaml",
+        "spark-farm.example.env",
+    ],
+)

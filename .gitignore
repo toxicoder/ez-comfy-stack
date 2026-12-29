@@ -1,6 +1,10 @@
 # Local env / secrets
 .env
+.env.*
+!.env.example
 .env.local
+# Operator copy of config/spark-farm.example.env (real hostnames; never commit)
+config/spark-farm.env
 *.pem
 *.key
 
@@ -11,10 +15,17 @@ __pycache__/
 .mypy_cache/
 .ruff_cache/
 .coverage
+.coverage.*
+coverage.xml
+nosetests.xml
 htmlcov/
 .venv/
 venv/
 *.egg-info/
+.tox/
+.nox/
+.hypothesis/
+.ipynb_checkpoints/
 
 # Shell coverage
 coverage/
@@ -27,7 +38,7 @@ comfy-state/
 .models/
 
 # Operator / contributor private Comfy state (never commit)
-# Do not ignore the directory itself — git cannot re-include README/.gitkeep
+# Do not ignore the directory itself - git cannot re-include README/.gitkeep
 # if the parent is ignored. Nested _user dumps stay fully ignored.
 /workflows/*/_user/
 /workflows/*/*/_user/
@@ -43,15 +54,51 @@ comfy-state/
 
 # OS / IDE
 .DS_Store
+Thumbs.db
 .idea/
-.vscode/
+*.log
+*.orig
+*.rej
+*.bak
+# Shared workspace files are tracked; keep local-only VS Code state ignored
+# (.env, history, task storage, unsaved extras).
+.vscode/*
+!.vscode/extensions.json
+!.vscode/settings.json
+!.vscode/tasks.json
+!.vscode/launch.json
 *.swp
 *~
 
 # Docs build
 site/
 .cache/
+docs-site/node_modules/
+docs-site/.next/
+docs-site/.source/
+docs-site/out/
+docs-site/out-linux/
+docs-site/.deps-linux-stamp/
+docs-site/public/assets/
+docs-site/tsconfig.tsbuildinfo
+docs-site/tests/visual/actuals/
+.venv-docs/
+.turbo/
+.vercel/
+
+# Bazel build artifacts (never commit outputs)
+bazel-*
+.bazel/
+.bazelrc.user
+bazel-out/
+external/
 
 # Test temp
 /tmp/
 test-results/
+playwright-report/
+blob-report/
+
+# Accidental git clone of a URL as a directory name
+/https:/
+/http:/

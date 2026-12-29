@@ -5,10 +5,11 @@
 # Source of truth: this file (operator entry via scripts/manage.sh)
 # Regenerate: n/a
 # Safety:
-#   - restart: "no" — never auto-start after host reboot (remote SSH safety)
+#   - restart: "no" - never auto-start after host reboot (remote SSH safety)
 #   - mem_limit / mem_reservation leave host headroom for OS and interactive SSH
-#   - host models at MODELS_DIR; generated media, input, and Comfy user/ at COMFY_OUTPUT_DIR; Comfy install on named volume only
-#   - gpus: all (exclusive GPU demo — stop other GPU workloads first)
+#   - host models at MODELS_DIR; generated media, input, and Comfy user/ at host COMFY_OUTPUT_DIR
+#     (container env COMFY_OUTPUT_DIR=/outputs); Comfy install on named volume only
+#   - gpus: all (exclusive GPU demo - stop other GPU workloads first)
 
 name: ez-comfy
 
@@ -20,41 +21,49 @@ services:
       args:
         # Builder default is CUDA runtime (wheels; no nvcc). Set devel if compiling CUDA exts.
         # Set CUDA_BASE_IMAGE / CUDA_RUNTIME_IMAGE in .env for NGC after docker login nvcr.io
-        CUDA_BASE_IMAGE: ${CUDA_BASE_IMAGE:-nvidia/cuda:13.0.0-runtime-ubuntu24.04}
-        CUDA_RUNTIME_IMAGE: ${CUDA_RUNTIME_IMAGE:-nvidia/cuda:13.0.0-runtime-ubuntu24.04}
+        CUDA_BASE_IMAGE: ${CUDA_BASE_IMAGE:-nvidia/cuda:13.5.1-runtime-ubuntu24.04}
+        CUDA_RUNTIME_IMAGE: ${CUDA_RUNTIME_IMAGE:-nvidia/cuda:13.5.1-runtime-ubuntu24.04}
         # 1 = bake Comfy+torch into image (default). 0 = thin image (cold pip at runtime).
         EZ_COMFY_PREBUILD: ${EZ_COMFY_PREBUILD:-1}
         # Validated pins (see docs/models-and-cache.md). Override to bump or set empty to float.
-        TORCH_VERSION: ${TORCH_VERSION:-2.14.0}
-        TORCH_INDEX_URL: ${TORCH_INDEX_URL:-https://download.pytorch.org/whl/cu130}
-        COMFYUI_REF: ${COMFYUI_REF:-v0.34.6}
-        COMFYUI_MANAGER_REF: ${COMFYUI_MANAGER_REF:-4.2.2}
+        TORCH_VERSION: ${TORCH_VERSION:-2.16.0}
+        TORCH_INDEX_URL: ${TORCH_INDEX_URL:-https://download.pytorch.org/whl/cu132}
+        COMFYUI_REF: ${COMFYUI_REF:-v0.50.0}
+        COMFYUI_MANAGER_REF: ${COMFYUI_MANAGER_REF:-4.8}
         COMFYUI_NUNCHAKU_NODE_REF: ${COMFYUI_NUNCHAKU_NODE_REF:-v1.2.1}
         # Empty = VideoHelperSuite main (required for LTX lab VHS_VideoCombine)
         COMFYUI_VHS_REF: ${COMFYUI_VHS_REF:-}
-        COMFYUI_OPENCUT_REF: ${COMFYUI_OPENCUT_REF:-0.5.0}
         COMFYUI_MAGCACHE_REF: ${COMFYUI_MAGCACHE_REF:-47bdd2aca97e568087c4e92d2d2f0426bdce7a37}
         COMFYUI_LTX_DIRECTOR_REF: ${COMFYUI_LTX_DIRECTOR_REF:-a3c809c8b593a74c2ddcd6c1f83ad85ebebe3c64}
       # Reuse pulled GHCR layers as local build cache when rebuilding
       cache_from:
         - ${EZ_COMFY_IMAGE:-ghcr.io/toxicoder/ez-comfy:us-safe-studio-development}
     # Prefer GHCR prebuilt (arm64). manage.sh sets EZ_COMFY_IMAGE from git branch:
-    #   main → :us-safe-studio ; development/feature → :us-safe-studio-development
+    #   main -> :us-safe-studio ; development/feature -> :us-safe-studio-development
     # Static fallback matches primary integration branch (development).
     # Never put tokens in this file; HF_TOKEN comes from host env/.env at runtime only.
     image: ${EZ_COMFY_IMAGE:-ghcr.io/toxicoder/ez-comfy:us-safe-studio-development}
     container_name: ez-comfy-studio
-    # Manual lifecycle only — operator uses manage.sh start/stop
+    # Manual lifecycle only - operator uses manage.sh start/stop
     restart: "no"
     ports:
       - "${COMFY_PORT:-8188}:8188"
+    # Reach host loopback from the container (writing-desk GPU LLM). Bind stays 127.0.0.1.
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
     environment:
       COMFY_HOME: /comfy-state/ComfyUI
       MODELS_ROOT: /models
       HF_HOME: /models
       HUGGINGFACE_HUB_CACHE: /models/hub
-      # Runtime only — not baked into image layers
+      # spacy-pkuseg reads this at import; default ~/.pkuseg is ephemeral.
+      PKUSEG_HOME: /models/pkuseg
+      # Runtime only - not baked into image layers
       HF_TOKEN: ${HF_TOKEN:-}
+      # Optional. Enables the in-app "File directly" button (POST /ez_feedback/submit
+      # -> api.github.com). Unset still works: every Report button opens a prefilled
+      # github.com/.../issues/new tab. Never bake this into an image layer.
+      EZ_GITHUB_TOKEN: ${EZ_GITHUB_TOKEN:-}
       # On-box prompt-enhance GGUF (CPU llama.cpp). Never bake weights into the image.
       EZ_LLM_GGUF: ${EZ_LLM_GGUF:-/models/comfy/llm/Qwen3-4B-Instruct-2507-Q4_K_M.gguf}
       EZ_LLM_N_THREADS: ${EZ_LLM_N_THREADS:-8}
@@ -62,11 +71,20 @@ services:
       EZ_LLM_TIMEOUT_S: ${EZ_LLM_TIMEOUT_S:-180}
       EZ_LLM_N_GPU_LAYERS: ${EZ_LLM_N_GPU_LAYERS:-0}
       EZ_LLM_UNLOAD: ${EZ_LLM_UNLOAD:-0}
+      EZ_LLM_SIDECAR_PORT: ${EZ_LLM_SIDECAR_PORT:-30000}
+      # Editing lane (custom_nodes/ez_edit): agent chat + in-browser editor.
+      # The agent talks to the optional Qwen3.8-Flash-Next sidecar on 30001
+      # (scripts/utilities/agent-model.sh); 30000 stays the llm-desk's.
+      EZ_EDIT_ENABLED: ${EZ_EDIT_ENABLED:-1}
+      EZ_AGENT_LLM_URL: ${EZ_AGENT_LLM_URL:-}
+      EZ_AGENT_MODEL: ${EZ_AGENT_MODEL:-Qwen3.8-Flash-Next}
+      EZ_AGENT_TIMEOUT_S: ${EZ_AGENT_TIMEOUT_S:-120}
+      EZ_AGENT_MAX_STEPS: ${EZ_AGENT_MAX_STEPS:-8}
+      EZ_EDIT_COMFY_URL: ${EZ_EDIT_COMFY_URL:-}
       LAB_PREBUILT_ROOT: /opt/comfy-prebuilt
       LAB_FORCE_COLD_INSTALL: ${LAB_FORCE_COLD_INSTALL:-0}
       # Runtime pin (must match build-arg). Stamp-present refresh syncs the volume when this changes.
-      COMFYUI_REF: ${COMFYUI_REF:-v0.34.6}
-      COMFYUI_OPENCUT_REF: ${COMFYUI_OPENCUT_REF:-0.5.0}
+      COMFYUI_REF: ${COMFYUI_REF:-v0.50.0}
       COMFYUI_MAGCACHE_REF: ${COMFYUI_MAGCACHE_REF:-47bdd2aca97e568087c4e92d2d2f0426bdce7a37}
       COMFYUI_LTX_DIRECTOR_REF: ${COMFYUI_LTX_DIRECTOR_REF:-a3c809c8b593a74c2ddcd6c1f83ad85ebebe3c64}
       PYTORCH_CUDA_ALLOC_CONF: expandable_segments:True
@@ -83,8 +101,8 @@ services:
       # 1 = force-disable torch.backends.python_native.triton (CLIP still works via eager)
       # Entrypoint may also set this when Triton JIT deps are missing.
       LAB_DISABLE_TORCH_NATIVE_TRITON: ${LAB_DISABLE_TORCH_NATIVE_TRITON:-0}
-      # Host media bind-mount (SaveImage / SaveVideo / VHS). Default /mnt/comfy-output.
-      COMFY_OUTPUT_DIR: ${COMFY_OUTPUT_DIR:-/mnt/comfy-output}
+      # Container bind for generated media. Host path stays on volume interpolation.
+      COMFY_OUTPUT_DIR: /outputs
       # Host uid/gid so link_models chowns bind-mount dirs it creates as root
       HOST_UID: ${HOST_UID:-}
       HOST_GID: ${HOST_GID:-}
@@ -93,9 +111,9 @@ services:
     volumes:
       - ${MODELS_DIR:-/mnt/models}:/models
       - comfy-state:/comfy-state
-      # Generated PNG/MP4 — host path, not the named volume
+      # Generated PNG/MP4 - host path, not the named volume
       - ${COMFY_OUTPUT_DIR:-/mnt/comfy-output}:/outputs
-      # LoadImage start frames — same host tree, survives cleanup / pin sync
+      # LoadImage start frames - same host tree, survives cleanup / pin sync
       - ${COMFY_OUTPUT_DIR:-/mnt/comfy-output}/input:/inputs
       # Comfy user/ (lab graphs, operator saves, history) on the host
       - ${COMFY_OUTPUT_DIR:-/mnt/comfy-output}/comfy-user:/comfy-state/ComfyUI/user
@@ -106,13 +124,16 @@ services:
       - ../workflows:/opt/ez-comfy/workflows:ro
       # In-tree custom nodes (prompt-enhance, LTX spatial snap); entrypoint copies packs
       - ../custom_nodes:/opt/ez-comfy/custom_nodes:ro
-      # Host ops scripts — iterate without image rebuild (image still embeds for GHCR)
+      # Host ops scripts - iterate without image rebuild (image still embeds for GHCR)
       - ./entrypoint.sh:/opt/ez-comfy/entrypoint.sh:ro
       - ./install-comfy.sh:/opt/ez-comfy/install-comfy.sh:ro
       - ./install-comfy:/opt/ez-comfy/install-comfy:ro
       - ./patch_get_free_memory.py:/opt/ez-comfy/patch_get_free_memory.py:ro
       - ./patch_unified_memory_copy.py:/opt/ez-comfy/patch_unified_memory_copy.py:ro
       - ./patch_magcache_compat.py:/opt/ez-comfy/patch_magcache_compat.py:ro
+      - ./patch_vhs_widget_inputs.py:/opt/ez-comfy/patch_vhs_widget_inputs.py:ro
+      - ./patch_save_3d_dtype.py:/opt/ez-comfy/patch_save_3d_dtype.py:ro
+      - ./patch_common.py:/opt/ez-comfy/patch_common.py:ro
       - ./seed_clay_inputs.py:/opt/ez-comfy/seed_clay_inputs.py:ro
       - ./pythonpath:/opt/ez-comfy/pythonpath:ro
     gpus: all

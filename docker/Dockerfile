@@ -14,10 +14,11 @@
 #   No models in image (host MODELS_DIR). restart: "no" in compose.
 #
 # Layer cache contract (high-velocity dev + pull):
-#   Torch stage: COPY only core.sh + phase-venv-torch.sh (not common.sh / pins).
+#   Torch stage: bind-mount only core.sh + phase-venv-torch.sh (not common.sh / pins).
+#   Chatterbox helpers bind only in the nodes stage (not Comfy pip).
 #   Pin ARGs are declared in the stage that uses them (never ENV'd before torch).
 #   Runtime COPY --link: /opt/parts/venv (torch) then venv-extra then app, then ops.
-#   Phases: torch | comfy | nodes+finalize+package — torch layer survives node edits.
+#   Phases: torch | comfy | nodes+finalize+package - torch layer survives node edits.
 #   venv-extra is the pip delta after torch so Comfy/node wheels do not re-pull torch.
 #   BuildKit pip + apt cache mounts: reuse when a phase layer does rebuild.
 #   Client pull: COPY --link rebases venv when only runtime apt changes.
@@ -27,13 +28,15 @@
 #   Override CUDA_BASE_IMAGE to a devel tag if you must compile CUDA extensions.
 #   NGC: CUDA_BASE_IMAGE / CUDA_RUNTIME_IMAGE after docker login nvcr.io.
 #
-# Pins (validated 2026-07-29; Comfy bump 2026-09-08; torch pin 2026-09-03):
-#   TORCH_VERSION=2.14.0  (cu130 index)
-#   COMFYUI_REF=v0.34.6  COMFYUI_MANAGER_REF=4.2.2  COMFYUI_NUNCHAKU_NODE_REF=v1.2.1
+# Pins (validated 2026-07-29; Comfy bump 2026-11-10; torch bump 2026-10-27; full refresh 2026-12-28):
+#   TORCH_VERSION=2.16.0  (cu132 index; cu130 wheels stopped at torch 2.14.1)
+#   COMFYUI_REF=v0.50.0  COMFYUI_MANAGER_REF=4.8  COMFYUI_NUNCHAKU_NODE_REF=v1.2.1
 #   COMFYUI_VHS_REF= (empty = VideoHelperSuite main; required for LTX lab MP4)
+# Manager note: ComfyUI v0.50.0 bundles Manager 4.7; the 4.8 pip pin is a
+#   deliberate forward pin - compatibility risk to verify on a real build.
 
-ARG CUDA_BASE_IMAGE=nvidia/cuda:13.0.0-runtime-ubuntu24.04
-ARG CUDA_RUNTIME_IMAGE=nvidia/cuda:13.0.0-runtime-ubuntu24.04
+ARG CUDA_BASE_IMAGE=nvidia/cuda:13.5.1-runtime-ubuntu24.04
+ARG CUDA_RUNTIME_IMAGE=nvidia/cuda:13.5.1-runtime-ubuntu24.04
 
 # ── builder-base: runtime CUDA + compilers (not the ~8GB devel toolkit) ─────
 FROM ${CUDA_BASE_IMAGE} AS builder-base
@@ -63,21 +66,22 @@ RUN --mount=type=cache,target=/var/cache/apt,sharing=locked \
 
 WORKDIR /opt/ez-comfy
 
-# ── torch: multi-GB cu130 wheels (no Comfy/node pin ARGs in this stage) ─────
+# ── torch: multi-GB cu132 wheels (no Comfy/node pin ARGs in this stage) ─────
 FROM builder-base AS torch
 
 ARG EZ_COMFY_PREBUILD=1
-ARG TORCH_VERSION=2.14.0
-ARG TORCH_INDEX_URL=https://download.pytorch.org/whl/cu130
+ARG TORCH_VERSION=2.16.0
+ARG TORCH_INDEX_URL=https://download.pytorch.org/whl/cu132
 ENV TORCH_VERSION=${TORCH_VERSION} \
     TORCH_INDEX_URL=${TORCH_INDEX_URL}
 
-# Only torch-stable inputs — clone/link/strip helpers must not be COPYed here.
-COPY --chmod=755 install-comfy/core.sh install-comfy/phase-venv-torch.sh \
-    /opt/ez-comfy/install-comfy/
+# Bind (not COPY) so scripts are not stored as builder layers. File changes
+# still invalidate this RUN. Runtime stage COPYs install-comfy/ for cold install.
 RUN --mount=type=cache,target=/root/.cache/pip \
+    --mount=type=bind,source=install-comfy/core.sh,target=/opt/ez-comfy/install-comfy/core.sh \
+    --mount=type=bind,source=install-comfy/phase-venv-torch.sh,target=/opt/ez-comfy/install-comfy/phase-venv-torch.sh \
     if [ "${EZ_COMFY_PREBUILD}" = "1" ]; then \
-      echo "[Dockerfile] phase venv + torch → /opt/comfy-prebuilt …"; \
+      echo "[Dockerfile] phase venv + torch -> /opt/comfy-prebuilt ..."; \
       bash -euo pipefail -c '\
         source /opt/ez-comfy/install-comfy/core.sh; \
         source /opt/ez-comfy/install-comfy/phase-venv-torch.sh; \
@@ -85,7 +89,7 @@ RUN --mount=type=cache,target=/root/.cache/pip \
         phase_venv; \
         phase_torch'; \
     else \
-      echo "[Dockerfile] EZ_COMFY_PREBUILD=0 — skipping prebuild"; \
+      echo "[Dockerfile] EZ_COMFY_PREBUILD=0 - skipping prebuild"; \
       mkdir -p /opt/comfy-prebuilt /opt/parts/venv /opt/parts/venv-extra /opt/parts/app; \
     fi
 
@@ -93,14 +97,16 @@ RUN --mount=type=cache,target=/root/.cache/pip \
 FROM torch AS comfy
 
 ARG EZ_COMFY_PREBUILD=1
-ARG COMFYUI_REF=v0.34.6
+ARG COMFYUI_REF=v0.50.0
 ENV COMFYUI_REF=${COMFYUI_REF}
 
-COPY --chmod=755 install-comfy/common.sh install-comfy/phase-comfy.sh \
-    /opt/ez-comfy/install-comfy/
 RUN --mount=type=cache,target=/root/.cache/pip \
+    --mount=type=bind,source=install-comfy/core.sh,target=/opt/ez-comfy/install-comfy/core.sh \
+    --mount=type=bind,source=install-comfy/common.sh,target=/opt/ez-comfy/install-comfy/common.sh \
+    --mount=type=bind,source=install-comfy/phase-venv-torch.sh,target=/opt/ez-comfy/install-comfy/phase-venv-torch.sh \
+    --mount=type=bind,source=install-comfy/phase-comfy.sh,target=/opt/ez-comfy/install-comfy/phase-comfy.sh \
     if [ "${EZ_COMFY_PREBUILD}" = "1" ]; then \
-      echo "[Dockerfile] phase comfy …"; \
+      echo "[Dockerfile] phase comfy ..."; \
       bash -euo pipefail -c '\
         source /opt/ez-comfy/install-comfy/common.sh; \
         source /opt/ez-comfy/install-comfy/phase-venv-torch.sh; \
@@ -113,24 +119,28 @@ RUN --mount=type=cache,target=/root/.cache/pip \
 FROM comfy AS nodes
 
 ARG EZ_COMFY_PREBUILD=1
-ARG COMFYUI_MANAGER_REF=4.2.2
+ARG COMFYUI_MANAGER_REF=4.8
 ARG COMFYUI_NUNCHAKU_NODE_REF=v1.2.1
 ARG COMFYUI_VHS_REF=
-ARG COMFYUI_OPENCUT_REF=0.5.0
 ARG COMFYUI_MAGCACHE_REF=47bdd2aca97e568087c4e92d2d2f0426bdce7a37
 ARG COMFYUI_LTX_DIRECTOR_REF=a3c809c8b593a74c2ddcd6c1f83ad85ebebe3c64
 ENV COMFYUI_MANAGER_REF=${COMFYUI_MANAGER_REF} \
     COMFYUI_NUNCHAKU_NODE_REF=${COMFYUI_NUNCHAKU_NODE_REF} \
     COMFYUI_VHS_REF=${COMFYUI_VHS_REF} \
-    COMFYUI_OPENCUT_REF=${COMFYUI_OPENCUT_REF} \
     COMFYUI_MAGCACHE_REF=${COMFYUI_MAGCACHE_REF} \
     COMFYUI_LTX_DIRECTOR_REF=${COMFYUI_LTX_DIRECTOR_REF}
 
-COPY --chmod=755 install-comfy/phase-nodes.sh install-comfy/phase-finalize.sh \
-    /opt/ez-comfy/install-comfy/
 RUN --mount=type=cache,target=/root/.cache/pip \
+    --mount=type=bind,source=install-comfy/core.sh,target=/opt/ez-comfy/install-comfy/core.sh \
+    --mount=type=bind,source=install-comfy/common.sh,target=/opt/ez-comfy/install-comfy/common.sh \
+    --mount=type=bind,source=install-comfy/phase-venv-torch.sh,target=/opt/ez-comfy/install-comfy/phase-venv-torch.sh \
+    --mount=type=bind,source=install-comfy/phase-comfy.sh,target=/opt/ez-comfy/install-comfy/phase-comfy.sh \
+    --mount=type=bind,source=install-comfy/phase-nodes.sh,target=/opt/ez-comfy/install-comfy/phase-nodes.sh \
+    --mount=type=bind,source=install-comfy/phase-finalize.sh,target=/opt/ez-comfy/install-comfy/phase-finalize.sh \
+    --mount=type=bind,source=install-comfy/llama-cpp-cpu.sh,target=/opt/ez-comfy/install-comfy/llama-cpp-cpu.sh \
+    --mount=type=bind,source=install-comfy/chatterbox-tts.sh,target=/opt/ez-comfy/install-comfy/chatterbox-tts.sh \
     if [ "${EZ_COMFY_PREBUILD}" = "1" ]; then \
-      echo "[Dockerfile] phase nodes + finalize + package parts …"; \
+      echo "[Dockerfile] phase nodes + finalize + package parts ..."; \
       bash -euo pipefail -c '\
         source /opt/ez-comfy/install-comfy/common.sh; \
         source /opt/ez-comfy/install-comfy/phase-venv-torch.sh; \
@@ -159,8 +169,8 @@ RUN rm -f /etc/apt/apt.conf.d/docker-clean \
 
 # Runtime: keep slim (no git-lfs / full build-essential).
 # Triton JIT (PyTorch 2.13+ torch._native / first CLIPTextEncode) needs:
-#   - gcc/g++  — compile cuda_utils.c (else "Failed to find C compiler")
-#   - python3-dev — Python.h for that extension (else CalledProcessError from gcc)
+#   - gcc/g++  - compile cuda_utils.c (else "Failed to find C compiler")
+#   - python3-dev - Python.h for that extension (else CalledProcessError from gcc)
 # Not full build-essential: small apt layer; COPY --link keeps venv cacheable.
 # ffmpeg: preferred by VideoHelperSuite (imageio-ffmpeg is pip fallback)
 RUN --mount=type=cache,target=/var/cache/apt,sharing=locked \
@@ -180,13 +190,14 @@ COPY --link --from=torch /opt/parts/venv /opt/comfy-prebuilt/.venv
 COPY --link --from=nodes /opt/parts/venv-extra /opt/comfy-prebuilt/.venv
 COPY --link --from=nodes /opt/parts/app /opt/comfy-prebuilt
 
-# Volatile ops scripts last — entrypoint/patch/orchestrator edits rebuild only thin layers
+# Volatile ops scripts last - entrypoint/patch/orchestrator edits rebuild only thin layers
 COPY --chmod=755 install-comfy.sh entrypoint.sh /opt/ez-comfy/
 COPY --chmod=755 install-comfy/ /opt/ez-comfy/install-comfy/
-COPY --chmod=644 patch_get_free_memory.py /opt/ez-comfy/
-COPY --chmod=644 patch_unified_memory_copy.py /opt/ez-comfy/
-COPY --chmod=644 patch_magcache_compat.py /opt/ez-comfy/
-COPY --chmod=644 seed_clay_inputs.py /opt/ez-comfy/
+COPY --chmod=644 patch_get_free_memory.py patch_unified_memory_copy.py \
+    patch_magcache_compat.py patch_vhs_widget_inputs.py patch_save_3d_dtype.py \
+    patch_common.py \
+    seed_clay_inputs.py \
+    /opt/ez-comfy/
 # PYTHONPATH sitecustomize: optional torch.backends.python_native.triton disable
 COPY --chmod=644 pythonpath/ /opt/ez-comfy/pythonpath/
 

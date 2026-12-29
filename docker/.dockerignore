@@ -1,4 +1,4 @@
-# Whitelist-only context — never bake secrets, models, or host files.
+# Whitelist-only context - never bake secrets, models, or host files.
 # (Parent repo .env, MODELS_DIR, and HF caches must not appear here.)
 *
 !Dockerfile
@@ -9,6 +9,12 @@
 !patch_get_free_memory.py
 !patch_unified_memory_copy.py
 !patch_magcache_compat.py
+!patch_vhs_widget_inputs.py
+!patch_save_3d_dtype.py
+!patch_common.py
 !seed_clay_inputs.py
 !pythonpath/
 !pythonpath/**
+**/__pycache__/
+**/*.pyc
+**/*.pyo

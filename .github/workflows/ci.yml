@@ -2,90 +2,203 @@ name: ci
 
 on:
   push:
-    branches: [development, main, "feature/**", "fix/**", "chore/**"]
+    branches: [development, main]
   pull_request:
     branches: [development, main]
+
+permissions:
+  contents: read
 
 concurrency:
   group: ci-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
-  lint:
+  changes:
     runs-on: ubuntu-latest
+    outputs:
+      bazel-core: ${{ steps.filter.outputs.bazel-core }}
+      docs: ${{ steps.filter.outputs.docs }}
+      ci-graph: ${{ steps.filter.outputs.ci-graph }}
+      ci-workflow: ${{ steps.filter.outputs.ci-workflow }}
     steps:
       - uses: actions/checkout@v5
 
-      - uses: actions/setup-python@v6
+      - uses: dorny/paths-filter@v4
+        id: filter
         with:
-          python-version: "3.12"
-          cache: pip
-          cache-dependency-path: tests/requirements.txt
+          filters: |
+            bazel-core:
+              - 'scripts/**'
+              - 'tests/**'
+              - 'lints/**'
+              - 'docker/**'
+              - 'custom_nodes/**'
+              - 'config/**'
+              - 'tools/**'
+              - 'studio-ui/**'
+              - 'workflows/**'
+              - 'schemas/**'
+              - 'docs/*.py'
+              - 'mypy.ini'
+              - 'pyrightconfig.json'
+              - '.devcontainer/**'
+              - '.vscode/**'
+            docs:
+              - 'docs/**'
+              - 'docs-site/**'
+              - 'includes/**'
+              - 'scripts/manage.sh'
+              - 'scripts/lib/**'
+              - 'scripts/utilities/**'
+            ci-graph:
+              - 'BUILD.bazel'
+              - 'MODULE.bazel'
+              - 'MODULE.bazel.lock'
+              - '.bazelrc'
+              - '.bazelversion'
+              - '.bazelignore'
+              - 'fix.sh'
+              - 'scripts/validate.sh'
+            ci-workflow:
+              - '.github/**'
 
-      - name: Cache shfmt
-        id: cache-shfmt
-        uses: actions/cache@v5
-        with:
-          path: /usr/local/bin/shfmt
-          key: shfmt-v3.8.0-linux-amd64
-
-      - name: Install shellcheck + shfmt
-        run: |
-          set -euo pipefail
-          sudo apt-get update
-          sudo apt-get install -y shellcheck
-          if [[ ! -x /usr/local/bin/shfmt ]]; then
-            curl -sSL "https://github.com/mvdan/sh/releases/download/v3.8.0/shfmt_v3.8.0_linux_amd64" -o /tmp/shfmt
-            sudo install -m 755 /tmp/shfmt /usr/local/bin/shfmt
-          fi
-
-      - name: Install type checkers
-        run: pip install -r tests/requirements.txt
-
-      - name: Lint
-        run: make lint
-
-  test:
+  bazel-core:
+    needs: changes
+    if: |
+      needs.changes.outputs.bazel-core == 'true' ||
+      needs.changes.outputs.ci-graph == 'true' ||
+      needs.changes.outputs.ci-workflow == 'true'
     runs-on: ubuntu-latest
     env:
-      BATS_JOBS: "4"
       LAB_HERMETIC: "1"
+      EZ_COMFY_PROGRESS: "0"
+      HF_PROGRESS: "0"
     steps:
       - uses: actions/checkout@v5
+
+      - uses: ./.github/actions/setup-bazel
+        with:
+          install-lint-tools: "true"
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: docs-site/package-lock.json
+
+      # //lints:js_types checks the custom-node frontends with the TypeScript the
+      # docs-site lockfile pins - one compiler for both trees - so this runner has
+      # to carry that install as well. The gate fails loudly on a missing tsc, so
+      # a runner that skipped this step reds the lane instead of skipping it.
+      - name: Install docs site dependencies (JS type lane)
+        run: bazelisk run //docs-site:install
+
+      # //lints:* print "<tool> missing - skipping" and still exit 0, so a runner
+      # that never installed them goes green having checked nothing. Fail here
+      # instead and //:lint keeps meaning something.
+      - name: Host toolchain preflight (lint gate trust)
+        run: bazelisk run //:setup-host -- --check
+
+      - name: Bazel test (fast core) and lint
+        run: |
+          bazelisk test //:test-fast --config=ci
+          bazelisk test //:lint --config=ci --test_tag_filters=manual
+
+  docs-and-render:
+    needs: changes
+    if: |
+      needs.changes.outputs.docs == 'true' ||
+      needs.changes.outputs.ci-graph == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      NEXT_TELEMETRY_DISABLED: "1"
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          lfs: true
 
       - uses: actions/setup-python@v6
         with:
           python-version: "3.12"
-          cache: pip
-          cache-dependency-path: tests/requirements.txt
 
-      - name: Install test tools
+      - name: Install the pinned Python test lane
+        # The docs-site python gates measure their own module with pytest-cov at
+        # --cov-fail-under=100, so this job needs the pin //tests:pytest runs on.
+        # A runner that never installed it now fails the target rather than
+        # reporting a green it did not earn, which is why the install is explicit
+        # here instead of being inherited from install-lint-tools.
+        run: python3 -m pip install -r tests/requirements.txt
+
+      - uses: ./.github/actions/setup-bazel
+        with:
+          install-lint-tools: "false"
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: docs-site/package-lock.json
+
+      - name: Install docs site dependencies
+        # `run`, not `build`: //docs-site:install is an sh_binary and build would
+        # only stage it. The runner cd's into the real docs-site/ tree, so this is
+        # the same `npm ci --legacy-peer-deps` the raw step ran.
+        run: bazelisk run //docs-site:install
+
+      - name: Cache Next compile
+        uses: actions/cache@v5
+        with:
+          path: docs-site/.next/cache
+          key: next-${{ runner.os }}-${{ hashFiles('docs-site/package-lock.json', 'docs-site/next.config.ts', 'docs-site/source.config.ts') }}
+          restore-keys: |
+            next-${{ runner.os }}-
+
+      - name: Docs gates (no browser)
+        # //docs-site:suite is the umbrella, so a gate added to the suite lands in
+        # CI without editing this workflow. -visual holds back the host Playwright
+        # target, the same filter //:everything uses: it needs a browser and the
+        # committed baselines. The golden-pipeline guard //docs-site:visual_tooling_test
+        # carries no visual tag precisely so this job does run it.
         run: |
-          set -euo pipefail
-          sudo apt-get update
-          # bats + GNU parallel for bats --jobs; shellcheck not needed here
-          sudo apt-get install -y bats parallel
-          pip install -r tests/requirements.txt
+          bazelisk test \
+            //docs:test_docs_site_render \
+            //docs-site:suite \
+            --test_tag_filters=-visual \
+            --config=ci
 
-      - name: Coverage gate
-        run: make coverage
+      - name: Docs export
+        env:
+          # Deliberate concession: this build stays raw, Bazel-free.
+          # MDX compiles on demand (dynamic: true). bazelisk run keeps a
+          # JVM next to Node and 6144 then SIGKILL'd the 7 GB runner. Shut
+          # Bazel down and call manage-docs.sh so Next is the only heap.
+          NODE_OPTIONS: "--max-old-space-size=5120"
+        run: |
+          bazelisk shutdown
+          ./docs/manage-docs.sh build
+          # Same target the no-browser gate above runs. --test_env points it at
+          # the real checkout so the export checks read the docs-site/out/ that
+          # was just built (in the sandbox they skip), and --nocache stops Bazel
+          # answering from the earlier cached pass.
+          bazelisk test //docs:test_docs_site_render --config=ci \
+            --nocache_test_results \
+            --test_env=BUILD_WORKSPACE_DIRECTORY="${GITHUB_WORKSPACE}"
 
-  docs:
+  validate-gate:
+    needs: [changes, bazel-core, docs-and-render]
+    if: always()
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
 
-      - uses: actions/setup-python@v6
-        with:
-          python-version: "3.12"
-          cache: pip
-          cache-dependency-path: docs/requirements.txt
-
-      - name: Install docs dependencies
-        run: pip install -r docs/requirements.txt
-
-      - name: Docs
+      - name: Validate gate (path-filter consistency)
         env:
-          # Suppress Material MkDocs 2.0 advisory; pins stay on mkdocs 1.x.
-          NO_MKDOCS_2_WARNING: "1"
-        run: make docs
+          BAZEL_CORE_RESULT: ${{ needs.bazel-core.result }}
+          DOCS_RESULT: ${{ needs.docs-and-render.result }}
+          RUN_BAZEL_CORE: ${{ needs.changes.outputs.bazel-core == 'true' || needs.changes.outputs.ci-graph == 'true' || needs.changes.outputs.ci-workflow == 'true' }}
+          RUN_DOCS: ${{ needs.changes.outputs.docs == 'true' || needs.changes.outputs.ci-graph == 'true' }}
+        # Deliberate concession: this gate only reads the needs.* context above,
+        # so it stays Bazel-free on purpose and never pays a cold start.
+        run: bash scripts/ci_check_only.sh

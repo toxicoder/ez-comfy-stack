@@ -6,7 +6,7 @@ Background
 On Grace Blackwell GB10, CUDA memory is unified with system RAM. ComfyUI's
 ``torch.cuda.mem_get_info`` path often under-reports free "VRAM" when any other
 CUDA context holds allocations. ComfyUI then thrash-offloads models onto the
-*same* physical memory, producing extreme slowdowns (often reported as 5–15×).
+*same* physical memory, producing extreme slowdowns (often reported as 5-15x).
 
 This module rewrites the free-memory probe in ``comfy/model_management.py`` so
 it uses ``psutil.virtual_memory().available`` (host free RAM) instead of the
@@ -14,12 +14,12 @@ under-reported CUDA query.
 
 Properties
 ----------
-* **Idempotent** — a marker comment prevents double application.
-* **Indent-safe** — single-line replacements preserve the matched line's indent
+* **Idempotent** - a marker comment prevents double application.
+* **Indent-safe** - single-line replacements preserve the matched line's indent
   (older multi-line inserts caused IndentationError on modern ComfyUI).
-* **Self-healing** — if a previous broken patch is detected (MARKER present but
+* **Self-healing** - if a previous broken patch is detected (MARKER present but
   file does not compile), restore via git checkout when possible and re-apply.
-* **Fail-soft** — missing files or unknown ComfyUI revisions skip with warnings
+* **Fail-soft** - missing files or unknown ComfyUI revisions skip with warnings
   and exit 0 so container entrypoints do not crash install paths.
 
 Typical invocation
@@ -39,6 +39,9 @@ import re
 import subprocess
 import sys
 from pathlib import Path
+
+from patch_common import cli_main
+from patch_common import compiles as _common_compiles
 
 # Marker embedded in patched lines so re-runs are no-ops.
 MARKER = "LAB_SPARK_UNIFIED_MEMORY_PATCH"
@@ -72,25 +75,27 @@ def _compiles(source: str, filename: str = "<model_management.py>") -> bool:
 
     Full modules (real ComfyUI files) compile as ``exec``. Indent-only snippets
     used in unit tests are accepted if they form a valid function body when wrapped.
+
+    Args:
+        source: Python source to compile.
+        filename: Name used in SyntaxError messages.
+
+    Returns:
+        Whether ``source`` compiles as a module or as a wrapped function body.
     """
-    try:
-        compile(source, filename, "exec")
-        return True
-    except SyntaxError:
-        pass
-    # Snippet that is only an indented block (tests) — wrap as function body
-    body = "".join(
-        ("    " + ln if ln.strip() else ln) for ln in source.splitlines(keepends=True)
-    )
-    try:
-        compile(f"def _lab_wrap():\n{body}", filename, "exec")
-        return True
-    except SyntaxError:
-        return False
+    return _common_compiles(source, filename, allow_indented_snippet=True)
 
 
 def _restore_from_git(root: Path, rel: str = "comfy/model_management.py") -> bool:
-    """Best-effort git checkout of a file under the ComfyUI root."""
+    """Best-effort git checkout of a file under the ComfyUI root.
+
+    Args:
+        root: ComfyUI repository root (``git -C`` target).
+        rel: Path relative to ``root`` to restore.
+
+    Returns:
+        True when ``git checkout --`` exits 0.
+    """
     try:
         proc = subprocess.run(
             ["git", "-C", str(root), "checkout", "--", rel],
@@ -105,7 +110,14 @@ def _restore_from_git(root: Path, rel: str = "comfy/model_management.py") -> boo
 
 
 def _strip_marker_lines(text: str) -> str:
-    """Remove lines that contain the patch marker (best-effort unpatch)."""
+    """Remove lines that contain the patch marker (best-effort unpatch).
+
+    Args:
+        text: File contents that may include prior marker lines.
+
+    Returns:
+        ``text`` with every line containing ``MARKER`` dropped.
+    """
     lines = text.splitlines(keepends=True)
     kept = [ln for ln in lines if MARKER not in ln]
     return "".join(kept)
@@ -114,8 +126,11 @@ def _strip_marker_lines(text: str) -> str:
 def _apply_single_line(text: str) -> tuple[str, bool]:
     """Replace the first matching mem_get_info line; preserve its indent.
 
+    Args:
+        text: ``model_management.py`` source.
+
     Returns:
-        (new_text, changed)
+        ``(new_text, changed)`` where ``changed`` is True when a line was replaced.
     """
     lines = text.splitlines(keepends=True)
     for i, line in enumerate(lines):
@@ -138,10 +153,18 @@ def _apply_single_line(text: str) -> tuple[str, bool]:
 def repair_broken_patch(root: Path, path: Path, text: str) -> str:
     """If a prior patch left invalid syntax, restore a clean file when possible.
 
-    Order: git checkout → strip marker lines. Returns text to continue applying on.
+    Order: git checkout -> strip marker lines.
+
+    Args:
+        root: ComfyUI repository root.
+        path: Absolute path to ``comfy/model_management.py``.
+        text: Current (possibly broken) file contents.
+
+    Returns:
+        Source to continue applying on (git-restored or marker-stripped).
     """
     print(
-        "[spark-patch] prior patch left invalid syntax — attempting repair",
+        "[spark-patch] prior patch left invalid syntax - attempting repair",
         file=sys.stderr,
     )
     if _restore_from_git(root):
@@ -231,9 +254,7 @@ def main(argv: list[str] | None = None) -> int:
     Returns:
         Exit code from :func:`apply_patch` (normally ``0``).
     """
-    args = list(sys.argv[1:] if argv is None else argv)
-    root = Path(args[0] if args else "/comfy-state/ComfyUI")
-    return apply_patch(root)
+    return cli_main(apply_patch, argv)
 
 
 if __name__ == "__main__":

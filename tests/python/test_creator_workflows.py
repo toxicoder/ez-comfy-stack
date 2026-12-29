@@ -14,40 +14,46 @@ from _stamp_app_mode import STAMP_SPECS, linear_input_node_id, suite_json_paths
 ROOT = Path(__file__).resolve().parents[2]
 
 CREATORS = (
-    ("klein-shorts-still-lab-example", "ez_shorts_still", False),
-    ("wan-shorts-i2v-lab-example", "ez_shorts_wan_video", True),
-    ("ltx-shorts-i2v-lab-example", "ez_shorts_ltx_video", True),
-    ("klein-thumbnail-lab-example", "ez_thumbnail", False),
-    ("klein-product-packshot-lab-example", "ez_packshot", False),
-    ("klein-before-after-lab-example", "ez_before", False),
-    ("klein-style-lock-lab-example", "ez_style_01", False),
-    ("wan-bumper-loop-lab-example", "ez_bumper", True),
-    ("ltx-broll-ambient-lab-example", "ez_broll_video", True),
-    ("klein-storyboard-6up-lab-example", "ez_board_01", False),
-    ("klein-endcard-cta-lab-example", "ez_endcard", False),
-    ("klein-quote-bg-lab-example", "ez_quote_bg", False),
-    ("klein-og-blog-lab-example", "ez_og", False),
-    ("klein-podcast-cover-lab-example", "ez_podcast", False),
-    ("klein-banner-wide-lab-example", "ez_banner", False),
-    ("klein-ig-square-lab-example", "ez_ig_square", False),
-    ("klein-hook-still-lab-example", "ez_hook_still", False),
-    ("klein-lower-third-bg-lab-example", "ez_lowerthird", False),
-    ("klein-food-tabletop-lab-example", "ez_tabletop", False),
-    ("klein-lighting-trio-lab-example", "ez_light_01", False),
-    ("klein-time-of-day-lab-example", "ez_tod_01", False),
-    ("klein-camera-angles-lab-example", "ez_angle_wide", False),
-    ("klein-color-moods-lab-example", "ez_mood_01", False),
-    ("wan-orbit-i2v-lab-example", "ez_orbit_video", True),
-    ("wan-push-in-i2v-lab-example", "ez_pushin_video", True),
-    ("wan-parallax-i2v-lab-example", "ez_parallax_video", True),
-    ("wan-sticker-loop-lab-example", "ez_sticker", True),
-    ("ltx-weather-broll-lab-example", "ez_weather_video", True),
-    ("ltx-interior-ambience-lab-example", "ez_interior_video", True),
-    ("ltx-hook-av-lab-example", "ez_hook_video", True),
-    ("podcast-audio-first-lab-example", "ez_podcast_ep", False),
-    ("podcast-radio-drama-lab-example", "ez_radio_ep", False),
-    ("music-rap-draft-lab-example", "ez_rap_draft", False),
-    ("music-rap-full-lab-example", "ez_rap_full", False),
+    ("photos/shorts-still", "ez_shorts_still", False),
+    ("video/silent/shorts-still-5s", "ez_shorts_wan_video", True),
+    ("video/av/shorts-still-8s", "ez_shorts_ltx_video", True),
+    ("photos/thumbnail", "ez_thumbnail", False),
+    ("photos/product-packshot", "ez_packshot", False),
+    ("photos/before-after", "ez_before", False),
+    ("photos/style-lock", "ez_style_01", False),
+    ("video/loops/bumper-loop", "ez_bumper", True),
+    ("video/av/broll-ambient", "ez_broll_video", True),
+    ("photos/storyboard-6up", "ez_board_01", False),
+    ("photos/endcard-cta", "ez_endcard", False),
+    ("photos/quote-bg", "ez_quote_bg", False),
+    ("photos/open-graph", "ez_og", False),
+    ("photos/podcast-cover", "ez_podcast", False),
+    ("photos/banner-wide", "ez_banner", False),
+    ("photos/instagram-square", "ez_ig_square", False),
+    ("photos/hook-still", "ez_hook_still", False),
+    ("photos/lower-third-bg", "ez_lowerthird", False),
+    ("photos/food-tabletop", "ez_tabletop", False),
+    ("photos/lighting-trio", "ez_light_01", False),
+    ("photos/time-of-day", "ez_tod_01", False),
+    ("photos/camera-angles", "ez_angle_wide", False),
+    ("photos/color-moods", "ez_mood_01", False),
+    ("video/silent/orbit-still-5s", "ez_orbit_video", True),
+    ("video/silent/push-in-still-5s", "ez_pushin_video", True),
+    ("video/silent/parallax-still-5s", "ez_parallax_video", True),
+    ("video/loops/sticker-loop", "ez_sticker", True),
+    ("video/av/weather-broll", "ez_weather_video", True),
+    ("video/av/interior-ambience", "ez_interior_video", True),
+    ("video/av/hook-av", "ez_hook_video", True),
+    ("video/av/dialogue-8s", "ez_ltx_dialogue", True),
+    ("video/av/multishot-8s", "ez_ltx_multishot", True),
+    ("video/av/product-hero", "ez_ltx_product", True),
+    ("video/av/first-last-8s", "ez_ltx_flf", True),
+    ("video/av/audio-to-video-8s", "ez_ltx_a2v", True),
+    ("audio/podcast/two-host-episode", "ez_podcast_ep", False),
+    ("audio/podcast/radio-drama", "ez_radio_ep", False),
+    ("audio/podcast/learn-episode", "ez_learn_ep", False),
+    ("audio/music/rap-draft", "ez_rap_draft", False),
+    ("audio/music/rap-full", "ez_rap_full", False),
 ) + tuple((ex["stem"], ex["prefix"], False) for ex in DISS_EXAMPLES) + tuple(
     (ex["stem"], ex["prefix"], False) for ex in EDM_EXAMPLES
 )
@@ -63,7 +69,9 @@ def test_creator_toolkit_files_and_prefixes() -> None:
         for needle in BANNED:
             assert needle not in text, (stem, needle)
         graph = json.loads(text)
-        assert graph.get("id") == stem
+        assert graph.get("id") == Path(stem).name
+        rel = graph.get("extra", {}).get("lab_rel")
+        assert rel == stem or str(rel).endswith("/" + Path(stem).name)
         assert graph.get("extra", {}).get("lab_note", "").strip()
         assert graph.get("extra", {}).get("lab_description", "").strip()
         blob = json.dumps(graph)
@@ -76,25 +84,27 @@ def test_creator_toolkit_files_and_prefixes() -> None:
                 assert str(node["widgets_values"]["filename_prefix"]).startswith("ez_")
                 assert "preview" in (node.get("title") or "").lower()
         if any(n.get("type") == "LTXVSeparateAVLatent" for n in graph["nodes"]):
-            assert any(n.get("type") == "LTXVAudioVAEDecode" for n in graph["nodes"]), stem
+            has_decode = any(n.get("type") == "LTXVAudioVAEDecode" for n in graph["nodes"])
+            has_load_audio = any(n.get("type") == "LoadAudio" for n in graph["nodes"])
+            assert has_decode or has_load_audio, stem
             for node in vhs:
                 audio = next(i for i in node["inputs"] if i.get("name") == "audio")
                 assert audio.get("link") is not None, stem
 
 
 def test_vertical_shorts_sizes() -> None:
-    still = json.loads(lab_json("klein-shorts-still-lab-example.json").read_text(encoding="utf-8"))
+    still = json.loads(lab_json("photos/shorts-still.json").read_text(encoding="utf-8"))
     latent = next(n for n in still["nodes"] if n.get("type") == "EmptyFlux2LatentImage")
     assert latent["widgets_values"][0] == 432
     assert latent["widgets_values"][1] == 768
-    wan = json.loads(lab_json("wan-shorts-i2v-lab-example.json").read_text(encoding="utf-8"))
+    wan = json.loads(lab_json("video/silent/shorts-still-5s.json").read_text(encoding="utf-8"))
     wlat = next(n for n in wan["nodes"] if n.get("type") == "Wan22ImageToVideoLatent")
     assert wlat["widgets_values"][0] == 480
     assert wlat["widgets_values"][1] == 832
 
 
 def test_before_after_and_storyboard_prefixes() -> None:
-    before = json.loads(lab_json("klein-before-after-lab-example.json").read_text(encoding="utf-8"))
+    before = json.loads(lab_json("photos/before-after.json").read_text(encoding="utf-8"))
     prefixes = {
         n["widgets_values"][0]
         for n in before["nodes"]
@@ -102,7 +112,7 @@ def test_before_after_and_storyboard_prefixes() -> None:
     }
     assert "ez_before" in prefixes
     assert "ez_after" in prefixes
-    board = json.loads(lab_json("klein-storyboard-6up-lab-example.json").read_text(encoding="utf-8"))
+    board = json.loads(lab_json("photos/storyboard-6up.json").read_text(encoding="utf-8"))
     board_prefixes = {
         n["widgets_values"][0]
         for n in board["nodes"]
@@ -121,7 +131,7 @@ def _save_prefixes(stem: str) -> set[str]:
 
 
 def test_hook_still_is_vertical() -> None:
-    still = json.loads(lab_json("klein-hook-still-lab-example.json").read_text(encoding="utf-8"))
+    still = json.loads(lab_json("photos/hook-still.json").read_text(encoding="utf-8"))
     latent = next(n for n in still["nodes"] if n.get("type") == "EmptyFlux2LatentImage")
     assert latent["widgets_values"][0] == 432
     assert latent["widgets_values"][1] == 768
@@ -137,14 +147,20 @@ def _identity_plate_contract(stem: str, prefixes: set[str], persist: str = "stat
         (n for n in enhance if "IDENTITY" in str(n.get("title") or "").upper()),
         enhance[0],
     )
-    assert ident["widgets_values"][1] is True
-    assert ident["widgets_values"][2] in ("identity", "t2i")
-    assert ident["widgets_values"][-1] == "none"
+    values = ident["widgets_values"]
+    if len(values) >= 7:
+        assert values[2] is True
+        assert values[3] in ("identity", "t2i")
+        assert values[5] == "none"
+    else:
+        assert values[1] is True
+        assert values[2] in ("identity", "t2i")
+        assert values[-1] == "none"
     joins = [n for n in graph["nodes"] if n.get("type") == "EZPromptJoin"]
     assert len(joins) == len(prefixes)
     for join in joins:
         values = join["widgets_values"]
-        if stem == "klein-before-after-lab-example":
+        if stem == "photos/before-after":
             assert values[1].strip(), stem
         else:
             assert values[1].strip() == "", stem
@@ -187,50 +203,50 @@ def _identity_plate_contract(stem: str, prefixes: set[str], persist: str = "stat
 
 
 def test_pack_v2_prefixes() -> None:
-    assert _save_prefixes("klein-lighting-trio-lab-example") == {
+    assert _save_prefixes("photos/lighting-trio") == {
         "ez_light_01",
         "ez_light_02",
         "ez_light_03",
     }
-    assert _save_prefixes("klein-time-of-day-lab-example") == {
+    assert _save_prefixes("photos/time-of-day") == {
         f"ez_tod_{i:02d}" for i in range(1, 5)
     }
-    assert _save_prefixes("klein-camera-angles-lab-example") == {
+    assert _save_prefixes("photos/camera-angles") == {
         "ez_angle_wide",
         "ez_angle_med",
         "ez_angle_close",
     }
-    assert _save_prefixes("klein-color-moods-lab-example") == {
+    assert _save_prefixes("photos/color-moods") == {
         f"ez_mood_{i:02d}" for i in range(1, 5)
     }
     _identity_plate_contract(
-        "klein-lighting-trio-lab-example",
+        "photos/lighting-trio",
         {"ez_light_01", "ez_light_02", "ez_light_03"},
     )
     _identity_plate_contract(
-        "klein-time-of-day-lab-example",
+        "photos/time-of-day",
         {f"ez_tod_{i:02d}" for i in range(1, 5)},
     )
     _identity_plate_contract(
-        "klein-camera-angles-lab-example",
+        "photos/camera-angles",
         {"ez_angle_wide", "ez_angle_med", "ez_angle_close"},
         persist="view",
     )
     _identity_plate_contract(
-        "klein-color-moods-lab-example",
+        "photos/color-moods",
         {f"ez_mood_{i:02d}" for i in range(1, 5)},
     )
     _identity_plate_contract(
-        "klein-before-after-lab-example",
+        "photos/before-after",
         {"ez_before", "ez_after"},
     )
     _identity_plate_contract(
-        "klein-style-lock-lab-example",
+        "photos/style-lock",
         {f"ez_style_{i:02d}" for i in range(1, 5)},
         persist="view",
     )
     _identity_plate_contract(
-        "klein-storyboard-6up-lab-example",
+        "photos/storyboard-6up",
         {f"ez_board_{i:02d}" for i in range(1, 7)},
         persist="view",
     )
@@ -274,14 +290,17 @@ PACK_PLATES = (
 
 
 def test_platform_pack_prefixes_sizes_and_independent_t2i() -> None:
-    graph = json.loads(lab_json("klein-platform-pack-lab-example.json").read_text(encoding="utf-8"))
-    assert graph["id"] == "klein-platform-pack-lab-example"
-    assert graph["extra"]["lab_app_mode"]["lane"] == "produce"
+    graph = json.loads(lab_json("photos/platform-pack.json").read_text(encoding="utf-8"))
+    assert graph["id"] == "platform-pack"
+    assert graph["extra"].get("lab_rel") == "photos/platform-pack"
+    assert graph["extra"]["lab_app_mode"]["lane"] == "photos"
     assert graph["extra"]["lab_app_mode"]["occupancy"] == "klein"
     assert graph["extra"]["lab_app_mode"]["enhance_off_identity"] is False
     assert not any(n.get("type") == "ReferenceLatent" for n in graph["nodes"])
     enhance = next(n for n in graph["nodes"] if n.get("type") == "EZKleinPromptEnhance")
-    assert enhance["widgets_values"][1] is True
+    values = enhance["widgets_values"]
+    flag = values[2] if len(values) >= 7 else values[1]
+    assert flag is True
     saves = {
         n["widgets_values"][0]: n
         for n in graph["nodes"]
@@ -301,7 +320,7 @@ def test_platform_pack_prefixes_sizes_and_independent_t2i() -> None:
     assert "241" not in blob
 
 
-def test_only_daily_still_exposes_unet_in_app_inputs() -> None:
+def test_no_app_exposes_a_disk_model_list() -> None:
     unet_stems = []
     for path in suite_json_paths(WF):
         graph = json.loads(path.read_text(encoding="utf-8"))
@@ -309,7 +328,7 @@ def test_only_daily_still_exposes_unet_in_app_inputs() -> None:
         hits = [entry for entry in linear.get("inputs") or [] if entry[1] == "unet_name"]
         if hits:
             unet_stems.append(graph["id"])
-    assert unet_stems == ["klein-still-daily-lab-example"]
+    assert unet_stems == []
 
 
 def test_app_inputs_are_prompt_first_and_hide_join_shots() -> None:
@@ -324,16 +343,35 @@ def test_app_inputs_are_prompt_first_and_hide_join_shots() -> None:
             (
                 name
                 for name in names
-                if name in {"prompt", "tags", "lyrics", "value"}
+                if name in {
+                    "sample",
+                    "prompt",
+                    "subject",
+                    "brief",
+                    "tags",
+                    "lyrics",
+                    "value",
+                    "slug",
+                    "plate",
+                    "artist",
+                    "album",
+                }
             ),
             None,
         )
         assert creator is not None, graph["id"]
+        if "sample" in names and "prompt" in names:
+            assert names.index("sample") < names.index("prompt"), graph["id"]
         if "seed" in names:
             assert names.index(creator) < names.index("seed"), graph["id"]
-        if "width" in names or "unet_name" in names:
+        if "width" in names:
+            assert "format" in names, graph["id"]
             latent_stems.append(graph["id"])
-    assert latent_stems == ["klein-still-daily-lab-example"]
+        if "unet_name" in names:
+            raise AssertionError(f"{graph['id']} exposes a disk model list in App Mode")
+    assert latent_stems
+    assert "still-studio" in latent_stems
+    assert "still-draft" in latent_stems
 
 
 def _app_labels(graph: dict) -> list[str]:
@@ -354,9 +392,11 @@ def _enhance_mode(graph: dict) -> str:
             "EZWanPromptEnhance",
             "EZLTXPromptEnhance",
         ):
-            return str(values[2]) if len(values) > 2 else ""
+            idx = 3 if len(values) >= 7 else 2
+            return str(values[idx]) if len(values) > idx else ""
         if ntype == "EZAceStepPromptEnhance":
-            return str(values[3]) if len(values) > 3 else ""
+            idx = 4 if len(values) >= 6 else 3
+            return str(values[idx]) if len(values) > idx else ""
     return ""
 
 
@@ -386,7 +426,7 @@ def test_app_input_labels_are_unique_and_i2v_hides_noop_style() -> None:
             if not (linked and live):
                 dead_image.append(graph["id"])
         if (
-            graph["id"] != "prompt-forge-lab-example"
+            graph["id"] != "labs/assist/prompt-forge"
             and _enhance_mode(graph) in {"i2v", "flf", "vace"}
             and "style" in names
         ):
@@ -396,3 +436,45 @@ def test_app_input_labels_are_unique_and_i2v_hides_noop_style() -> None:
     assert dead_image == []
     assert style_on_i2v == []
 
+
+
+def test_shot_printer_notes_carry_one_film_pointer() -> None:
+    """Each 5s printer note points at the split film apps exactly once."""
+    import _build_creator_video_workflows as cv
+
+    paths = [
+        lab_json("video/av/still-to-shot"),
+        lab_json("video/silent/still-to-shot"),
+        ROOT / "custom_nodes/ez_studio_blocks/subgraphs/ltx-film-shot.json",
+    ]
+    # The builder guards on the _lab-relative path, so the guard has to match.
+    for rel in ("video/av/still-to-shot", "video/silent/still-to-shot"):
+        assert lab_json(rel).relative_to(cv.WF / "_lab").as_posix() == f"{rel}.json"
+    for path in paths:
+        graph = json.loads(path.read_text(encoding="utf-8"))
+        strings: list[str] = []
+
+        def _collect(value: object) -> None:
+            if isinstance(value, str):
+                strings.append(value)
+            elif isinstance(value, dict):
+                for item in value.values():
+                    _collect(item)
+            elif isinstance(value, list):
+                for item in value:
+                    _collect(item)
+
+        _collect(graph)
+        assert not [text for text in strings if cv.POINTER_PREFIX in text], path
+        carried = [text for text in strings if cv.TIP_PREFIX in text]
+        assert carried, path
+        for text in carried:
+            assert text.count(cv.TIP_PREFIX) == 1, path
+            assert cv.set_film_shot_tip(text) == text, path
+        blob = "\n".join(strings)
+        for needle in (
+            "film/<slug>/00-plate",
+            "film/<slug>/act-01",
+            "film/<slug>/feature",
+        ):
+            assert needle in blob, (path, needle)

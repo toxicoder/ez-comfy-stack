@@ -27,6 +27,10 @@ setup() {
   source "${REPO_ROOT}/scripts/lib/safety.sh"
   # shellcheck disable=SC1091
   source "${REPO_ROOT}/scripts/lib/compose.sh"
+  # shellcheck disable=SC1091
+  source "${REPO_ROOT}/scripts/lib/blender_host.sh"
+  # shellcheck disable=SC1091
+  source "${REPO_ROOT}/scripts/lib/films.sh"
 }
 
 teardown() {
@@ -223,7 +227,7 @@ teardown() {
   unset FOO_FROM_ENV
   run load_dotenv "${TEST_TMP_DIR}"
   [ "${status}" -eq 0 ]
-  # load_dotenv runs in a subshell under `run` — call directly for export effect
+  # load_dotenv runs in a subshell under `run` - call directly for export effect
   load_dotenv "${TEST_TMP_DIR}"
   [ "${FOO_FROM_ENV}" = "1" ]
   export PRESET_VAR=keep
@@ -287,11 +291,17 @@ teardown() {
   [ -d "${TEST_TMP_DIR}/comfy-out-ok/custom-nodes-user" ]
   [ -d "${TEST_TMP_DIR}/comfy-out-ok/comfy-user/default/workflows" ]
   [ -d "${TEST_TMP_DIR}/comfy-out-ok/comfy-user/default/workflows/_user" ]
+  [ -d "${TEST_TMP_DIR}/comfy-out-ok/comfy-user/default/workflows/_user/_rescued" ]
+  run lab_comfy_output_layout_dirs
+  [ "${status}" -eq 0 ]
+  [[ "${output}" == *"custom-nodes-user"* ]]
+  [[ "${output}" == *"comfy-user/default/workflows/_user/_rescued"* ]]
   run ensure_writable_host_dir COMFY_OUTPUT_DIR "${TEST_TMP_DIR}/comfy-out-ok"
   [ "${status}" -eq 0 ]
   run prepare_comfy_output_dir "${TEST_TMP_DIR}/prepared_output"
   [ "${status}" -eq 0 ]
   [ -d "${TEST_TMP_DIR}/prepared_output" ]
+  [ -d "${TEST_TMP_DIR}/prepared_output/comfy-user/default/workflows/_user/_rescued" ]
   run prepare_writable_host_dir COMFY_OUTPUT_DIR "${TEST_TMP_DIR}/prepared_output2"
   [ "${status}" -eq 0 ]
   [ -d "${TEST_TMP_DIR}/prepared_output2" ]
@@ -322,6 +332,36 @@ teardown() {
   [[ "${output}" == *"sudo-heal"* ]]
   chmod u+w "${TEST_TMP_DIR}/layout_blocked/comfy"
   unset LAB_NO_SUDO
+
+  local out_blocked out_user
+  out_blocked="${TEST_TMP_DIR}/out_layout_blocked"
+  mkdir -p "${out_blocked}/comfy-user/default/workflows/_user"
+  chmod a-w "${out_blocked}/comfy-user/default/workflows/_user"
+  export LAB_NO_SUDO=1
+  run ensure_comfy_output_dir "${out_blocked}"
+  [ "${status}" -ne 0 ]
+  [[ "${output}" == *"not writable"* ]]
+  [[ "${output}" == *"manage.sh setup"* ]]
+  [[ "${output}" != *"cannot create directory"* ]]
+  run prepare_comfy_output_dir "${out_blocked}"
+  [ "${status}" -ne 0 ]
+  [[ "${output}" == *"not writable"* ]]
+  run warn_unwritable_comfy_output_layout "${out_blocked}"
+  [ "${status}" -eq 0 ]
+  [[ "${output}" == *"not writable"* ]]
+  [[ "${output}" == *"sudo-heal"* ]]
+  chmod u+w "${out_blocked}/comfy-user/default/workflows/_user"
+  unset LAB_NO_SUDO
+  out_user="${TEST_TMP_DIR}/out_layout_heal/comfy-user/default/workflows/_user"
+  mkdir -p "${out_user}"
+  chmod a-w "${out_user}"
+  install_sudo_heal_mock
+  run prepare_comfy_output_dir "${TEST_TMP_DIR}/out_layout_heal"
+  [ "${status}" -eq 0 ]
+  [ -d "${out_user}/_rescued" ]
+  [ -w "${out_user}" ]
+  [ -w "${out_user}/_rescued" ]
+
   mkdir -p "${TEST_TMP_DIR}/layout_heal/comfy"
   chmod a-w "${TEST_TMP_DIR}/layout_heal/comfy"
   install_sudo_heal_mock
@@ -662,7 +702,7 @@ n=$(cat "${TEST_TMP_DIR}/hf_n" 2>/dev/null || echo 0)
 n=$((n + 1))
 echo "${n}" >"${TEST_TMP_DIR}/hf_n"
 if [[ ${n} -eq 1 ]]; then
-  sleep 30
+  sleep 3
   exit 1
 fi
 prev=""
@@ -703,7 +743,7 @@ exit 0
   [ "${output}" = "0 MiB/s" ]
   run hf_format_rate 140288 10
   [[ "${output}" == *"MiB/s"* ]]
-  # 140288 KiB / 10s ≈ 13.7 MiB/s
+  # 140288 KiB / 10s ~ 13.7 MiB/s
   [[ "${output}" == "13.7 MiB/s" ]]
 
   run hf_format_elapsed 0
@@ -715,12 +755,12 @@ exit 0
 
   run hf_progress_line "Kijai__LTX2.3_comfy_balanced" "179 MiB" "13.7 MiB/s" "0:30"
   [ "${status}" -eq 0 ]
-  [[ "${output}" == *"↓ Kijai__LTX2.3_comfy_balanced"* ]]
+  [[ "${output}" == *"v Kijai__LTX2.3_comfy_balanced"* ]]
   [[ "${output}" == *"179 MiB"* ]]
   [[ "${output}" == *"13.7 MiB/s"* ]]
   [[ "${output}" == *"elapsed 0:30"* ]]
 
-  # Color vars must be real ESC (ANSI-C) so printf %s works — not only echo -e
+  # Color vars must be real ESC (ANSI-C) so printf %s works - not only echo -e
   [[ "${GREEN}" == $'\033'* ]]
   [[ "${YELLOW}" == $'\033'* ]]
   [[ "${RED}" == $'\033'* ]]
@@ -732,11 +772,113 @@ exit 0
   [[ "${output}" == $'\033'*"[ez-comfy]"$'\033'* ]]
 
   # non-TTY path uses log (no smash); force via redirect
-  run bash -c 'source "'"${REPO_ROOT}"'/scripts/lib/common.sh"; hf_progress_emit "↓ test 1 MiB  0 MiB/s  elapsed 0:00" 2>&1'
+  run bash -c 'source "'"${REPO_ROOT}"'/scripts/lib/common.sh"; hf_progress_emit "v test 1 MiB  0 MiB/s  elapsed 0:00" 2>&1'
   [ "${status}" -eq 0 ]
-  [[ "${output}" == *"↓ test"* ]]
+  [[ "${output}" == *"v test"* ]]
   run hf_progress_newline
   [ "${status}" -eq 0 ]
+}
+
+@test "progress: enabled interval color step ok debug bar heartbeat ffmpeg" {
+  # test_helper sets EZ_COMFY_PROGRESS=0
+  run progress_enabled
+  [ "${status}" -ne 0 ]
+  EZ_COMFY_PROGRESS=1
+  run progress_enabled
+  [ "${status}" -eq 0 ]
+
+  run progress_interval_s
+  [ "${output}" = "0" ]
+  EZ_COMFY_PROGRESS_INTERVAL=2
+  run progress_interval_s
+  [ "${output}" = "2" ]
+  EZ_COMFY_PROGRESS_INTERVAL=nope
+  run progress_interval_s
+  [ "${output}" = "2" ]
+
+  run progress_use_color
+  [ "${status}" -ne 0 ]
+
+  run log_step 1 4 "Klein 4B"
+  [ "${status}" -eq 0 ]
+  [[ "${output}" == *"══ 1/4 ══ Klein 4B"* ]]
+  run log_ok "finished"
+  [[ "${output}" == *"✓ finished"* ]]
+  run log_debug "hidden"
+  [ "${status}" -eq 0 ]
+  [[ "${output}" != *"hidden"* ]]
+  LAB_DEBUG=1
+  run log_debug "shown"
+  [[ "${output}" == *"shown"* ]]
+  unset LAB_DEBUG
+  EZ_COMFY_LOG_LEVEL=debug
+  run log_debug "via-level"
+  [[ "${output}" == *"via-level"* ]]
+  unset EZ_COMFY_LOG_LEVEL
+
+  run progress_format_mib 183296
+  [ "${output}" = "179 MiB" ]
+  run progress_format_rate 140288 10
+  [ "${output}" = "13.7 MiB/s" ]
+  run progress_format_elapsed 90
+  [ "${output}" = "1:30" ]
+  run progress_eta_s 10 50 100
+  [ "${output}" = "10" ]
+  run progress_eta_s 0 0 100
+  [ "${output}" = "" ]
+
+  run progress_bar_fill 0 4
+  [ "${output}" = "░░░░" ]
+  run progress_bar_fill 4 4
+  [ "${output}" = "▓▓▓▓" ]
+  run progress_bar 3 7 "Klein"
+  [[ "${output}" == *"3/7"* ]]
+  [[ "${output}" == *"Klein"* ]]
+
+  run progress_emit "tick body"
+  [[ "${output}" == *"tick body"* ]]
+  run progress_newline
+  [ "${status}" -eq 0 ]
+  run progress_heartbeat "pull image" 0
+  [[ "${output}" == *"still running"* ]]
+
+  run ffmpeg_duration_from_args ffmpeg -y -t 90 -i in.mp4 out.mp4
+  [ "${output}" = "90" ]
+  run ffmpeg_duration_from_args ffmpeg -y -i in.mp4 out.mp4
+  [ "${output}" = "" ]
+
+  local prog
+  prog="${TEST_TMP_DIR}/ff.progress"
+  printf 'out_time_ms=2500\nprogress=continue\n' >"${prog}"
+  run progress_ffmpeg_out_time_s "${prog}"
+  [ "${output}" = "2.5" ]
+  run progress_ffmpeg_ended "${prog}"
+  [ "${status}" -ne 0 ]
+  printf 'out_time_us=4000000\nprogress=end\n' >"${prog}"
+  run progress_ffmpeg_out_time_s "${prog}"
+  [ "${output}" = "4.0" ]
+  run progress_ffmpeg_ended "${prog}"
+  [ "${status}" -eq 0 ]
+  run progress_ffmpeg_out_time_s "${TEST_TMP_DIR}/missing.progress"
+  [ "${output}" = "0" ]
+
+  install_mock_bin ffmpeg 'echo "ffmpeg $*" >>"${TEST_TMP_DIR}/ffmpeg.log"; exit 0'
+  EZ_COMFY_PROGRESS=1
+  EZ_COMFY_PROGRESS_INTERVAL=0
+  run run_ffmpeg_logged "encoding concat" -- ffmpeg -y -t 90 -i in.mp4 out.mp4
+  [ "${status}" -eq 0 ]
+  [[ "${output}" == *"encoding concat"* ]]
+  grep -q -- '-t 90' "${TEST_TMP_DIR}/ffmpeg.log"
+  # interval 0 must not inject -progress (hermetic mocks)
+  if grep -q -- '-progress' "${TEST_TMP_DIR}/ffmpeg.log"; then
+    return 1
+  fi
+
+  run run_with_heartbeat "noop work" -- true
+  [ "${status}" -eq 0 ]
+  [[ "${output}" == *"noop work"* ]]
+  run run_with_heartbeat "fail work" -- false
+  [ "${status}" -ne 0 ]
 }
 
 @test "safety: parse_gib host_free host_disk headroom confirms" {
@@ -812,7 +954,7 @@ exit 0
   [ "${status}" -eq 0 ]
   [ "${output}" = "development" ]
 
-  # stack_default_image: branch → channel tag; EZ_COMFY_IMAGE wins
+  # stack_default_image: branch -> channel tag; EZ_COMFY_IMAGE wins
   unset EZ_COMFY_IMAGE
   export LAB_GIT_BRANCH=main
   run stack_default_image
@@ -881,6 +1023,8 @@ exit 0
   [ "${status}" -ne 0 ]
   run stack_start
   [ "${status}" -eq 0 ]
+  [[ "${output}" == *"not tied to this shell"* ]]
+  [[ "${output}" == *"Detached"* ]]
   [ -f "${COMFY_OUTPUT_DIR}/input/ez_house_clay_01.png" ]
   [ -f "${COMFY_OUTPUT_DIR}/input/ez_house_clay_10.png" ]
   run seed_house_clay_inputs
@@ -917,7 +1061,7 @@ exit 0
   run stack_logs
   [ "${status}" -eq 0 ]
 
-  # up without compose_running flag → verify fails
+  # up without compose_running flag -> verify fails
   rm -f "${TEST_TMP_DIR}/compose_running"
   install_mock_bin docker '
 echo "docker $*" >> "${TEST_TMP_DIR}/docker_calls.log"
@@ -958,6 +1102,56 @@ exit 0
   install_docker_mocks
 }
 
+@test "compose: stack_ignore_hangup and start detaches by default" {
+  export MODELS_DIR="${TEST_TMP_DIR}/models"
+  export COMFY_OUTPUT_DIR="${TEST_TMP_DIR}/comfy-output"
+  export LAB_STACK_VERIFY_SETTLE=0
+  export LAB_STACK_SKIP_PULL=1
+  export LAB_STACK_FORCE_BUILD=1
+  unset LAB_STACK_FOLLOW
+  unset EZ_COMFY_IMAGE
+  export LAB_GIT_BRANCH=development
+  install_docker_mocks
+
+  stack_ignore_hangup
+  local hup
+  hup="$(trap -p HUP)"
+  [[ -n ${hup} ]]
+  [[ "${hup}" == *"''"* ]]
+  trap - HUP
+
+  : >"${TEST_TMP_DIR}/docker_calls.log"
+  run stack_start
+  [ "${status}" -eq 0 ]
+  [[ "${output}" == *"not tied to this shell"* ]]
+  [[ "${output}" == *"Detached"* ]]
+  [[ "${output}" == *"./scripts/manage.sh logs"* ]]
+  grep -q 'up -d' "${TEST_TMP_DIR}/docker_calls.log"
+  ! grep -q -- 'logs -f' "${TEST_TMP_DIR}/docker_calls.log"
+
+  stack_port_open() { return 0; }
+  export LAB_STACK_FOLLOW=1
+  run stack_follow_until_ready
+  [ "${status}" -eq 0 ]
+  [[ "${output}" == *"already responding"* ]]
+  : >"${TEST_TMP_DIR}/docker_calls.log"
+  run stack_start
+  [ "${status}" -eq 0 ]
+  [[ "${output}" == *"already responding"* ]]
+  unset -f stack_port_open
+  trap - HUP
+}
+
+@test "compose: stack_port_open requires HTTP when curl exists" {
+  install_mock_bin curl 'exit 1'
+  install_mock_bin nc 'exit 0'
+  run stack_port_open 8188
+  [ "${status}" -ne 0 ]
+  install_mock_bin curl 'exit 0'
+  run stack_port_open 8188
+  [ "${status}" -eq 0 ]
+}
+
 @test "compose: stack_attention_from_text kitchen sage fallback unknown" {
   run stack_attention_from_text "Using Comfy Kitchen attention"
   [ "${output}" = "kitchen" ]
@@ -973,4 +1167,104 @@ exit 0
   [ "${output}" = "unknown" ]
   run stack_attention_backend
   [ "${output}" = "unknown" ]
+}
+
+@test "blender_host: candidates BLENDER_BIN well-known missing hint" {
+  export HOME="${TEST_TMP_DIR}/home"
+  mkdir -p "${HOME}"
+  unset BLENDER_BIN
+  mkdir -p "${TEST_TMP_DIR}/empty"
+  # Ubuntu 24.04 merges /bin -> /usr/bin; keep grep/rm on PATH, hide blender
+  # only for the resolver calls.
+  local keep_path="${PATH}"
+  local hermetic_cands open_cands hint_out req_out
+  local hermetic_st open_st bin_st hint_st req_st
+  export PATH="${TEST_TMP_DIR}/empty"
+  hash -r
+  export LAB_HERMETIC=1
+  run blender_host_candidates
+  hermetic_st="${status}"
+  hermetic_cands="${output}"
+  unset LAB_HERMETIC
+  run blender_host_candidates
+  open_st="${status}"
+  open_cands="${output}"
+  export LAB_HERMETIC=1
+  run blender_host_bin
+  bin_st="${status}"
+  run print_blender_host_hint
+  hint_st="${status}"
+  hint_out="${output}"
+  run require_blender
+  req_st="${status}"
+  req_out="${output}"
+  export PATH="${keep_path}"
+  hash -r
+  [ "${hermetic_st}" -eq 0 ]
+  [[ "${hermetic_cands}" == *"${HOME}/.local/bin/blender"* ]]
+  # Line-exact: ${HOME}/.local/opt/blender/blender contains the substring
+  # /opt/blender/blender, which bash 5 [[ *glob* ]] matches across newlines.
+  ! grep -Fxq "/opt/blender/blender" <<<"${hermetic_cands}"
+  ! grep -Fxq "/usr/bin/blender" <<<"${hermetic_cands}"
+  [ "${open_st}" -eq 0 ]
+  grep -Fxq "/opt/blender/blender" <<<"${open_cands}"
+  grep -Fxq "/usr/bin/blender" <<<"${open_cands}"
+  [ "${bin_st}" -eq 1 ]
+  [ "${hint_st}" -eq 0 ]
+  [[ "${hint_out}" == *"not on PATH"* ]]
+  [[ "${hint_out}" == *"blender-install"* ]]
+  [[ "${hint_out}" == *"apt-get install -y blender"* ]]
+  [[ "${hint_out}" == *"does not install Blender"* ]]
+  [ "${req_st}" -eq 1 ]
+  [[ "${req_out}" == *"blender-install"* ]]
+
+  local off="${TEST_TMP_DIR}/offpath/blender"
+  mkdir -p "$(dirname "${off}")"
+  printf '%s\n' '#!/usr/bin/env bash' 'exit 0' >"${off}"
+  chmod +x "${off}"
+  export BLENDER_BIN="${off}"
+  run blender_host_bin
+  [ "${status}" -eq 0 ]
+  [ "${output}" = "${off}" ]
+  run require_blender
+  [ "${status}" -eq 0 ]
+
+  unset BLENDER_BIN
+  mkdir -p "${HOME}/.local/bin"
+  printf '%s\n' '#!/usr/bin/env bash' 'exit 0' >"${HOME}/.local/bin/blender"
+  chmod +x "${HOME}/.local/bin/blender"
+  run blender_host_bin
+  [ "${status}" -eq 0 ]
+  [ "${output}" = "${HOME}/.local/bin/blender" ]
+}
+
+@test "films: ez_film_catalog film_slug film_publish_cap film_total_shots film_beats film_acts film_master_name" {
+  run ez_film_catalog ids
+  [ "${status}" -eq 0 ]
+  [[ "${output}" == *"go-see"* ]]
+  [[ "${output}" == *"tide-table"* ]]
+  run film_slug go-see
+  [ "${output}" = "gosee" ]
+  run film_slug tide-table
+  [ "${output}" = "tidetable" ]
+  run film_slug nope
+  [ "${status}" -ne 0 ]
+  run film_publish_cap go-see
+  [ "${output}" = "90.00" ]
+  run film_publish_cap breakwater
+  [ "${output}" = "450.00" ]
+  run film_total_shots still-here
+  [ "${output}" = "18" ]
+  run film_total_shots night-oven
+  [ "${output}" = "90" ]
+  run film_beats glasshouse
+  [ "${output}" = "30" ]
+  run film_acts last-lane
+  [ "${output}" = "5" ]
+  run film_master_name go-see
+  [ "${output}" = "ez_gosee_90s.mp4" ]
+  run film_master_name tide-table
+  [ "${output}" = "ez_tidetable_450s.mp4" ]
+  run film_master_name tide-table --act 2
+  [ "${output}" = "ez_tidetable_act2_90s.mp4" ]
 }

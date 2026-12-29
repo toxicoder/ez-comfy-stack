@@ -1,4 +1,4 @@
-"""Style-pack 180s Nill Bye vs Rake diss takes (non-trap, non-EDM beds).
+"""Style-pack full-length Nill Bye vs Rake diss takes (non-trap, non-EDM beds).
 
 Fictional MCs only. Original lyrics. No living-artist names.
 Same dry-booth vocal tags as the lab catalog.
@@ -6,39 +6,24 @@ Same dry-booth vocal tags as the lab catalog.
 
 from __future__ import annotations
 
+from functools import partial
+
 from .diss_examples import (
-    DISS_DURATION_S,
-    DissExample,
     _desc,
     format_diss_lyrics,
-    nill_tags,
 )
+from .diss_rows import diss_row
+
+# Catalog phase for this album.
+VARIETY_PHASE = 1
 
 
-def _ex(
-    slug: str,
-    title: str,
-    bpm: int,
-    seed: int,
-    prefix: str,
-    take: str,
-    lyrics: str,
-    *tag_parts: str,
-) -> DissExample:
-    return {
-        "stem": f"music-rap-nill-bye-{slug}-lab-example",
-        "series": "variety",
-        "title": title,
-        "tags": nill_tags(*tag_parts, bpm=bpm),
-        "bpm": bpm,
-        "duration": DISS_DURATION_S,
-        "seed": seed,
-        "prefix": prefix,
-        "description": _desc(take),
-        "lyrics": lyrics,
-    }
+# One row per take: the series key, album phase, and description
+# builder are bound once over the shared factory.
+_ex = partial(diss_row, "variety", VARIETY_PHASE, _desc)
 
 
+# Track lyrics and catalog rows.
 CITATION_NEEDED_LYRICS = format_diss_lyrics(
     intro="brushed snare\nsource missing\nNill Bye citing",
     chorus=(
@@ -990,13 +975,12 @@ CAMPFIRE_LYRICS = format_diss_lyrics(
 )
 
 
-DISS_VARIETY: tuple[DissExample, ...] = (
+DISS_VARIETY = (
     _ex(
         "citation-needed",
         "citation needed",
         90,
         41,
-        "ez_rap_nill_cite",
         "citation-needed roast of Rake",
         CITATION_NEEDED_LYRICS,
         "jazz hop",
@@ -1009,7 +993,6 @@ DISS_VARIETY: tuple[DissExample, ...] = (
         "p-hacking",
         98,
         43,
-        "ez_rap_nill_phack",
         "p-hacking roast of Rake",
         P_HACKING_LYRICS,
         "g-funk",
@@ -1022,7 +1005,6 @@ DISS_VARIETY: tuple[DissExample, ...] = (
         "null result",
         92,
         47,
-        "ez_rap_nill_null",
         "null-result roast of Rake",
         NULL_RESULT_LYRICS,
         "reggae",
@@ -1035,7 +1017,6 @@ DISS_VARIETY: tuple[DissExample, ...] = (
         "expired reagent",
         84,
         53,
-        "ez_rap_nill_expired",
         "expired-reagent roast of Rake",
         EXPIRED_REAGENT_LYRICS,
         "neo-soul",
@@ -1048,7 +1029,6 @@ DISS_VARIETY: tuple[DissExample, ...] = (
         "lab safety",
         168,
         59,
-        "ez_rap_nill_safety",
         "lab-safety roast of Rake",
         LAB_SAFETY_LYRICS,
         "rap rock",
@@ -1061,7 +1041,6 @@ DISS_VARIETY: tuple[DissExample, ...] = (
         "rumor mill",
         108,
         61,
-        "ez_rap_nill_rumor",
         "rumor-mill roast of Rake",
         RUMOR_MILL_LYRICS,
         "industrial hip-hop",
@@ -1073,7 +1052,6 @@ DISS_VARIETY: tuple[DissExample, ...] = (
         "gym selfie",
         110,
         67,
-        "ez_rap_nill_gym",
         "gym-selfie roast of Rake",
         GYM_SELFIE_LYRICS,
         "afrobeat",
@@ -1086,7 +1064,6 @@ DISS_VARIETY: tuple[DissExample, ...] = (
         "rented drip",
         104,
         71,
-        "ez_rap_nill_drip",
         "rented-drip roast of Rake",
         RENTED_DRIP_LYRICS,
         "synthwave",
@@ -1099,7 +1076,6 @@ DISS_VARIETY: tuple[DissExample, ...] = (
         "clout diet",
         86,
         73,
-        "ez_rap_nill_clout",
         "clout-diet roast of Rake",
         CLOUT_DIET_LYRICS,
         "trip-hop",
@@ -1112,7 +1088,6 @@ DISS_VARIETY: tuple[DissExample, ...] = (
         "mood forecast",
         76,
         79,
-        "ez_rap_nill_forecast",
         "mood-forecast roast of Rake",
         MOOD_FORECAST_LYRICS,
         "cinematic",
@@ -1125,7 +1100,6 @@ DISS_VARIETY: tuple[DissExample, ...] = (
         "algorithm",
         114,
         83,
-        "ez_rap_nill_algo",
         "algorithm roast of Rake",
         ALGORITHM_LYRICS,
         "funk",
@@ -1138,7 +1112,6 @@ DISS_VARIETY: tuple[DissExample, ...] = (
         "story time",
         74,
         89,
-        "ez_rap_nill_story",
         "story-time roast of Rake",
         STORY_TIME_LYRICS,
         "blues",
@@ -1151,7 +1124,6 @@ DISS_VARIETY: tuple[DissExample, ...] = (
         "caption vs data",
         100,
         97,
-        "ez_rap_nill_caption",
         "caption-vs-data roast of Rake",
         CAPTION_LYRICS,
         "chiptune",
@@ -1163,7 +1135,6 @@ DISS_VARIETY: tuple[DissExample, ...] = (
         "energy drink",
         120,
         101,
-        "ez_rap_nill_fuel",
         "energy-drink roast of Rake",
         ENERGY_DRINK_LYRICS,
         "brass band",
@@ -1175,7 +1146,6 @@ DISS_VARIETY: tuple[DissExample, ...] = (
         "campfire rumor",
         82,
         103,
-        "ez_rap_nill_camp",
         "campfire-rumor roast of Rake",
         CAMPFIRE_LYRICS,
         "folk",

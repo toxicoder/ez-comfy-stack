@@ -24,6 +24,24 @@ teardown() {
   [ "$status" -eq 0 ]
 }
 
+@test "llm-desk does not weaken restart mem_limit or bake llama-server" {
+  run grep -E 'restart:.*"no"' "${REPO_ROOT}/docker/docker-compose.yml"
+  [ "$status" -eq 0 ]
+  run grep -E 'mem_limit:.*90g|MEM_LIMIT:-90g' "${REPO_ROOT}/docker/docker-compose.yml"
+  [ "$status" -eq 0 ]
+  run grep -E 'min_host_free_gib: 28' "${REPO_ROOT}/config/resource-policy.yaml"
+  [ "$status" -eq 0 ]
+  run grep -E 'llm-desk: \{compose: parked, blender: off, heavy: true\}' \
+    "${REPO_ROOT}/config/resource-policy.yaml"
+  [ "$status" -eq 0 ]
+  run grep -E 'llama-server' "${REPO_ROOT}/docker/Dockerfile"
+  [ "$status" -ne 0 ]
+  run grep -E 'llm-sidecar|llama-server' "${REPO_ROOT}/docker/docker-compose.yml"
+  [ "$status" -ne 0 ]
+  run grep -F 'host.docker.internal:host-gateway' "${REPO_ROOT}/docker/docker-compose.yml"
+  [ "$status" -eq 0 ]
+}
+
 @test "Dockerfile never vendors nvdiffrast blender or SuperSplat" {
   local df="${REPO_ROOT}/docker/Dockerfile"
   run grep -iE 'nvdiffrast|nvdiffrec|supersplat' "${df}"
@@ -88,9 +106,15 @@ teardown() {
   [[ -f ${REPO_ROOT}/docker/pythonpath/sitecustomize.py ]]
   run grep -E '^!patch_magcache_compat\.py$' "${di}"
   [ "$status" -eq 0 ]
+  run grep -E '^!patch_vhs_widget_inputs\.py$' "${di}"
+  [ "$status" -eq 0 ]
+  run grep -E '^!patch_common\.py$' "${di}"
+  [ "$status" -eq 0 ]
   run grep -E '^!seed_clay_inputs\.py$' "${di}"
   [ "$status" -eq 0 ]
   [[ -f ${REPO_ROOT}/docker/patch_magcache_compat.py ]]
+  [[ -f ${REPO_ROOT}/docker/patch_vhs_widget_inputs.py ]]
+  [[ -f ${REPO_ROOT}/docker/patch_common.py ]]
   [[ -f ${REPO_ROOT}/docker/seed_clay_inputs.py ]]
   # Guard future COPY lines: every context source must have a `!` exception.
   run python3 -c '
@@ -146,6 +170,58 @@ if missing:
 ' "${df}" "${di}"
   [ "$status" -eq 0 ]
   [ -z "${output}" ]
+  # Shared helper imported by every Spark patch must ship in the image
+  # and on the compose bind, or python3 /opt/ez-comfy/patch_*.py ImportError
+  # is swallowed by entrypoint || true.
+  run python3 -c '
+import pathlib
+import re
+import sys
+
+root = pathlib.Path(sys.argv[1])
+docker = root / "docker"
+di = (docker / ".dockerignore").read_text()
+df = (docker / "Dockerfile").read_text()
+compose = (docker / "docker-compose.yml").read_text()
+joined = []
+buf = ""
+for raw in df.splitlines():
+    s = raw.rstrip()
+    if buf:
+        s = buf + " " + s.lstrip()
+        buf = ""
+    if s.endswith("\\"):
+        buf = s[:-1].rstrip()
+        continue
+    joined.append(s)
+copy_text = "\n".join(joined)
+missing = []
+if "!patch_common.py" not in di.splitlines():
+    missing.append("dockerignore")
+if not re.search(r"COPY\s+.*\bpatch_common\.py\b", copy_text):
+    missing.append("Dockerfile")
+if "patch_common.py:/opt/ez-comfy/patch_common.py" not in compose:
+    missing.append("compose")
+importers = []
+for path in sorted(docker.glob("patch_*.py")):
+    if path.name == "patch_common.py":
+        continue
+    text = path.read_text()
+    if re.search(r"^(from patch_common import|import patch_common)\b", text, re.M):
+        importers.append(path.name)
+        if not re.search(rf"COPY\s+.*\b{re.escape(path.name)}\b", copy_text):
+            missing.append(f"COPY {path.name}")
+        needle = f"{path.name}:/opt/ez-comfy/{path.name}"
+        if needle not in compose:
+            missing.append(f"compose {path.name}")
+if not importers:
+    missing.append("no patch_*.py imports patch_common")
+if missing:
+    sys.stdout.write("\n".join(missing))
+    sys.exit(1)
+' "${REPO_ROOT}"
+  [ "$status" -eq 0 ]
+  [ -z "${output}" ]
 }
 
 @test "Dockerfile layer order keeps multi-GB prebuild cache stable" {
@@ -174,17 +250,23 @@ if missing:
     p && /^FROM / {exit}
     p {print}
   ' "${df}")"
-  # Instruction lines only — comments may mention files that must not be COPYed.
+  # Instruction lines only - comments may mention files that must not be bound.
   torch_copy="$(printf '%s\n' "${torch_stage}" | grep -E '^COPY ' || true)"
+  torch_bind="$(printf '%s\n' "${torch_stage}" | grep -E 'mount=type=bind' || true)"
   torch_pins="$(printf '%s\n' "${torch_stage}" | grep -E '^(ARG|ENV) ' || true)"
-  [[ "${torch_copy}" == *core.sh* ]]
-  [[ "${torch_copy}" == *phase-venv-torch* ]]
+  [[ "${torch_bind}" == *core.sh* ]]
+  [[ "${torch_bind}" == *phase-venv-torch* ]]
+  [[ "${torch_bind}" != *common.sh* ]]
+  [[ "${torch_bind}" != *phase-nodes* ]]
+  [[ "${torch_bind}" != *chatterbox-tts* ]]
   [[ "${torch_copy}" != *common.sh* ]]
   [[ "${torch_copy}" != *phase-nodes* ]]
   [[ "${torch_copy}" != *entrypoint* ]]
   [[ "${torch_copy}" != *patch_get_free_memory* ]]
   [[ "${torch_copy}" != *patch_unified_memory_copy* ]]
   [[ "${torch_copy}" != *patch_magcache_compat* ]]
+  [[ "${torch_copy}" != *patch_vhs_widget_inputs* ]]
+  [[ "${torch_copy}" != *patch_common* ]]
   [[ "${torch_copy}" != *seed_clay_inputs* ]]
   [[ "${torch_copy}" != *install-comfy.sh* ]]
   [[ "${torch_pins}" == *TORCH_VERSION* ]]
@@ -232,8 +314,9 @@ if missing:
   # VideoHelperSuite pin surface + runtime ffmpeg for VHS
   run grep -E 'ARG COMFYUI_VHS_REF=' "${df}"
   [ "$status" -eq 0 ]
-  run grep -E 'ARG COMFYUI_OPENCUT_REF=0\.5\.0' "${df}"
-  [ "$status" -eq 0 ]
+  # OpenCut retired: the image must not carry an in-browser editor node pin.
+  run grep -E 'ARG COMFYUI_OPENCUT_REF' "${df}"
+  [ "$status" -ne 0 ]
   run grep -E 'ARG COMFYUI_MAGCACHE_REF=[0-9a-f]{7,}' "${df}"
   [ "$status" -eq 0 ]
   run grep -E 'ARG COMFYUI_LTX_DIRECTOR_REF=[0-9a-f]{7,}' "${df}"
@@ -257,6 +340,10 @@ if missing:
   [ "$status" -eq 0 ]
   run grep -E 'patch_magcache_compat\.py:/opt/ez-comfy/patch_magcache_compat\.py' "${compose}"
   [ "$status" -eq 0 ]
+  run grep -E 'patch_vhs_widget_inputs\.py:/opt/ez-comfy/patch_vhs_widget_inputs\.py' "${compose}"
+  [ "$status" -eq 0 ]
+  run grep -E 'patch_common\.py:/opt/ez-comfy/patch_common\.py' "${compose}"
+  [ "$status" -eq 0 ]
   run grep -E 'seed_clay_inputs\.py:/opt/ez-comfy/seed_clay_inputs\.py' "${compose}"
   [ "$status" -eq 0 ]
   run grep -E 'pythonpath:/opt/ez-comfy/pythonpath' "${compose}"
@@ -273,7 +360,7 @@ if missing:
 }
 
 @test "workflow mount is outside COMFY_HOME tree" {
-  # Host workflows/ tree → image path (not under comfy-state volume)
+  # Host workflows/ tree -> image path (not under comfy-state volume)
   run grep -E 'workflows:/opt/ez-comfy/workflows' "${REPO_ROOT}/docker/docker-compose.yml"
   [ "$status" -eq 0 ]
   run grep -E 'workflows:.*/comfy-state/ComfyUI/' "${REPO_ROOT}/docker/docker-compose.yml"
@@ -304,14 +391,27 @@ if missing:
   [ "$status" -eq 0 ]
   run grep -F 'COMFY_OUTPUT_DIR:-/mnt/comfy-output}/custom-nodes-user:/comfy-state/ComfyUI/custom_nodes/_user' "${compose}"
   [ "$status" -eq 0 ]
+  # Container env is the bind, not the host interpolation.
+  run grep -E '^[[:space:]]+COMFY_OUTPUT_DIR: /outputs$' "${compose}"
+  [ "$status" -eq 0 ]
+  run grep -F 'COMFY_OUTPUT_DIR: ${COMFY_OUTPUT_DIR:-/mnt/comfy-output}' "${compose}"
+  [ "$status" -ne 0 ]
   run grep -E 'output-directory|/outputs' "${REPO_ROOT}/docker/entrypoint.sh"
   [ "$status" -eq 0 ]
   run grep -F -- '--input-directory' "${REPO_ROOT}/docker/entrypoint.sh"
+  [ "$status" -eq 0 ]
+  run grep -F -- '--user-directory' "${REPO_ROOT}/docker/entrypoint.sh"
   [ "$status" -eq 0 ]
   run grep -E 'down -v' "${REPO_ROOT}/scripts/lib/compose.sh"
   [ "$status" -eq 0 ]
   run grep -E 'COMFY_OUTPUT_DIR are NOT deleted' "${REPO_ROOT}/scripts/lib/compose.sh"
   [ "$status" -eq 0 ]
+  run grep -E 'prepare_comfy_output_dir "\$\{COMFY_OUTPUT_DIR\}"' \
+    "${REPO_ROOT}/scripts/lib/compose.sh"
+  [ "$status" -eq 0 ]
+  run grep -E 'ensure_comfy_output_dir "\$\{COMFY_OUTPUT_DIR\}"' \
+    "${REPO_ROOT}/scripts/lib/compose.sh"
+  [ "$status" -ne 0 ]
 }
 
 @test "prebuilt image defaults to GHCR and never bakes HF_TOKEN in Dockerfile" {
@@ -331,6 +431,9 @@ if missing:
   [ "$status" -eq 0 ]
   run grep -E 'cache-to:.*type=registry' "${REPO_ROOT}/.github/workflows/publish-image.yml"
   [ "$status" -eq 0 ]
+  # GHA cache is 10GB shared - do not probe it for multi-GB torch layers.
+  run grep -E 'type=gha' "${REPO_ROOT}/.github/workflows/publish-image.yml"
+  [ "$status" -ne 0 ]
 }
 
 @test "compose has mem_limit" {

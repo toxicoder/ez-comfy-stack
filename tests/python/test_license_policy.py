@@ -7,9 +7,11 @@ from __future__ import annotations
 
 from pathlib import Path
 
+from _docs_paths import docs_file
+
 ROOT = Path(__file__).resolve().parents[2]
 LICENSE_ROOT = ROOT / "LICENSE-MODELS.md"
-LICENSE_DOCS = ROOT / "docs" / "licenses.md"
+LICENSE_DOCS = docs_file(ROOT / "docs" / "licenses.md")
 
 HEADER_COLS = (
     "model",
@@ -27,6 +29,45 @@ REQUIRED_SNIPPETS = (
     "Apache 2.0",
     "FLUX.2 Klein 4B distilled FP8",
     "black-forest-labs/FLUX.2-klein-4b-fp8",
+    "FLUX 3 Image Klein",
+    "FLUX Kommunity License",
+    "black-forest-labs/flux-3-image-klein-comfy",
+    "feef60b0aaf63a4773ace96636ebbcf43b881312",
+    "$5M gross annualized revenue",
+    "flux3-image-klein-int8-convrot.safetensors",
+    "flux3-image-klein-base-int8-convrot.safetensors",
+    "flux3-image-klein-base-nvfp4.safetensors",
+    "flux3-image-klein-base-bf16.safetensors",
+    "qwen3vl_4b_int8_convrot.safetensors",
+    "qwen3.5_9b_flux3_prompt_upsampler_int8_convrot.safetensors",
+    "download-image --tier flux3",
+    "Qwen RESEARCH LICENSE AGREEMENT",
+    "Qwen-Image 2.1 INT8-convrot",
+    "Qwen-Image 2.1 Turbo INT8-convrot",
+    "Qwen-Image 2.1 NVFP4",
+    "Qwen-Image 2.1 Turbo NVFP4",
+    "Qwen3VL-8B text encoder (Qwen-Image 2.1 companion)",
+    "Qwen-Image 2.1 VAE BF16",
+    "Comfy-Org/Qwen-Image-2.1",
+    "Qwen/Qwen-Image-2.1",
+    "Qwen/Qwen-Image-2.1-Turbo",
+    "BennyDaBall/Qwen-Image-2.1-NVFP4",
+    "BennyDaBall/Qwen-Image-2.1-Turbo-NVFP4",
+    "aacf31a6d48e707f352ecba714cee0680da3479b",
+    "b0e954a1ba86f00e30f76bac2494f45b0a221948",
+    "82226d8cadaf20a678338f8faf5e5a0cfc3e1dfd",
+    "qwen_image_2.1_int8_convrot.safetensors",
+    "qwen_image_2.1_turbo_int8_convrot.safetensors",
+    "qwen_image_2.1_nvfp4.safetensors",
+    "qwen_image_2.1_turbo_nvfp4.safetensors",
+    "qwen3vl_8b_int8_convrot.safetensors",
+    "qwen3vl_8b_nvfp4.safetensors",
+    "qwen3vl_8b_turbo_nvfp4.safetensors",
+    "qwen_image_2.1_vae_bf16.safetensors",
+    "download-image --tier qwen-image",
+    "Built with Qwen",
+    "Hangzhou Tongyi Laboratory",
+    "diffusers",
     "Z-Image Turbo",
     "Wan 2.2 TI2V-5B",
     "Comfy-Org/Wan_2.2_ComfyUI_Repackaged",
@@ -37,6 +78,8 @@ REQUIRED_SNIPPETS = (
     "ByteDance-Seed/SeedVR2-3B",
     "TRELLIS.2 native",
     "microsoft/TRELLIS.2",
+    "Comfy-Org/TRELLIS.2",
+    "DINOv3 License",
     "DINOv3",
     "trellis_2_int8_convrot",
     "DA3-BASE",
@@ -61,6 +104,14 @@ REQUIRED_SNIPPETS = (
     "FLUX Non-Commercial",
     "FLUX.2 [dev]",
     "black-forest-labs/FLUX.2-dev",
+    "black-forest-labs/FLUX.2-klein-9b-fp8",
+    "flux-2-klein-9b-fp8.safetensors",
+    "qwen_3_8b_fp8mixed.safetensors",
+    "full_encoder_small_decoder.safetensors",
+    "FLUX.2-small-decoder",
+    "flux2_dev_fp8mixed.safetensors",
+    "mistral_3_small_flux2_bf16.safetensors",
+    "download-image --tier 9b",
     "MiniMax H3",
     "US Excluded Territory",
     "Wan 2.5",
@@ -80,6 +131,8 @@ REQUIRED_SNIPPETS = (
     "Qwen3-4B-Instruct-2507",
     "Qwen3-4B-Instruct-2507-Q4_K_M.gguf",
     "unsloth/Qwen3-4B-Instruct-2507-GGUF",
+    "Qwen2.5-VL-3B-Instruct Q4_K_M GGUF",
+    "ggml-org/Qwen2.5-VL-3B-Instruct-GGUF",
     "Kokoro-82M",
     "hexgrad/Kokoro-82M",
     "ACE-Step 1.5",
@@ -107,6 +160,29 @@ REQUIRED_SNIPPETS = (
     "Higgs Boson",
     "TTS-Audio-Suite",
     "OldTimeRadio",
+    # NVIDIA research lane: the four license names, the bars, and the footnote.
+    "NVIDIA One-Way Noncommercial License",
+    "NVIDIA OneWay Noncommercial License",
+    "NVIDIA Open Model License",
+    "NVIDIA Internal Scientific Research and Development Model License",
+    "Waymo Dataset License Agreement for Non-Commercial Use",
+    "no deployment, no redistribution, no works for sale or distribution",
+    "commercial use of the weights is prohibited",
+    "confirm before use",
+    "NVIDIA research-lane footnote",
+    "research-lane only",
+    "never fetched by `download-models`, never keep-set protected, never pinned in a promoted workflow",
+    "Klein 4B stills, Wan 2.2 silent motion, LTX-2.5 AV, TRELLIS.2, and TripoSplat",
+    "nvidia/ArtiFixer",
+    "nvidia/Fixer",
+    "nvidia/Lyra",
+    "nvidia/Lyra-2.0",
+    "nvidia/PixelUMM",
+    "nvidia/GEN3C-Cosmos-7B",
+    "nvidia/LuxDiT",
+    "yifanlu/InfiniCube-checkpoints",
+    "nvidia/Cosmos-Drive-Dreams",
+    "nvidia/dvlt",
     "Not legal advice",
 )
 
@@ -119,11 +195,13 @@ DEFAULT_YES_MODELS = (
 )
 
 DEFAULT_NO_MODELS = (
+    "Qwen2.5-VL-3B-Instruct Q4_K_M GGUF",
     "Z-Image Turbo",
     "Wan 2.2 A14B T2V/I2V",
     "Wan 2.2 Fun InP A14B",
     "SeedVR2-3B",
     "TRELLIS.2 native",
+    "DINOv3 ViT-L (TRELLIS companion)",
     "DA3-BASE",
     "Wan 2.1 VACE 1.3B",
     "Wan 2.2 S2V 14B",
@@ -132,7 +210,19 @@ DEFAULT_NO_MODELS = (
     "LTX-2.5 IC-LoRA Union Control",
     "LTX-2.3 distilled FP8",
     "FLUX.2 Klein 9B",
+    "FLUX.2 Klein 9B base FP8",
+    "FLUX.2 Klein 9B NVFP4",
+    "Qwen3-8B text encoder (Klein 9B companion)",
+    "FLUX.2 small decoder VAE",
     "FLUX.2 [dev]",
+    "FLUX.2 [dev] FP8 Comfy pack",
+    "Mistral Small Flux2 text encoder",
+    "FLUX 3 Image Klein distilled INT8-convrot",
+    "FLUX 3 Image Klein base INT8",
+    "FLUX 3 Image Klein base NVFP4",
+    "FLUX 3 Image Klein base BF16",
+    "Qwen3VL-4B text encoder (FLUX 3 companion)",
+    "Qwen3.5-9B prompt upsampler (FLUX 3 companion)",
     "MiniMax H3",
     "HunyuanVideo 1.5",
     "LongCat-Video",
@@ -152,7 +242,49 @@ DEFAULT_NO_MODELS = (
     "Higgs Boson",
     "TTS-Audio-Suite",
     "OldTimeRadio",
+    "Qwen-Image 2.1 INT8-convrot",
+    "Qwen-Image 2.1 Turbo INT8-convrot",
+    "Qwen-Image 2.1 NVFP4",
+    "Qwen-Image 2.1 Turbo NVFP4",
+    "Qwen3VL-8B text encoder (Qwen-Image 2.1 companion)",
+    "Qwen-Image 2.1 VAE BF16",
 )
+
+# Research-lane rows: opt-in NVIDIA exploration the operator pulls by hand. Every row is
+# a non-default, and column 3 is the license name grepped before a download.
+RESEARCH_LANE_MODELS = (
+    "ArtiFixer",
+    "Fixer",
+    "Lyra-1",
+    "Lyra-2.0",
+    "PixelUMM",
+    "GEN3C",
+    "LuxDiT",
+    "InfiniCube",
+    "Cosmos-Drive-Dreams",
+    "DVLT",
+)
+
+RESEARCH_ROW_LABEL = "(research lane, opt-in)"
+
+RESEARCH_LANE_LICENSES = {
+    "ArtiFixer": "NVIDIA One-Way Noncommercial License",
+    "Fixer": "NVIDIA Open Model License",
+    "Lyra-1": "NVIDIA Open Model License",
+    "Lyra-2.0": "NVIDIA Internal Scientific Research and Development Model License",
+    "PixelUMM": "NVIDIA One-Way Noncommercial License",
+    "GEN3C": "NVIDIA Open Model License",
+    "LuxDiT": "NVIDIA OneWay Noncommercial License",
+    "InfiniCube": "Waymo Dataset License Agreement for Non-Commercial Use",
+    "Cosmos-Drive-Dreams": "Apache-2.0 code; Cosmos checkpoints carry their own NVIDIA terms",
+    "DVLT": "NVIDIA License (non-commercial)",
+}
+
+# Weights with no commercial grant: their output never goes to monetized YouTube.
+NONCOMMERCIAL_RESEARCH_MODELS = ("ArtiFixer", "PixelUMM", "LuxDiT", "DVLT")
+
+# Cards that state commercial use is allowed; the stack still does not promote them.
+OPEN_MODEL_RESEARCH_MODELS = ("Fixer", "Lyra-1", "GEN3C")
 
 
 def _read(path: Path) -> str:
@@ -217,6 +349,59 @@ def test_klein_9b_not_youtube_ok() -> None:
                 assert "FLUX Non-Commercial" in row
 
 
+def test_flux3_klein_is_kommunity_not_apache() -> None:
+    """FLUX 3 rows carry the Kommunity license and never claim Apache 2.0."""
+    for path in (LICENSE_ROOT, LICENSE_DOCS):
+        rows = []
+        for row in _table_rows(_read(path)):
+            cells = [c.strip() for c in row.strip("|").split("|")]
+            if len(cells) >= 9 and "FLUX 3 Image Klein" in row:
+                rows.append((row, cells))
+        assert len(rows) >= 4, path
+        for row, cells in rows:
+            assert "FLUX Kommunity License" in row, row
+            assert "Apache 2.0" not in row, row
+            assert cells[3].startswith("Yes"), row
+            assert cells[8] == "No", row
+
+
+def test_flux3_klein_is_not_the_default_still() -> None:
+    """Docs keep Apache Klein 4B as the default and FLUX 3 as opt-in Kommunity."""
+    for path in (LICENSE_ROOT, LICENSE_DOCS):
+        text = _read(path)
+        assert "Kommunity" in text, path
+        assert "Klein 4B" in text, path
+        lower = text.lower()
+        assert "opt-in" in lower, path
+        assert "not legal advice" in lower, path
+
+
+def test_qwen_image_21_is_research_license_not_apache() -> None:
+    """Qwen-Image 2.1 rows carry the research license and never claim Apache 2.0."""
+    for path in (LICENSE_ROOT, LICENSE_DOCS):
+        rows = []
+        for row in _table_rows(_read(path)):
+            cells = [c.strip() for c in row.strip("|").split("|")]
+            if len(cells) >= 9 and "Qwen-Image 2.1" in cells[0]:
+                rows.append((row, cells))
+        assert len(rows) >= 6, f"{path.name} expected the six Qwen-Image 2.1 rows"
+        for row, cells in rows:
+            assert "Qwen RESEARCH LICENSE AGREEMENT" in row, row
+            assert "Apache 2.0" not in row, row
+            assert cells[3].startswith("Yes"), row
+            assert cells[4] == "No", row
+            assert cells[8] == "No", row
+
+
+def test_qwen_image_21_is_not_the_default_still() -> None:
+    """Apache Klein 4B stays the default still; Qwen-Image 2.1 stays opt-in research weights."""
+    for path in (LICENSE_ROOT, LICENSE_DOCS):
+        lower = _read(path).lower()
+        assert "qwen research license agreement" in lower, path
+        assert "commercial use" in lower, path
+        assert "klein 4b remains the apache default still" in lower, path
+
+
 def test_banned_podcast_rows_us_not_ok() -> None:
     names = (
         "F5-TTS official weights",
@@ -256,3 +441,96 @@ def test_minimax_h3_us_excluded() -> None:
                 assert cells[3].startswith("No"), row
                 assert cells[4] == "No", row
                 assert cells[8] == "No", row
+
+
+def _research_rows(text: str) -> dict[str, list[str]]:
+    """Research-lane table rows keyed by the bare model name."""
+    rows: dict[str, list[str]] = {}
+    for row in _table_rows(text):
+        cells = [c.strip() for c in row.strip("|").split("|")]
+        if len(cells) == 9 and cells[0].endswith(RESEARCH_ROW_LABEL):
+            rows[cells[0][: -len(RESEARCH_ROW_LABEL)].strip()] = cells
+    return rows
+
+
+def test_nvidia_research_rows_exist_and_are_never_defaults() -> None:
+    for path in (LICENSE_ROOT, LICENSE_DOCS):
+        rows = _research_rows(_read(path))
+        for name in RESEARCH_LANE_MODELS:
+            assert name in rows, f"{path.name} missing research row {name!r}"
+            assert rows[name][8] == "No", f"{path.name} research row {name!r} must not be a default"
+
+
+def test_nvidia_research_rows_state_the_governing_license() -> None:
+    for path in (LICENSE_ROOT, LICENSE_DOCS):
+        rows = _research_rows(_read(path))
+        for name, license_name in RESEARCH_LANE_LICENSES.items():
+            assert license_name in rows[name][2], f"{path.name} {name!r} license={rows[name][2]!r}"
+
+
+def test_nvidia_research_noncommercial_rows_bar_monetized_output() -> None:
+    """A row whose weights carry no commercial grant never says Yes to monetized YouTube."""
+    for path in (LICENSE_ROOT, LICENSE_DOCS):
+        rows = _research_rows(_read(path))
+        for name in NONCOMMERCIAL_RESEARCH_MODELS:
+            cells = rows[name]
+            assert cells[3] == "Yes (research and personal use only)", cells
+            assert cells[4] == "No", cells
+
+
+def test_nvidia_research_open_model_rows_cite_the_card() -> None:
+    for path in (LICENSE_ROOT, LICENSE_DOCS):
+        rows = _research_rows(_read(path))
+        for name in OPEN_MODEL_RESEARCH_MODELS:
+            cells = rows[name]
+            assert cells[3].startswith("Yes"), cells
+            assert cells[4].startswith("Yes per card"), cells
+            assert "not a promoted lab pick" in cells[4], cells
+
+
+def test_lyra_2_is_internal_rd_only() -> None:
+    for path in (LICENSE_ROOT, LICENSE_DOCS):
+        cells = _research_rows(_read(path))["Lyra-2.0"]
+        assert cells[3] == "Yes (non-production internal R&D only)", cells
+        assert cells[4] == "No", cells
+        assert cells[7] == "no deployment, no redistribution, no works for sale or distribution", cells
+
+
+def test_infinicube_and_cosmos_drive_dreams_are_confirm_before_use() -> None:
+    for path in (LICENSE_ROOT, LICENSE_DOCS):
+        rows = _research_rows(_read(path))
+        infinicube = rows["InfiniCube"]
+        assert "Waymo Open Dataset derivative" in infinicube[2], infinicube
+        assert infinicube[4].startswith("No"), infinicube
+        assert "commercial use of the weights is prohibited" in infinicube[4], infinicube
+        cosmos = rows["Cosmos-Drive-Dreams"]
+        assert "Apache-2.0 code" in cosmos[2], cosmos
+        assert "confirm before use" in cosmos[2], cosmos
+        assert cosmos[4].startswith("No"), cosmos
+        assert "confirm" in cosmos[4].lower(), cosmos
+
+
+def test_research_lane_footnote_names_the_promoted_catalog() -> None:
+    for path in (LICENSE_ROOT, LICENSE_DOCS):
+        text = _read(path)
+        assert "NVIDIA research-lane footnote" in text, path
+        assert "3DGRUT" in text, path
+        assert "ships no checkpoint" in text, path
+        assert "research-lane only" in text, path
+        assert (
+            "never fetched by `download-models`, never keep-set protected, "
+            "never pinned in a promoted workflow" in text
+        ), path
+        assert (
+            "Klein 4B stills, Wan 2.2 silent motion, LTX-2.5 AV, TRELLIS.2, and TripoSplat" in text
+        ), path
+
+
+def test_docs_research_bucket_links_the_declined_list() -> None:
+    """The operator page buckets the lane and points at the declined-integrations page."""
+    text = _read(LICENSE_DOCS)
+    assert "| **Opt-in research (NVIDIA)** |" in text, LICENSE_DOCS
+    assert "reference/declined-integrations.md" in text, LICENSE_DOCS
+    lower = text.lower()
+    assert "local experimentation" in lower, LICENSE_DOCS
+    assert "not legal advice" in lower, LICENSE_DOCS

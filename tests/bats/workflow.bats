@@ -19,12 +19,17 @@ teardown() {
 #######################################
 # Resolve a shipped lab JSON under workflows/_lab.
 # Arguments:
-#   $1  basename (e.g. klein-still-draft-lab-example.json)
+#   $1  basename (e.g. photos/still-draft.json)
 # Outputs:
 #   Absolute path on stdout
 #######################################
 lab_wf() {
-  find "${REPO_ROOT}/workflows/_lab" -name "${1:?}" -print -quit
+  local rel="${1:?}"
+  if [[ -f ${REPO_ROOT}/workflows/_lab/${rel} ]]; then
+    printf '%s\n' "${REPO_ROOT}/workflows/_lab/${rel}"
+    return 0
+  fi
+  find "${REPO_ROOT}/workflows/_lab" -name "$(basename "${rel}")" -print -quit
 }
 
 @test "gitignore hides operator _user graphs and local media" {
@@ -66,11 +71,71 @@ lab_wf() {
   [ "${status}" -eq 1 ]
   run git check-ignore -q workflows/_user/README.md
   [ "${status}" -eq 1 ]
-  run git check-ignore -q workflows/klein-still-draft-lab-example.json
+  run git check-ignore -q workflows/photos/still-draft.json
   [ "${status}" -eq 1 ]
-  run git check-ignore -q workflows/_lab/klein/klein-still-draft-lab-example.json
+  run git check-ignore -q workflows/_lab/photos/still-draft.json
   [ "${status}" -eq 1 ]
   run git check-ignore -q workflows/klein/_user/secret.json
+  [ "${status}" -eq 0 ]
+}
+
+@test "gitignore hides coverage xml, playwright actuals, dotenv variants, and URL clones" {
+  local gi="${REPO_ROOT}/.gitignore"
+  run grep -F '.coverage.*' "${gi}"
+  [ "${status}" -eq 0 ]
+  run grep -F 'coverage.xml' "${gi}"
+  [ "${status}" -eq 0 ]
+  run grep -F 'docs-site/tests/visual/actuals/' "${gi}"
+  [ "${status}" -eq 0 ]
+  run grep -F 'playwright-report/' "${gi}"
+  [ "${status}" -eq 0 ]
+  run grep -F '/https:/' "${gi}"
+  [ "${status}" -eq 0 ]
+  run grep -F '.env.*' "${gi}"
+  [ "${status}" -eq 0 ]
+  run grep -F '!.env.example' "${gi}"
+  [ "${status}" -eq 0 ]
+  cd "${REPO_ROOT}"
+  run git check-ignore -q coverage.xml
+  [ "${status}" -eq 0 ]
+  run git check-ignore -q .coverage.1
+  [ "${status}" -eq 0 ]
+  run git check-ignore -q docs-site/tests/visual/actuals/foo.png
+  [ "${status}" -eq 0 ]
+  run git check-ignore -q playwright-report/index.html
+  [ "${status}" -eq 0 ]
+  run git check-ignore -q .env.production
+  [ "${status}" -eq 0 ]
+  run git check-ignore -q .env.example
+  [ "${status}" -eq 1 ]
+  run git check-ignore -q 'https:/github.com/example.git'
+  [ "${status}" -eq 0 ]
+}
+
+@test "gitignore tracks shared vscode files and ignores local vscode state" {
+  local gi="${REPO_ROOT}/.gitignore"
+  run grep -F '.vscode/*' "${gi}"
+  [ "${status}" -eq 0 ]
+  run grep -F '!.vscode/extensions.json' "${gi}"
+  [ "${status}" -eq 0 ]
+  run grep -F '!.vscode/settings.json' "${gi}"
+  [ "${status}" -eq 0 ]
+  run grep -F '!.vscode/tasks.json' "${gi}"
+  [ "${status}" -eq 0 ]
+  run grep -F '!.vscode/launch.json' "${gi}"
+  [ "${status}" -eq 0 ]
+  cd "${REPO_ROOT}"
+  run git check-ignore -q .vscode/extensions.json
+  [ "${status}" -eq 1 ]
+  run git check-ignore -q .vscode/settings.json
+  [ "${status}" -eq 1 ]
+  run git check-ignore -q .vscode/tasks.json
+  [ "${status}" -eq 1 ]
+  run git check-ignore -q .vscode/launch.json
+  [ "${status}" -eq 1 ]
+  run git check-ignore -q .vscode/.env
+  [ "${status}" -eq 0 ]
+  run git check-ignore -q .vscode/foo.json
   [ "${status}" -eq 0 ]
 }
 
@@ -82,35 +147,46 @@ lab_wf() {
   [[ ! -f ${REPO_ROOT}/docs/h3-films.md ]]
 }
 
-@test "shorts lab graphs are 120-frame US-safe I2V with last-frame prefix" {
+@test "shorts lab graphs are concat-safe US-safe I2V with last-frame prefix" {
   local shorts_yaml="${REPO_ROOT}/workflows/shorts"
   local lab="${REPO_ROOT}/workflows/_lab"
   local dir="${REPO_ROOT}/workflows"
   local wf wan ltx
-  [[ -f $(lab_wf film-go-see-90s-run-lab-example.json) ]]
-  [[ -f $(lab_wf film-still-here-90s-lab-example.json) ]]
-  [[ -f $(lab_wf film-switchyard-90s-lab-example.json) ]]
-  [[ -f $(lab_wf wan-i2v-shot-lab-example.json) ]]
-  [[ -f $(lab_wf ltx-i2v-shot-lab-example.json) ]]
+  [[ -f $(lab_wf film/go-see/feature.json) ]]
+  [[ -f $(lab_wf film/still-here/feature.json) ]]
+  [[ -f $(lab_wf film/switchyard/feature.json) ]]
+  local slug
+  for slug in go-see still-here switchyard tide-table night-oven glasshouse last-lane breakwater; do
+    [[ -f ${lab}/film/${slug}/00-plate.json ]]
+  done
+  for slug in tide-table night-oven glasshouse last-lane breakwater; do
+    [[ -f ${lab}/film/${slug}/act-01.json ]]
+  done
+  [[ -f $(lab_wf video/silent/still-to-shot.json) ]]
+  [[ -f $(lab_wf video/av/still-to-shot.json) ]]
   [[ ! -f ${dir}/still-studio-lab-example.json ]]
   [[ ! -f ${dir}/wan-shot-lab-example.json ]]
   [[ ! -f ${shorts_yaml}/bridge-wan-lab-example.json ]]
   [[ -f ${shorts_yaml}/go-see.shots.yaml ]]
-  run grep -R -E 'z_image_turbo|FLUX\.2-dev|klein-9b|flux-2-klein-9b|MiniMax|Seedance|Kling' "${dir}"
+  run grep -R -E 'MiniMax|Seedance|Kling' "${dir}"
   [ "${status}" -ne 0 ]
-  while IFS= read -r wf; do
-    run python3 -c "import json,os; p='${wf}'; d=json.load(open(p)); assert d.get('id')==os.path.splitext(os.path.basename(p))[0]"
-    [ "${status}" -eq 0 ]
-  done < <(find "${lab}/shorts" -name '*-lab-example.json')
-  wan="$(lab_wf wan-i2v-shot-lab-example.json)"
-  ltx="$(lab_wf ltx-i2v-shot-lab-example.json)"
+  run python3 -c "
+import json, os
+from pathlib import Path
+lab = Path('${lab}') / 'shorts'
+for wf in sorted(lab.glob('*.json')):
+    d = json.loads(wf.read_text(encoding='utf-8'))
+    assert d.get('id') == os.path.splitext(wf.name)[0], wf
+"
+  wan="$(lab_wf video/silent/still-to-shot.json)"
+  ltx="$(lab_wf video/av/still-to-shot.json)"
   run python3 -c "
 import json
 w=json.load(open('${wan}'))
 l=json.load(open('${ltx}'))
 assert any(n.get('type')=='Wan22ImageToVideoLatent' and n['widgets_values'][2]==120 for n in w['nodes'])
-assert any(n.get('type')=='LTXVImgToVideo' and n['widgets_values'][2]==120 for n in l['nodes'])
-assert any(n.get('type')=='LTXVEmptyLatentAudio' and n['widgets_values'][0]==120 for n in l['nodes'])
+assert any(n.get('type')=='LTXVImgToVideo' and n['widgets_values'][2]==121 for n in l['nodes'])
+assert any(n.get('type')=='LTXVEmptyLatentAudio' and n['widgets_values'][0]==121 for n in l['nodes'])
 for g in (w, l):
     vhs=next(n for n in g['nodes'] if n.get('type')=='VHS_VideoCombine')
     assert float(vhs['widgets_values']['frame_rate'])==24
@@ -125,15 +201,8 @@ for g in (w, l):
   [ "${status}" -eq 0 ]
 }
 
-@test "lab-example workflows parse, name pattern, banned strings, no overlaps" {
-  local wf dir="${REPO_ROOT}/workflows"
-  local n=0
-  local -a files=()
-  while IFS= read -r wf; do
-    files+=("${wf}")
-  done < <(find "${dir}/_lab" -name '*-lab-example.json' | sort)
-  [[ ${#files[@]} -ge 8 ]]
-
+@test "lab workflows parse, name pattern, banned strings, no overlaps" {
+  local dir="${REPO_ROOT}/workflows"
   for gone in \
     ltx-i2v-30s-lab-example.json \
     ltx-t2v-60s-lab-example.json \
@@ -148,41 +217,9 @@ for g in (w, l):
     dream-house-lab-example.json; do
     [[ ! -f ${dir}/${gone} ]]
   done
-
-  for wf in "${files[@]}"; do
-    n=$((n + 1))
-    run python3 -c "import json; json.load(open('${wf}'))"
-    [ "${status}" -eq 0 ]
-    run python3 -c "import json,os; p='${wf}'; d=json.load(open(p)); assert d.get('id')==os.path.splitext(os.path.basename(p))[0]"
-    [ "${status}" -eq 0 ]
-    run grep -E 'z_image_turbo|FLUX\.2-dev|klein-9b|flux-2-klein-9b|MiniMax|Seedance|Kling' "${wf}"
-    [ "${status}" -ne 0 ]
-    # DCC envelopes were not in the old top-level AABB glob; groups test still covers them.
-    if [[ ${wf} == */_lab/dcc/* ]]; then
-      continue
-    fi
-    run python3 -c "
-import json
-pad = 20
-d = json.load(open('${wf}'))
-boxes = []
-for n in d['nodes']:
-    x, y = n['pos']
-    s = n.get('size', [200, 100])
-    if isinstance(s, dict):
-        w, h = float(s.get('0', 200)), float(s.get('1', 100))
-    else:
-        w, h = float(s[0]), float(s[1])
-    boxes.append((n['id'], n['type'], x - pad, y - pad, x + w + pad, y + h + pad))
-for i in range(len(boxes)):
-    for j in range(i + 1, len(boxes)):
-        a, b = boxes[i], boxes[j]
-        if a[2] < b[4] and a[4] > b[2] and a[3] < b[5] and a[5] > b[3]:
-            raise SystemExit(f'overlap {a[0]}({a[1]}) vs {b[0]}({b[1]})')
-"
-    [ "${status}" -eq 0 ]
-  done
-  [[ ${n} -ge 8 ]]
+  run python3 "${REPO_ROOT}/tests/python/_audit_lab_graphs.py" "${REPO_ROOT}"
+  [ "${status}" -eq 0 ]
+  [[ ${output} == *"audited "* ]]
 }
 
 @test "suite lab graphs stamp App Mode linearData to live node ids" {
@@ -213,7 +250,7 @@ for path in paths:
 
 @test "still lab graphs use Klein 4B Apache weights and flux2 CLIP" {
   local wf path draft hero
-  for wf in klein-still-draft-lab-example.json klein-still-hero-lab-example.json klein-still-daily-lab-example.json; do
+  for wf in photos/still-draft.json photos/still-hero.json photos/still-daily.json photos/still-studio.json; do
     path="$(lab_wf "${wf}")"
     [[ -f ${path} ]]
     run grep -F 'flux-2-klein-4b-fp8.safetensors' "${path}"
@@ -229,8 +266,8 @@ for path in paths:
     run grep -F 'SaveImage' "${path}"
     [ "${status}" -eq 0 ]
   done
-  draft="$(lab_wf klein-still-draft-lab-example.json)"
-  hero="$(lab_wf klein-still-hero-lab-example.json)"
+  draft="$(lab_wf photos/still-draft.json)"
+  hero="$(lab_wf photos/still-hero.json)"
   run grep -F 'ez_still_draft' "${draft}"
   [ "${status}" -eq 0 ]
   run grep -F '768' "${draft}"
@@ -243,21 +280,22 @@ d=json.load(open('${draft}'))
 h=json.load(open('${hero}'))
 def pos(g):
     enh=next(n for n in g['nodes'] if n.get('type')=='EZKleinPromptEnhance')
-    return enh['widgets_values'][0]
+    v=enh['widgets_values']
+    return v[1] if len(v)>=7 else v[0]
 assert pos(d)==pos(h)
 assert 'photoreal still' in pos(d)
 assert 'techno wizard' in pos(d)
 assert 'no logos, no text' not in pos(d)
 assert any(n.get('type')=='KSampler' and n['widgets_values'][2]==4 for n in d['nodes'])
 assert any(n.get('type')=='EmptyFlux2LatentImage' and n['widgets_values'][2]==2 for n in d['nodes'])
-assert any(n.get('type')=='EZKleinPromptEnhance' and n['widgets_values'][1] is True for n in d['nodes'])
+assert any(n.get('type')=='EZKleinPromptEnhance' and (n['widgets_values'][2] if len(n['widgets_values'])>=7 else n['widgets_values'][1]) is True for n in d['nodes'])
 "
   [ "${status}" -eq 0 ]
 }
 
 @test "wan lab graphs use 5B Apache weights, 121 frames, VHS" {
   local wf path i2v t2v shot
-  for wf in wan-i2v-5s-lab-example.json wan-t2v-5s-lab-example.json; do
+  for wf in video/silent/still-to-video-5s.json video/silent/text-to-video-5s.json; do
     path="$(lab_wf "${wf}")"
     [[ -f ${path} ]]
     run grep -F 'wan2.2_ti2v_5B_fp16.safetensors' "${path}"
@@ -282,9 +320,9 @@ assert vhs[0]['widgets_values']['save_output'] is True
 "
     [ "${status}" -eq 0 ]
   done
-  i2v="$(lab_wf wan-i2v-5s-lab-example.json)"
-  t2v="$(lab_wf wan-t2v-5s-lab-example.json)"
-  shot="$(lab_wf wan-i2v-shot-lab-example.json)"
+  i2v="$(lab_wf video/silent/still-to-video-5s.json)"
+  t2v="$(lab_wf video/silent/text-to-video-5s.json)"
+  shot="$(lab_wf video/silent/still-to-shot.json)"
   run grep -F 'ez_shot_01' "${shot}"
   [ "${status}" -eq 0 ]
   run grep -F 'Motion / prompt' "${i2v}"
@@ -298,24 +336,28 @@ assert loads[0].get('mode')==0
 look=[n for n in d['nodes'] if n.get('type')=='CLIPTextEncode' and n.get('title')=='Positive']
 assert not look
 enh=next(n for n in d['nodes'] if n.get('type')=='EZWanPromptEnhance')
-assert enh['widgets_values'][1] is True
-assert enh['widgets_values'][2]=='i2v'
-assert 'dollies' in enh['widgets_values'][0].lower() or 'dolly' in enh['widgets_values'][0].lower() or 'push' in enh['widgets_values'][0].lower()
+ev=enh['widgets_values']
+assert (ev[2] if len(ev)>=7 else ev[1]) is True
+assert (ev[3] if len(ev)>=7 else ev[2])=='i2v'
+et=(ev[1] if len(ev)>=7 else ev[0]).lower()
+assert 'dollies' in et or 'dolly' in et or 'push' in et
 t=json.load(open('${t2v}'))
 tl=[n for n in t['nodes'] if n.get('type')=='LoadImage']
 assert tl and tl[0].get('mode')==4
 tenh=next(n for n in t['nodes'] if n.get('type')=='EZWanPromptEnhance')
-assert tenh['widgets_values'][2]=='t2v'
-assert 'dollies' in tenh['widgets_values'][0].lower() or 'dolly' in tenh['widgets_values'][0].lower() or 'camera' in tenh['widgets_values'][0].lower()
-assert 'YouTube 16:9 still:' not in tenh['widgets_values'][0]
-assert 'score' not in tenh['widgets_values'][0].lower()
+tv=tenh['widgets_values']
+tt=(tv[1] if len(tv)>=7 else tv[0])
+assert (tv[3] if len(tv)>=7 else tv[2])=='t2v'
+assert 'dollies' in tt.lower() or 'dolly' in tt.lower() or 'camera' in tt.lower()
+assert 'YouTube 16:9 still:' not in tt
+assert 'score' not in tt.lower()
 "
   [ "${status}" -eq 0 ]
 }
 
-@test "ltx hero graphs use 2.5 distilled pack, 121 frames, VHS, CLIP ltxv" {
+@test "ltx hero graphs use 2.5 distilled pack, 193 frames, VHS, CLIP ltxv" {
   local wf path i2v t2v
-  for wf in ltx-i2v-5s-lab-example.json ltx-t2v-5s-lab-example.json; do
+  for wf in video/av/still-to-video-8s.json video/av/text-to-video-8s.json; do
     path="$(lab_wf "${wf}")"
     [[ -f ${path} ]]
     run grep -F 'ltx-2.5-22b-distilled-transformer-comfy-int8-convrot.safetensors' "${path}"
@@ -337,9 +379,9 @@ vlen=None
 for n in d['nodes']:
     if n.get('type') in ('EmptyLTXVLatentVideo','LTXVImgToVideo'):
         vlen=int(n['widgets_values'][2]); break
-assert vlen==121, vlen
+assert vlen==193, vlen
 ea=next(n for n in d['nodes'] if n.get('type')=='LTXVEmptyLatentAudio')
-assert int(ea['widgets_values'][0])==121
+assert int(ea['widgets_values'][0])==193
 vhs=[n for n in d['nodes'] if n.get('type')=='VHS_VideoCombine']
 assert len(vhs)==1
 assert vhs[0]['widgets_values']['format']=='video/h264-mp4'
@@ -351,23 +393,26 @@ assert 'preview' in (vhs[0].get('title') or '').lower()
 "
     [ "${status}" -eq 0 ]
   done
-  i2v="$(lab_wf ltx-i2v-5s-lab-example.json)"
-  t2v="$(lab_wf ltx-t2v-5s-lab-example.json)"
+  i2v="$(lab_wf video/av/still-to-video-8s.json)"
+  t2v="$(lab_wf video/av/text-to-video-8s.json)"
   run python3 -c "
 import json
 d=json.load(open('${i2v}'))
 loads=[n for n in d['nodes'] if n.get('type')=='LoadImage']
 assert loads and loads[0]['widgets_values'][0]=='example.png'
 enh=next(n for n in d['nodes'] if n.get('type')=='EZLTXPromptEnhance')
-assert enh['widgets_values'][1] is True
-assert enh['widgets_values'][2]=='i2v'
-text=enh['widgets_values'][0].lower()
+ev=enh['widgets_values']
+assert (ev[2] if len(ev)>=8 else ev[1]) is True
+assert (ev[3] if len(ev)>=8 else ev[2])=='i2v'
+text=(ev[1] if len(ev)>=8 else ev[0]).lower()
 assert 'footsteps' in text or 'wind' in text or 'breeze' in text
 assert 'no score' in text or 'no music' in text
 t=json.load(open('${t2v}'))
 tenh=next(n for n in t['nodes'] if n.get('type')=='EZLTXPromptEnhance')
-assert 'YouTube 16:9 still:' not in tenh['widgets_values'][0]
-assert 'wind' in tenh['widgets_values'][0].lower() or 'traffic' in tenh['widgets_values'][0].lower()
+tv=tenh['widgets_values']
+tt=(tv[1] if len(tv)>=8 else tv[0])
+assert 'YouTube 16:9 still:' not in tt
+assert 'wind' in tt.lower() or 'traffic' in tt.lower()
 "
   [ "${status}" -eq 0 ]
 }
@@ -377,9 +422,9 @@ assert 'wind' in tenh['widgets_values'][0].lower() or 'traffic' in tenh['widgets
 import json
 from pathlib import Path
 root = Path('${REPO_ROOT}/workflows')
-stale = ('~10 s', 'tea house', 'sketch', 'STILL DRAFT/HERO', 'bridge-wan', 'still-studio')
+stale = ('~10 s', 'tea house', 'sketch', 'STILL DRAFT/HERO', 'bridge-wan')
 seen = []
-for p in sorted(root.rglob('*-lab-example.json')):
+for p in sorted((root / '_lab').rglob('*.json')):
     d = json.loads(p.read_text())
     desc = d.get('extra', {}).get('lab_description') or ''
     note = d.get('extra', {}).get('lab_note') or ''
@@ -389,26 +434,34 @@ for p in sorted(root.rglob('*-lab-example.json')):
     for s in stale:
         assert s not in blob, (p.name, s)
     seen.append(p.stem)
-    if p.stem == 'wan-i2v-5s-lab-example':
+    rel = p.relative_to(root / '_lab').with_suffix('').as_posix()
+    if rel == 'video/silent/still-to-video-5s':
         assert '121' in desc
-        assert 'wan-i2v-shot-lab-example' in note
-    if p.stem == 'wan-t2v-5s-lab-example':
+        assert 'video/silent/still-to-shot' in note
+    if rel == 'video/silent/text-to-video-5s':
         assert 'T2V' in desc
         assert 'bypassed' in note.lower()
-    if p.stem == 'wan-i2v-shot-lab-example':
+    if rel == 'video/silent/still-to-shot':
         assert '120' in desc
         assert 'ez_shot_01' in note
-    if p.stem == 'ltx-i2v-shot-lab-example':
-        assert '120' in desc
-    if p.stem == 'klein-still-draft-lab-example':
-        assert 'klein-still-hero-lab-example' in note
-    if p.stem == 'film-go-see-90s-run-lab-example':
-        assert 'parkour' in desc
+    if rel == 'video/av/still-to-shot':
+        assert '121' in desc
+    if rel == 'photos/still-draft':
+        assert 'photos/still-hero' in note
+    if rel == 'photos/still-studio':
+        assert 'Format' in note or 'format' in note.lower()
+        assert '1280' in note
+    if rel == 'film/go-see/feature':
+        assert 'parkour' in desc or 'parkour' in note.lower()
         assert 'one-click' in desc.lower() or 'queue once' in note.lower()
-assert 'klein-still-draft-lab-example' in seen
-assert 'film-go-see-90s-run-lab-example' in seen
-assert 'klein-shorts-still-lab-example' in seen
-assert 'ltx-broll-ambient-lab-example' in seen
+    if rel == 'film/go-see/00-plate':
+        assert 'identity plate' in desc.lower()
+        assert 'ez_gosee_plate' in note
+assert 'still-draft' in seen
+assert 'feature' in seen
+assert '00-plate' in seen
+assert 'shorts-still' in seen
+assert 'broll-ambient' in seen
 "
   [ "${status}" -eq 0 ]
 }
@@ -419,7 +472,7 @@ import json
 from pathlib import Path
 root = Path('${REPO_ROOT}/workflows')
 video = 0
-for p in sorted(root.rglob('*-lab-example.json')):
+for p in sorted((root / '_lab').rglob('*.json')):
     d = json.loads(p.read_text())
     vhs_nodes = [n for n in d['nodes'] if n.get('type')=='VHS_VideoCombine']
     if not vhs_nodes:
@@ -432,7 +485,9 @@ for p in sorted(root.rglob('*-lab-example.json')):
         assert prefix.startswith('ez_'), (p.name, prefix)
         assert 'preview' in (vhs.get('title') or '').lower(), p.name
     if any(n.get('type')=='LTXVSeparateAVLatent' for n in d['nodes']):
-        assert any(n.get('type')=='LTXVAudioVAEDecode' for n in d['nodes']), p.name
+        has_decode = any(n.get('type')=='LTXVAudioVAEDecode' for n in d['nodes'])
+        has_load = any(n.get('type')=='LoadAudio' for n in d['nodes'])
+        assert has_decode or has_load, p.name
         for vhs in vhs_nodes:
             audio = next(i for i in vhs['inputs'] if i.get('name')=='audio')
             assert audio.get('link') is not None, p.name
@@ -445,36 +500,41 @@ assert video >= 7, video
   local dir="${REPO_ROOT}/workflows"
   local wf
   for wf in \
-    klein-shorts-still-lab-example.json \
-    wan-shorts-i2v-lab-example.json \
-    ltx-shorts-i2v-lab-example.json \
-    klein-thumbnail-lab-example.json \
-    klein-product-packshot-lab-example.json \
-    klein-before-after-lab-example.json \
-    klein-style-lock-lab-example.json \
-    wan-bumper-loop-lab-example.json \
-    ltx-broll-ambient-lab-example.json \
-    klein-storyboard-6up-lab-example.json \
-    klein-endcard-cta-lab-example.json \
-    klein-quote-bg-lab-example.json \
-    klein-og-blog-lab-example.json \
-    klein-podcast-cover-lab-example.json \
-    klein-banner-wide-lab-example.json \
-    klein-ig-square-lab-example.json \
-    klein-hook-still-lab-example.json \
-    klein-lower-third-bg-lab-example.json \
-    klein-food-tabletop-lab-example.json \
-    klein-lighting-trio-lab-example.json \
-    klein-time-of-day-lab-example.json \
-    klein-camera-angles-lab-example.json \
-    klein-color-moods-lab-example.json \
-    wan-orbit-i2v-lab-example.json \
-    wan-push-in-i2v-lab-example.json \
-    wan-parallax-i2v-lab-example.json \
-    wan-sticker-loop-lab-example.json \
-    ltx-weather-broll-lab-example.json \
-    ltx-interior-ambience-lab-example.json \
-    ltx-hook-av-lab-example.json; do
+    photos/shorts-still.json \
+    video/silent/shorts-still-5s.json \
+    video/av/shorts-still-8s.json \
+    photos/thumbnail.json \
+    photos/product-packshot.json \
+    photos/before-after.json \
+    photos/style-lock.json \
+    video/loops/bumper-loop.json \
+    video/av/broll-ambient.json \
+    photos/storyboard-6up.json \
+    photos/endcard-cta.json \
+    photos/quote-bg.json \
+    photos/open-graph.json \
+    photos/podcast-cover.json \
+    photos/banner-wide.json \
+    photos/instagram-square.json \
+    photos/hook-still.json \
+    photos/lower-third-bg.json \
+    photos/food-tabletop.json \
+    photos/lighting-trio.json \
+    photos/time-of-day.json \
+    photos/camera-angles.json \
+    photos/color-moods.json \
+    video/silent/orbit-still-5s.json \
+    video/silent/push-in-still-5s.json \
+    video/silent/parallax-still-5s.json \
+    video/loops/sticker-loop.json \
+    video/av/weather-broll.json \
+    video/av/interior-ambience.json \
+    video/av/hook-av.json \
+    video/av/dialogue-8s.json \
+    video/av/multishot-8s.json \
+    video/av/product-hero.json \
+    video/av/first-last-8s.json \
+    video/av/audio-to-video-8s.json; do
     [[ -f $(lab_wf "${wf}") ]]
   done
 }
@@ -485,7 +545,8 @@ assert video >= 7, video
   local -a files=()
   while IFS= read -r wf; do
     files+=("${wf}")
-  done < <(find "${dir}/_lab" -name '*-lab-example.json' | sort)
+  done < <(find "${dir}/_lab" -name '*.json' | sort)
+  [[ ${#files[@]} -gt 8 ]]
   for wf in "${files[@]}"; do
     run python3 -c "
 import json, os
@@ -498,14 +559,22 @@ clips=[n for n in d['nodes'] if n.get('type')=='CLIPTextEncode']
 ace=[n for n in d['nodes'] if n.get('type')=='TextEncodeAceStepAudio1.5']
 zero=[n for n in d['nodes'] if n.get('type')=='ConditioningZeroOut']
 unets=[n for n in d['nodes'] if n.get('type')=='UNETLoader']
+trellis=[n for n in d['nodes'] if n.get('type')=='Trellis2Conditioning']
+qwen=[n for n in d['nodes'] if n.get('type')=='TextEncodeQwenImage21']
 # Visual graphs use two CLIP encodes. Podcast beds use two ACE encodes.
 # Rap graphs follow Comfy-Org ACE-Step 1.5: one encode + ConditioningZeroOut.
 # No-UNET inspire Apps (Prompt Forge / Beat Sheet) have neither.
-if unets:
+# Native TRELLIS uses Trellis2Conditioning, not CLIPTextEncode.
+# Qwen-Image 2.1 carries positive and negative in one TextEncodeQwenImage21.
+if unets and not trellis and not qwen:
     assert len(clips)>=2 or len(ace)>=2 or (len(ace)>=1 and len(zero)>=1), p
 for n in clips:
     text=(n.get('widgets_values') or [''])[0]
     assert isinstance(text,str) and text.strip()
+for n in qwen:
+    vals=n.get('widgets_values') or []
+    assert len(vals)>=2 and str(vals[0]).strip() and str(vals[1]).strip(), p
+    assert isinstance(vals[2], int) and vals[2] > 0, p
 for n in ace:
     tags=(n.get('widgets_values') or [''])[0]
     assert isinstance(tags,str) and tags.strip()
@@ -516,11 +585,11 @@ assert isinstance(d.get('extra',{}).get('lab_note'), str) and d['extra']['lab_no
 }
 
 @test "operator app graphs: still settings, gif ping-pong loop, dream-house pack" {
-  local daily gif house clay
-  daily="$(lab_wf klein-still-daily-lab-example.json)"
-  gif="$(lab_wf wan-gif-loop-lab-example.json)"
-  house="$(lab_wf klein-dream-house-lab-example.json)"
-  clay="$(lab_wf klein-dream-house-clay-lab-example.json)"
+  local daily gif house clay studio
+  daily="$(lab_wf photos/still-daily.json)"
+  gif="$(lab_wf video/loops/gif-loop.json)"
+  house="$(lab_wf photos/dream-house.json)"
+  clay="$(lab_wf photos/dream-house-clay.json)"
   [[ -f ${daily} ]]
   [[ -f ${gif} ]]
   [[ -f ${house} ]]
@@ -528,7 +597,7 @@ assert isinstance(d.get('extra',{}).get('lab_note'), str) and d['extra']['lab_no
   run python3 -c "
 import json
 s=json.load(open('${daily}'))
-assert s.get('id')=='klein-still-daily-lab-example'
+assert s.get('id')=='still-daily'
 assert any(n.get('type')=='UNETLoader' and n['widgets_values'][0]=='flux-2-klein-4b-fp8.safetensors' for n in s['nodes'])
 assert any(n.get('type')=='CLIPLoader' and 'qwen_3_4b.safetensors' in n['widgets_values'] and 'flux2' in n['widgets_values'] for n in s['nodes'])
 assert any(n.get('type')=='VAELoader' and n['widgets_values'][0]=='flux2-vae.safetensors' for n in s['nodes'])
@@ -536,7 +605,7 @@ assert any(n.get('type')=='EmptyFlux2LatentImage' and n['widgets_values'][:2]==[
 assert any(n.get('type')=='KSampler' and n['widgets_values'][2]==4 and float(n['widgets_values'][3])==1.0 for n in s['nodes'])
 assert any(n.get('type')=='SaveImage' and n['widgets_values'][0]=='ez_still_app' for n in s['nodes'])
 enh=next(n for n in s['nodes'] if n.get('type')=='EZKleinPromptEnhance')
-assert enh['widgets_values'][1] is True
+assert (enh['widgets_values'][2] if len(enh['widgets_values'])>=7 else enh['widgets_values'][1]) is True
 unet=next(n for n in s['nodes'] if n.get('type')=='UNETLoader')
 assert 'swap' in (unet.get('title') or '').lower()
 note=next(n for n in s['nodes'] if n.get('type') in ('Note','MarkdownNote'))
@@ -547,10 +616,27 @@ assert any(g.get('title','').upper().startswith('MODEL') for g in s.get('groups'
 assert any('SETTING' in g.get('title','').upper() for g in s.get('groups',[]))
 "
   [ "${status}" -eq 0 ]
+  studio="$(lab_wf photos/still-studio.json)"
+  [[ -f ${studio} ]]
+  run python3 -c "
+import json
+s=json.load(open('${studio}'))
+assert s.get('id')=='still-studio'
+assert any(n.get('type')=='EZImageFormat' for n in s['nodes'])
+assert any(n.get('type')=='EmptyFlux2LatentImage' and n['widgets_values'][:2]==[1280, 704] for n in s['nodes'])
+assert any(n.get('type')=='SaveImage' and n['widgets_values'][0]=='ez_still_studio' for n in s['nodes'])
+fmt=next(n for n in s['nodes'] if n.get('type')=='EZImageFormat')
+assert fmt['widgets_values'][0].startswith('16:9')
+enh=next(n for n in s['nodes'] if n.get('type')=='EZKleinPromptEnhance')
+assert enh['widgets_values'][2] is True
+assert enh['widgets_values'][6]=='photos/still-studio'
+assert any('FORMAT' in g.get('title','').upper() for g in s.get('groups',[]))
+"
+  [ "${status}" -eq 0 ]
   run python3 -c "
 import json
 g=json.load(open('${gif}'))
-assert g.get('id')=='wan-gif-loop-lab-example'
+assert g.get('id')=='gif-loop'
 assert any(n.get('type')=='UNETLoader' and n['widgets_values'][0]=='wan2.2_ti2v_5B_fp16.safetensors' for n in g['nodes'])
 assert any(n.get('type')=='VAELoader' and n['widgets_values'][0]=='wan2.2_vae.safetensors' for n in g['nodes'])
 lat=next(n for n in g['nodes'] if n.get('type')=='Wan22ImageToVideoLatent')
@@ -570,9 +656,10 @@ assert float(wv['frame_rate'])==12
 assert wv['save_output'] is True
 assert 'ez_gif_loop' in str(wv['filename_prefix'])
 enh=next(n for n in g['nodes'] if n.get('type')=='EZWanPromptEnhance')
-assert enh['widgets_values'][1] is False
-assert enh['widgets_values'][2]=='i2v'
-motion=enh['widgets_values'][0].lower()
+ev=enh['widgets_values']
+assert (ev[2] if len(ev)>=7 else ev[1]) is False
+assert (ev[3] if len(ev)>=7 else ev[2])=='i2v'
+motion=(ev[1] if len(ev)>=7 else ev[0]).lower()
 assert 'locked' in motion or 'lock' in motion
 assert 'dolly' not in motion and 'walk' not in motion
 assert 'breeze' in motion or 'curtain' in motion or 'leaves' in motion
@@ -581,7 +668,7 @@ assert 'breeze' in motion or 'curtain' in motion or 'leaves' in motion
   run python3 -c "
 import json
 d=json.load(open('${house}'))
-assert d.get('id')=='klein-dream-house-lab-example'
+assert d.get('id')=='dream-house'
 assert d.get('extra',{}).get('lab_flux_tier')=='fast'
 assert any(n.get('type')=='UNETLoader' and n['widgets_values'][0]=='flux-2-klein-4b-fp8.safetensors' for n in d['nodes'])
 assert any(n.get('type')=='CLIPLoader' and 'qwen_3_4b.safetensors' in n['widgets_values'] and 'flux2' in n['widgets_values'] for n in d['nodes'])
@@ -606,10 +693,11 @@ assert all(
 )
 enh=[n for n in d['nodes'] if n.get('type')=='EZKleinPromptEnhance']
 assert len(enh)==1
-assert enh[0]['widgets_values'][1] is True
-assert enh[0]['widgets_values'][2]=='identity'
-assert enh[0]['widgets_values'][3]=='Instagram 4:5 still'
-ident=enh[0]['widgets_values'][0]
+hv=enh[0]['widgets_values']
+assert (hv[2] if len(hv)>=7 else hv[1]) is True
+assert (hv[3] if len(hv)>=7 else hv[2])=='identity'
+assert (hv[4] if len(hv)>=7 else hv[3])=='Instagram 4:5 still'
+ident=(hv[1] if len(hv)>=7 else hv[0])
 ident_l=ident.lower()
 assert 'warm-glass' in ident_l and 'crown penthouse' in ident_l
 assert 'wraparound terrace' in ident_l and 'three-bay' in ident_l
@@ -659,7 +747,7 @@ assert 'referencelatent' in ntext or 'new views' in ntext or 'independent t2i' i
   run python3 -c "
 import json
 d=json.load(open('${clay}'))
-assert d.get('id')=='klein-dream-house-clay-lab-example'
+assert d.get('id')=='dream-house-clay'
 assert any(n.get('type')=='EmptyFlux2LatentImage' and n['widgets_values'][:2]==[1024, 1280] for n in d['nodes'])
 assert sum(1 for n in d['nodes'] if n.get('type')=='ReferenceLatent')==10
 assert sum(1 for n in d['nodes'] if n.get('type')=='LoadImage')==10
@@ -669,7 +757,8 @@ assert prefs==[f'ez_dream_house_clay_{i:02d}' for i in range(1,11)]
 loads=sorted((n for n in d['nodes'] if n.get('type')=='LoadImage'), key=lambda n: n['id'])
 assert [n['widgets_values'][0] for n in loads]==[f'ez_house_clay_{i:02d}.png' for i in range(1,11)]
 enh=next(n for n in d['nodes'] if n.get('type')=='EZKleinPromptEnhance')
-assert enh['widgets_values'][2]=='identity'
+hv=enh['widgets_values']
+assert (hv[3] if len(hv)>=7 else hv[2])=='identity'
 note=str(next(n for n in d['nodes'] if n.get('type') in ('Note','MarkdownNote'))['widgets_values'][0]).lower()
 assert 'house-views' in note
 assert 'occupancy' in note

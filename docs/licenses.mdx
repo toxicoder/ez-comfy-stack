@@ -1,0 +1,333 @@
+---
+title: Model licenses
+description: US self-host license policy for Klein 4B, Wan 2.2, and LTX-2.5, with the defaults, gated pulls, the opt-in NVIDIA research lane, and the bans. Not legal advice.
+tags: [license, apache, ltx, wan, klein, youtube, us, nvidia, research-lane]
+---
+
+# Model licenses
+
+**What's on this page**
+
+- **Decide before you run `download-models`** - the three questions you answer first
+- **Accept the gated cards** - `HF_TOKEN`, the Lightricks click, and the FLUX 3 click
+- **Defaults vs gated vs banned** - the seven buckets, then the shape of the policy
+- **NVIDIA research lane** - what the opt-in experimentation set permits and what it forbids
+- **Canonical table** - every model, repo, license, and default flag
+- **Who this policy covers** - US casual commercial, local weights only
+- **Why these defaults** - the reasoning per lane
+- **Banned** - what never enters a lab graph
+- **The default `download-models` pack** - the exact weights in the first pull
+- **Doctor one-liner** - the policy line `doctor` prints
+
+**What this enables**
+
+- **Deciding** in one screen whether your use is a default, a gated opt-in, or banned
+- **Grepping** a policy CI can test against repo-root `LICENSE-MODELS.md`
+- **Queuing** the lab graphs without pulling US-excluded or non-commercial defaults
+- **Reading** honest copy: LTX is the audio model and is **not Apache**; Wan is the legally cleanest motion model and has **no native audio**
+
+**Who this is for:** a US-based creator running this stack for YouTube, client shorts, or small-LLC ads. Open this page before `download-models` and before you publish anything monetized. It states the stack's download and workflow policy; it does not replace the model cards.
+
+<Callout type="warning" title="Not legal advice">
+  This page encodes the stack's **download and workflow policy**. It is not legal advice. Read each Hugging Face model card and license before you monetize. Company-revenue caps (LTX) count **affiliates**.
+</Callout>
+
+---
+
+## Decide before you run `download-models`
+
+Three questions decide what you may pull and publish. Answer them here, not after a 30 GB download.
+
+1. **Company revenue.** Is your company (affiliates count) under **$10M annual revenue**? That number gates LTX-2.5, the only audio-video model in the stack. At or over it, LTX is not yours to run and the AV lane is off the table.
+2. **Monetized output.** Is the result going to monetized YouTube, ads, or a client? Stay on the Apache defaults (Klein 4B still + Wan 2.2 silent). FLUX.2 Klein 9B and FLUX.2 [dev] are FLUX Non-Commercial and **not** monetized-YouTube ok. FLUX 3 Image Klein is FLUX Kommunity License (v1.0) and monetized only for **qualifying users under $5M gross annualized revenue**.
+3. **Gated pulls.** LTX-2.5 and FLUX 3 Image Klein are gated on Hugging Face: a token is not acceptance, so the card must be agreed **as the same user as `HF_TOKEN`**.
+
+Then take the gated pulls in the order below. The full operator path is step 4 of [Getting Started](getting-started.md).
+
+---
+
+## Accept the gated cards
+
+LTX-2.5 is gated. Klein 4B and Wan 5B are Apache and do not need a license click. FLUX 3 Image Klein is also gated (Kommunity) - accept the card as the same user as `HF_TOKEN`, then `download-image --tier flux3`.
+
+1. Create or edit `.env` with `HF_TOKEN=hf_...` (or `hf auth login`)
+2. In a browser, as **that same user**, open https://huggingface.co/Lightricks/LTX-2.5 and click **Agree**
+3. Fine-grained tokens need **gated repo** read
+4. `bazelisk run //:manage -- download-models` (`hf` is auto-installed; token in `.env` is enough - no extra `hf auth login` if `HF_TOKEN` is set)
+
+A token in `.env` is **not** the same as accepting the Lightricks license.
+
+---
+
+## Defaults vs gated vs banned
+
+| Bucket | Meaning |
+| --- | --- |
+| **Default download** | Klein 4B still (Apache) + Wan 2.2 silent (Apache) + LTX-2.5 AV (LTX Community License, **gated**, $10M company cap) + Prompt Enhance GGUF |
+| **Gated** | LTX-2.5 (LTX Community License): token **and** a license click as that Hugging Face user |
+| **Opt-in** | Podcast (Kokoro, ACE-Step), rap AIO, Qwen3.6-35B-A3B GGUF (`download-llm --tier qwen36-35b-a3b`, occupancy `llm-desk`), describe VLM (`download-llm --tier describe`), cubic person mask (DeepLabV3 ResNet50, BSD-3, first Cubic block world Queue, not in `download-models`), Z-Image, Wan A14B, Fun InP, TRELLIS.2, ... |
+| **Banned** | MiniMax H3 (US Excluded Territory for weights **and** outputs), cloud partner APIs, NC TTS packs, Nunchaku 9B |
+| **Opt-in NC** | Klein 9B and FLUX.2-dev: `download-image --tier 9b` / `flux2-dev`. Not YouTube-ok. Not lab UNET pins, and no **Detail** rung can select them. |
+| **Opt-in Kommunity** | FLUX 3 Image Klein: `download-image --tier flux3` / `flux3-base` / `flux3-nvfp4` / `flux3-bf16` / `flux3-te` / `flux3-pup`. **FLUX Kommunity License (v1.0)** - gated, HF revision-pinned, monetized output only under **$5M gross annualized revenue**. Not Apache, never a default; opt-in FLUX 3 lab stills only. **Klein 4B stays the Apache default still.** |
+| **Opt-in research (NVIDIA)** | Local experimentation only, and it carries a **non-commercial trap**: 3DGRUT, ArtiFixer, Fixer, Lyra-1, Lyra-2.0, PixelUMM, GEN3C, LuxDiT, InfiniCube, Cosmos-Drive-Dreams, DVLT. You pull each one by hand - `download-models` never fetches one and the keep-set never protects one. Most of the set bars commercial output, so it is **not** monetized-YouTube material, not a supported catalog, and never a promoted graph pin. Per-model terms: [Declined integrations](reference/declined-integrations.md) |
+
+```mermaid
+flowchart LR
+  D["Apache still + Apache silent"] --> Daily["Daily driver"]
+  G["LTX Community - gated"] --> AV["AV hero"]
+  B["H3 / APIs"] --> No["Not in this lab"]
+```
+
+---
+
+## NVIDIA research lane
+
+The manifest keeps a `research:` lane for NVIDIA research models. It is **opt-in experimentation, not a
+supported catalog**: `bazelisk run //:manage -- download-models` never fetches one of these, the keep-set
+never protects one, and no promoted lab graph pins one. You pull the weights by hand from the upstream repo
+or the Hugging Face card, and `reap-models` / disk-wizard will not defend them for you.
+
+**What the lane permits**
+
+- **Local experimentation** - run it on your own Spark, offline, to see what it actually does
+- **Evaluation** - measure it against the Apache catalog on quality, memory, and time
+- **Learning the tech** - read the pipeline, the sampler, the scene prep
+
+**What the lane forbids**
+
+- **Shipping non-commercial output to monetized YouTube, ads, or client work.** ArtiFixer and PixelUMM are
+  under the **NVIDIA One-Way Noncommercial License**, LuxDiT under the **NVIDIA OneWay Noncommercial
+  License**, the DVLT checkpoint under its own non-commercial NVIDIA grant, and the InfiniCube weights under
+  the **Waymo Dataset License Agreement for Non-Commercial Use** (they are a Waymo Open Dataset derivative
+  and the card states commercial use of the weights is prohibited). In those texts "non-commercial" means
+  research or evaluation use - not a video that earns money.
+- **Deploying a non-production-licensed checkpoint.** Lyra-2.0 is the **NVIDIA Internal Scientific Research
+  and Development Model License**: internal scientific R&D in a non-production environment only, with no
+  deployment, no redistribution, no works for sale or distribution.
+- **Assuming `download-models` fetched any of it.** If you did not pull it by hand, it is not on the box.
+
+The three **NVIDIA Open Model License** rows (Fixer, Lyra-1, GEN3C) are the only ones whose cards state
+commercial use is allowed, and the stack still does not promote them into a lab graph. Cosmos-Drive-Dreams
+is Apache-2.0 **code** sitting on Cosmos checkpoints that carry their own NVIDIA terms - confirm that card
+before any commercial use of an output. 3DGRUT ships no checkpoint at all (per-scene training, plain
+Apache-2.0). Per-model terms, and why the rest of the NVIDIA set is declined outright:
+[Declined integrations](reference/declined-integrations.md). **Not legal advice** - read each card.
+
+---
+
+## Canonical table
+
+Columns: model | HF repo | license name | US self-host OK? | monetized YouTube OK? | $ threshold | attribution | distillation ban | default download?
+
+| model | HF repo | license name | US self-host OK? | monetized YouTube OK? | $ threshold | attribution | distillation ban | default download? |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| FLUX.2 Klein 4B distilled FP8 | black-forest-labs/FLUX.2-klein-4b-fp8 | Apache 2.0 | Yes | Yes | none | Apache NOTICE if you redistribute weights | No extra ban beyond Apache | Yes |
+| FLUX.2 Klein 4B base FP8 | black-forest-labs/FLUX.2-klein-base-4b-fp8 | Apache 2.0 | Yes | Yes | none | Apache NOTICE if you redistribute weights | No extra ban beyond Apache | No |
+| FLUX.2 Klein 4B NVFP4 | black-forest-labs/FLUX.2-klein-4b-nvfp4 | Apache 2.0 | Yes | Yes | none | Apache NOTICE if you redistribute weights | No extra ban beyond Apache | No |
+| Qwen3-4B text encoder (Klein 4B companion) | Comfy-Org/flux2-klein-4B | Apache 2.0 | Yes | Yes | none | Apache NOTICE if you redistribute weights | No extra ban beyond Apache | Yes |
+| FLUX.2 VAE | Comfy-Org/flux2-dev (split_files/vae) | Apache 2.0 companion | Yes | Yes | none | follow card | No extra ban beyond card | Yes |
+| FLUX.2 small decoder VAE | black-forest-labs/FLUX.2-small-decoder | Apache 2.0 | Yes | Yes | none | Apache NOTICE if you redistribute weights | No extra ban beyond Apache | No |
+| Z-Image Turbo | Comfy-Org/z_image_turbo | Apache 2.0 | Yes | Yes | none | Apache NOTICE if you redistribute weights | No extra ban beyond Apache | No |
+| Wan 2.2 TI2V-5B | Comfy-Org/Wan_2.2_ComfyUI_Repackaged | Apache 2.0 | Yes | Yes | none | Apache NOTICE if you redistribute weights | No extra ban beyond Apache | Yes |
+| Wan 2.2 A14B T2V/I2V | Comfy-Org/Wan_2.2_ComfyUI_Repackaged | Apache 2.0 | Yes | Yes | none | Apache NOTICE if you redistribute weights | No extra ban beyond Apache | No |
+| Wan 2.2 Fun InP A14B | alibaba-pai/Wan2.2-Fun-A14B-InP | Apache 2.0 | Yes | Yes | none | Apache NOTICE if you redistribute weights | No extra ban beyond Apache | No |
+| SeedVR2-3B | ByteDance-Seed/SeedVR2-3B | Apache 2.0 | Yes | Yes | none | Apache NOTICE if you redistribute weights | No extra ban beyond Apache | No |
+| TRELLIS.2 native | Comfy-Org/TRELLIS.2 | MIT | Yes | Yes | none | MIT NOTICE | No extra ban beyond MIT. No nvdiffrast/nvdiffrec | No |
+| DINOv3 ViT-L (TRELLIS companion) | Comfy-Org/TRELLIS.2 (clip_vision) | DINOv3 License | Yes | Yes if you comply with the DINOv3 license | none | DINOv3 LICENSE with the pack | card | No |
+| DA3-BASE | depth-anything/DA3-BASE | Apache 2.0 | Yes | Yes | none | Apache NOTICE if you redistribute weights | No extra ban beyond Apache | No |
+| DeepLabV3 ResNet50 person mask | pytorch/vision (deeplabv3_resnet50 COCO-with-VOC) | BSD-3 | Yes | Yes | none | BSD NOTICE if you redistribute weights | No extra ban beyond BSD | No |
+| BiRefNet matte (EZCutout input prep) | ZhengPeng7/BiRefNet | MIT | Yes | Yes | none | MIT NOTICE if you redistribute weights | No extra ban beyond MIT | No |
+| Wan 2.1 VACE 1.3B | Wan-AI/Wan2.1-VACE-1.3B | Apache 2.0 | Yes | Yes | none | Apache NOTICE if you redistribute weights | No extra ban beyond Apache | No |
+| Wan 2.2 S2V 14B | Wan-AI/Wan2.2-S2V-14B | Apache 2.0 | Yes | Yes | none | Apache NOTICE if you redistribute weights | No extra ban beyond Apache | No |
+| SuperSplat | playcanvas/supersplat | MIT | Yes | Yes | none | MIT | Host static viewer. Not in Dockerfile | No |
+| Vlo video editor | PxTicks/vlo (GitHub) | AGPL-3.0 | Yes | Yes | none | AGPL-3.0 covers the app you build and run; upstream host checkout, never vendored into this MIT tree or the image | n/a - not a model, no weights | No - host `./install.sh`, never `download-models` |
+| Qwen3.8-Flash-Next FP4 (editing agent checkpoint) | nvidia/Qwen3.8-Flash-Next-FP4-Local | NVIDIA Open Model License / Qwen Community License 1.0 | Yes | Yes per the model card (commercial use OK - read the card) | none stated on the card | keep the model card license text with the weights you redistribute | card | No - opt-in host sidecar: `bazelisk run //:manage -- agent-model run`, never `download-models` |
+| TensorFold engine (same recipe repo) | MiaAI-Lab/Qwen3.8-Flash-Next-Single-DGX-Spark-TensorFold (GitHub) | Apache-2.0 | Yes | Yes | none | Apache NOTICE if you redistribute the engine | No extra ban beyond Apache | No - recipe checkout on the host, never in `docker/Dockerfile` |
+| UMT5-XXL text encoder (Wan companion) | Comfy-Org/Wan_2.2_ComfyUI_Repackaged | Apache 2.0 | Yes | Yes | none | Apache NOTICE if you redistribute weights | No extra ban beyond Apache | Yes |
+| LTX-2.5 distilled INT8-convrot | Lightricks/LTX-2.5 | LTX Community License | Yes | Yes if company under cap | $10M COMPANY annual revenue (affiliates count) | disclose AI-generated media; do not strip provenance | Yes - do not distill into a competing model | Yes |
+| LTX-2.5 IC-LoRA Union Control | Lightricks/LTX-2.3-22b-IC-LoRA-Union-Control | LTX Community License | Yes | Yes if company under cap | $10M COMPANY annual revenue (affiliates count) | disclose AI-generated media; do not strip provenance | Yes - do not distill into a competing model. Distilled-only. Official 2.5 graph widgets `ltx-2.3-22b-ic-lora-union-control-ref0.5.safetensors`. Refuse 19B Union. | No |
+| LTX-2.3 distilled FP8 | Kijai/LTX2.3_comfy | LTX Community License | Yes | Yes if company under cap | $10M COMPANY annual revenue (affiliates count) | disclose AI-generated media; do not strip provenance | Yes - do not distill into a competing model | No |
+| FLUX.2 Klein 9B | black-forest-labs/FLUX.2-klein-9b-fp8 | FLUX Non-Commercial | Yes (non-commercial only) | No | paid BFL commercial license | card | card | No |
+| FLUX.2 Klein 9B base FP8 | black-forest-labs/FLUX.2-klein-base-9b-fp8 | FLUX Non-Commercial | Yes (non-commercial only) | No | paid BFL commercial license | card | card | No |
+| FLUX.2 Klein 9B NVFP4 | black-forest-labs/FLUX.2-klein-9b-nvfp4 | FLUX Non-Commercial | Yes (non-commercial only) | No | paid BFL commercial license | card | card | No |
+| Qwen3-8B text encoder (Klein 9B companion) | Comfy-Org/flux2-klein-9B | follow card | Yes (with 9B) | No | follow card | card | card | No |
+| FLUX.2 [dev] | black-forest-labs/FLUX.2-dev | FLUX.2-dev / Non-Commercial | Yes (non-commercial only) | No | paid BFL commercial license | card | card | No |
+| FLUX.2 [dev] FP8 Comfy pack | Comfy-Org/flux2-dev | FLUX Non-Commercial | Yes (non-commercial only) | No | paid BFL commercial license | card | card | No |
+| Mistral Small Flux2 text encoder | Comfy-Org/flux2-dev (split_files/text_encoders) | FLUX Non-Commercial | Yes (non-commercial only) | No | paid BFL commercial license | card | card | No |
+| FLUX 3 Image Klein distilled INT8-convrot | black-forest-labs/flux-3-image-klein-comfy | FLUX Kommunity License (v1.0) | Yes | Yes if a qualifying user under the cap | $5M gross annualized revenue (qualifying users) | card | card | No |
+| FLUX 3 Image Klein base INT8 | black-forest-labs/flux-3-image-klein-comfy | FLUX Kommunity License (v1.0) | Yes | Yes if a qualifying user under the cap | $5M gross annualized revenue (qualifying users) | card | card | No |
+| FLUX 3 Image Klein base NVFP4 | black-forest-labs/flux-3-image-klein-comfy | FLUX Kommunity License (v1.0) | Yes | Yes if a qualifying user under the cap | $5M gross annualized revenue (qualifying users) | card | card | No |
+| FLUX 3 Image Klein base BF16 | black-forest-labs/flux-3-image-klein-comfy | FLUX Kommunity License (v1.0) | Yes | Yes if a qualifying user under the cap | $5M gross annualized revenue (qualifying users) | card | card | No |
+| Qwen3VL-4B text encoder (FLUX 3 companion) | black-forest-labs/flux-3-image-klein-comfy (text_encoders) | FLUX Kommunity License (v1.0) | Yes (with FLUX 3) | Yes if a qualifying user under the cap | $5M gross annualized revenue (qualifying users) | card | card | No |
+| Qwen3.5-9B prompt upsampler (FLUX 3 companion) | black-forest-labs/flux-3-image-klein-comfy (text_encoders) | FLUX Kommunity License (v1.0) | Yes (with FLUX 3) | Yes if a qualifying user under the cap | $5M gross annualized revenue (qualifying users) | card | card | No |
+| Qwen-Image 2.1 INT8-convrot | Comfy-Org/Qwen-Image-2.1 (upstream: Qwen/Qwen-Image-2.1) | Qwen RESEARCH LICENSE AGREEMENT | Yes (research and personal use only) | No | paid Qwen commercial license | ship the Qwen RESEARCH LICENSE AGREEMENT and the NOTICE; show "Built with Qwen" in product docs | none stated. Section 4.b wants "Improved using Qwen" on any model you ship; 4.c bars Qwen as the primary product name | No |
+| Qwen-Image 2.1 Turbo INT8-convrot | Comfy-Org/Qwen-Image-2.1 (upstream: Qwen/Qwen-Image-2.1-Turbo) | Qwen RESEARCH LICENSE AGREEMENT | Yes (research and personal use only) | No | paid Qwen commercial license | ship the Qwen RESEARCH LICENSE AGREEMENT and the NOTICE; show "Built with Qwen" in product docs | none stated. Section 4.b wants "Improved using Qwen" on any model you ship; 4.c bars Qwen as the primary product name | No |
+| Qwen-Image 2.1 NVFP4 | BennyDaBall/Qwen-Image-2.1-NVFP4 (converts Comfy-Org/Qwen-Image-2.1) | Qwen RESEARCH LICENSE AGREEMENT | Yes (research and personal use only) | No | paid Qwen commercial license | BennyDaBall NOTICE plus the Qwen attribution line; show "Built with Qwen" in product docs | none stated. Section 4.b wants "Improved using Qwen" on any model you ship; 4.c bars Qwen as the primary product name | No |
+| Qwen-Image 2.1 Turbo NVFP4 | BennyDaBall/Qwen-Image-2.1-Turbo-NVFP4 (converts Comfy-Org/Qwen-Image-2.1-Turbo) | Qwen RESEARCH LICENSE AGREEMENT | Yes (research and personal use only) | No | paid Qwen commercial license | BennyDaBall NOTICE plus the Qwen attribution line; show "Built with Qwen" in product docs | none stated. Section 4.b wants "Improved using Qwen" on any model you ship; 4.c bars Qwen as the primary product name | No |
+| Qwen3VL-8B text encoder (Qwen-Image 2.1 companion) | Comfy-Org/Qwen-Image-2.1 (text_encoders) and both BennyDaBall packs | Qwen RESEARCH LICENSE AGREEMENT | Yes (with Qwen-Image 2.1) | No | paid Qwen commercial license | ship the Qwen RESEARCH LICENSE AGREEMENT and the NOTICE | none stated. Section 4.c bars Qwen as the primary product name | No |
+| Qwen-Image 2.1 VAE BF16 | Comfy-Org/Qwen-Image-2.1 (vae), redistributed by both BennyDaBall packs | Qwen RESEARCH LICENSE AGREEMENT | Yes (with Qwen-Image 2.1) | No | paid Qwen commercial license | ship the Qwen RESEARCH LICENSE AGREEMENT and the NOTICE | none stated | No |
+| MiniMax H3 | Comfy-Org/MiniMax-H3 | MiniMax H3 Community License | No - US Excluded Territory for weights AND outputs | No | n/a | n/a | n/a | No |
+| Wan 2.5 / 2.6 / 2.7 / 3.0 | (API / partner) | API-only / partner | No (not local weights) | No as a lab default | n/a | n/a | n/a | No |
+| Seedance / Kling / Veo / fal / Comfy Cloud | (API / partner) | API-only / partner | No (not local weights) | No as a lab default | n/a | n/a | n/a | No |
+| HunyuanVideo 1.5 | Tencent Hunyuan | territorial clause (not EU/UK/KR) | Yes | Yes in the US | card | card | card | No |
+| LongCat-Video | meituan-longcat/LongCat-Video | MIT | Yes | Yes | none | MIT | No extra ban beyond MIT. No NCCL | No |
+| DreamX-Creator 1.0 | GD-ML/DreamX-Creator | Apache 2.0 | Yes | Yes | none | Apache NOTICE if you redistribute weights | No extra ban beyond Apache. Not DreamX-World | No |
+| Qwen3-4B-Instruct-2507 Q4_K_M GGUF | unsloth/Qwen3-4B-Instruct-2507-GGUF | Apache 2.0 | Yes | Yes | none | Apache NOTICE if you redistribute weights | No extra ban beyond Apache | Yes |
+| Qwen2.5-VL-3B-Instruct Q4_K_M GGUF | ggml-org/Qwen2.5-VL-3B-Instruct-GGUF | Apache 2.0 | Yes | Yes | none | Apache NOTICE if you redistribute weights | No extra ban beyond Apache | No |
+| Qwen3.6-35B-A3B UD-Q4_K_XL GGUF | unsloth/Qwen3.6-35B-A3B-MTP-GGUF | Apache 2.0 | Yes | Yes | none | Apache NOTICE if you redistribute weights | No extra ban beyond Apache | No |
+| Kokoro-82M | hexgrad/Kokoro-82M (ONNX pack: fastrtc/kokoro-onnx) | Apache 2.0 | Yes | Yes | none | Apache NOTICE if you redistribute weights | No extra ban beyond Apache | No |
+| ACE-Step 1.5 turbo AIO | Comfy-Org/ace_step_1.5_ComfyUI_files | MIT upstream / Apache companion pack | Yes | Yes | none | MIT | No extra ban beyond MIT | No |
+| ACE-Step 1.5 XL | Comfy-Org/ace_step_1.5_ComfyUI_files | MIT | Yes | Yes | none | MIT | No extra ban beyond MIT | No |
+| MiniMax Music 3 | (partner / not lab default) | MiniMax Music 3 | No - not a lab default | No | n/a | n/a | n/a | No |
+| Suno / Udio | (partner) | API-only / partner | No (not local weights) | No | n/a | n/a | n/a | No |
+| Chatterbox / Multilingual v3 / Turbo | ResembleAI/chatterbox | MIT | Yes | Yes | none | MIT; PerTh watermark stays on | No extra ban beyond MIT | No |
+| Qwen3-TTS 0.6B | Qwen/Qwen3-TTS-12Hz-0.6B-Base | Apache 2.0 | Yes | Yes | none | Apache NOTICE if you redistribute weights | No extra ban beyond Apache | No |
+| faster-whisper large-v3 | Systran/faster-whisper-large-v3 | MIT | Yes | Yes | none | MIT | No extra ban beyond MIT | No |
+| Silero VAD | snakers4/silero-vad | MIT | Yes | Yes | none | MIT | No extra ban beyond MIT | No |
+| ArtiFixer 1.3B (nvidia-lab tier, opt-in host job) | nvidia/ArtiFixer | NVIDIA Open Model License | Yes | Yes | none | follow card | none stated | No |
+| GEN3C Cosmos 7B (nvidia-lab tier, opt-in host job) | nvidia/GEN3C-Cosmos-7B | NVIDIA Open Model License | Yes | Yes | none | follow card | none stated | No |
+| Lyra 1.x adapters (nvidia-lab tier, opt-in host job) | nvidia/Lyra | NVIDIA Open Model License | Yes | Yes | none | follow card | none stated | No |
+| Lyra 2.0 | nvidia/Lyra-2.0 | NVIDIA Internal Scientific Research and Development Model License | No - bars deployment and production use | No | n/a | n/a | n/a | No |
+| LuxDiT | nvidia/LuxDiT | NVIDIA OneWay Noncommercial (code); card license:other (weights) | No - non-commercial | No | n/a | n/a | n/a | No |
+| InfiniCube | yifanlu/InfiniCube-checkpoints | research and educational only; commercial use prohibited | No | No | n/a | Waymo Open Dataset ToS | n/a | No |
+| dvlt (Deja View) | nvidia/dvlt | NVIDIA non-commercial research and evaluation; VGGT License on derived files | No | No | n/a | n/a | n/a | No |
+| PixelUMM | nvidia/PixelUMM | card license:other, terms not published | Unknown | No | n/a | n/a | n/a | No |
+| NuRec GA container | nvcr.io/nvidia/nre/nurec-ga | NGC container license, text not public | Unknown | No | n/a | n/a | n/a | No |
+| SplatPainting | nv-tlabs/SplatPainting | Apache 2.0 except vendored Inria / MPII deps | No as a build | No | n/a | n/a | n/a | No |
+| F5-TTS official weights | SWivid/F5-TTS | CC-BY-NC-4.0 | No | No | n/a | n/a | n/a | No |
+| Coqui XTTS v2 | coqui/XTTS-v2 | CPML | No | No | n/a | n/a | n/a | No |
+| Echo-TTS | (Echo-TTS card) | CC-BY-NC-SA | No | No | n/a | n/a | n/a | No |
+| Fish Audio S2 | Fish Audio S2 | research/NC | No | No | n/a | n/a | n/a | No |
+| Higgs Boson | Higgs v2/v3 | community/commercial traps | No | No | n/a | n/a | n/a | No |
+| TTS-Audio-Suite | diodiogod/TTS-Audio-Suite | mixed NC / research pack | No | No | n/a | n/a | n/a | No |
+| OldTimeRadio | jbrick2070/ComfyUI-OldTimeRadio | H3 / FLUX-dev / NC opt-in lanes | No | No | n/a | n/a | n/a | No |
+| ArtiFixer (research lane, opt-in) | nvidia/ArtiFixer | NVIDIA One-Way Noncommercial License | Yes (research and personal use only) | No | n/a - no commercial grant stated for the checkpoint | follow card; keep the license text with the weights | none stated - the non-commercial grant is the binding limit | No |
+| Fixer (research lane, opt-in) | nvidia/Fixer | NVIDIA Open Model License | Yes (card: commercial use OK) | Yes per card - not a promoted lab pick | none per card | follow card | card | No |
+| Lyra-1 (research lane, opt-in) | nvidia/Lyra | NVIDIA Open Model License | Yes (card: commercial use OK) | Yes per card - not a promoted lab pick | none per card | follow card | card | No |
+| Lyra-2.0 (research lane, opt-in) | nvidia/Lyra-2.0 | NVIDIA Internal Scientific Research and Development Model License | Yes (non-production internal R&D only) | No | n/a - internal R&D grant only | ship the license text with the weights | no deployment, no redistribution, no works for sale or distribution | No |
+| PixelUMM (research lane, opt-in) | nvidia/PixelUMM | NVIDIA One-Way Noncommercial License (one source file keeps a CC BY-NC 4.0 notice) | Yes (research and personal use only) | No | n/a - no commercial grant stated for the checkpoint | follow card; keep the license text with the weights | none stated - the non-commercial grant is the binding limit | No |
+| GEN3C (research lane, opt-in) | nvidia/GEN3C-Cosmos-7B | NVIDIA Open Model License | Yes (card: commercial use OK) | Yes per card - not a promoted lab pick | none per card | follow card | card | No |
+| LuxDiT (research lane, opt-in) | nvidia/LuxDiT | NVIDIA OneWay Noncommercial License | Yes (research and personal use only) | No | n/a - no commercial grant stated for the checkpoint | follow card; keep the license text with the weights | none stated - the non-commercial grant is the binding limit | No |
+| InfiniCube (research lane, opt-in) | yifanlu/InfiniCube-checkpoints | Waymo Dataset License Agreement for Non-Commercial Use (weights are a Waymo Open Dataset derivative) | Yes (non-commercial only) | No - the card states commercial use of the weights is prohibited | n/a - no commercial grant for the weights | follow the Waymo card | none stated - the non-commercial grant is the binding limit | No |
+| Cosmos-Drive-Dreams (research lane, opt-in) | nvidia/Cosmos-Drive-Dreams | Apache-2.0 code; Cosmos checkpoints carry their own NVIDIA terms - confirm before use | Yes (confirm the Cosmos card first) | No - confirm the Cosmos card before you monetize | confirm per the Cosmos card | follow the Cosmos card | confirm per the Cosmos card | No |
+| DVLT (research lane, opt-in) | nvidia/dvlt | NVIDIA License (non-commercial) on the checkpoint - the repo Apache-2.0 grant excludes the weights | Yes (research and personal use only) | No | n/a - no commercial grant stated for the checkpoint | follow card; keep the license text with the weights | none stated - the non-commercial grant is the binding limit | No |
+
+NVIDIA research-lane footnote: `3DGRUT` (`nv-tlabs/3dgrut`) ships no checkpoint - it trains per scene under plain Apache-2.0, so it gets this footnote rather than a table row. The ten rows above marked `(research lane, opt-in)` (ArtiFixer, Fixer, Lyra-1, Lyra-2.0, PixelUMM, GEN3C, LuxDiT, InfiniCube, Cosmos-Drive-Dreams, DVLT) are **research-lane only**: never fetched by `download-models`, never keep-set protected, never pinned in a promoted workflow. The operator pulls them by hand for local experimentation, evaluation, and learning the tech. The promoted catalog that remains is Klein 4B stills, Wan 2.2 silent motion, LTX-2.5 AV, TRELLIS.2, and TripoSplat. Most of the lane is non-commercial, so its output stays off monetized YouTube, ads, and client work. Per-model terms, and why the rest of the NVIDIA set is declined outright: [Declined integrations](reference/declined-integrations.md). Not legal advice.
+
+TRELLIS.2 footnote: download `Comfy-Org/TRELLIS.2` (`trellis_2_int8_convrot` + shape/texture VAEs + `dino_v3_vit_l`). Original research weights: microsoft/TRELLIS.2. Companion encoder DINOv3 (Meta custom license, commercial-friendly) is not a default download - it ships inside opt-in `download-3d --tier trellis2`. Native TRELLIS Comfy basenames such as `trellis_2_int8_convrot` are opt-in via `download-3d` only - do not treat them as `download-models`.
+
+The same table is in repo-root `LICENSE-MODELS.md` so tests can grep either file.
+
+Editing-agent footnote: the Qwen3.8-Flash-Next checkpoint and the TensorFold engine are an
+**opt-in host sidecar**, not a lab model. `bazelisk run //:manage -- agent-model` clones the upstream
+recipe and lets that recipe pull its own prebuilt image and public checkpoint (no HF login) into
+`${HF_HOME:-$HOME/.cache/huggingface}`. Nothing enters `download-models`, `docker/Dockerfile`, a
+Compose service, or a promoted graph, and the checkpoint is never pinned beside Klein / Wan / LTX.
+The engine is Apache-2.0; the checkpoint carries the NVIDIA Open Model License / Qwen Community
+License 1.0 and the card states commercial use is OK - verify there before you monetize. Download
+and memory sizing (both the authors' measurements): [Editing lane](edit-agent.md#memory-math).
+
+NVIDIA lab footnote: the opt-in `nvidia-lab` tier is **evaluated upstream code, not a lab
+model set**. `bazelisk run //:manage -- nvidia-lab list` reads a catalog of 18 NVIDIA and
+NVIDIA-adjacent 3D, world-model, and relighting candidates; `install` is the only verb that
+touches the network, it refuses any row that is not `opt-in`, and it clones into
+`${HOME}/.ez-comfy/nvidia-lab/<id>` on the host. Nothing in the tier enters
+`download-models`, `config/model-manifest.yaml`, `docker/Dockerfile`, a Compose service, or a
+promoted graph, and no tier checkpoint is ever pinned beside Klein / Wan / LTX. Four rows are
+installable under a license that permits product use (ArtiFixer, GEN3C, Lyra 1.x, and the
+Vulkan viewer); the rest are recorded with the gate that refuses them, and that verdict is the
+point of the row. [NVIDIA lab](nvidia-lab.md)
+
+---
+
+## Who this policy covers
+
+US-based casual content creators: YouTube, client shorts, ads under a **small LLC**. Run **only locally hosted** models. No fal / Comfy Cloud / MiniMax API / Kling / Seedance / Veo partner nodes in lab graphs.
+
+---
+
+## Why these defaults
+
+**Still (Apache 2.0):** FLUX.2 Klein **4B distilled FP8** is the official ComfyUI Klein 4B path (`flux-2-klein-4b-fp8.safetensors`, `qwen_3_4b.safetensors`, `flux2-vae.safetensors`). Distilled = 4 steps, CFG 1.0. Klein **9B** is FLUX Non-Commercial - **not** fine for monetized YouTube; opt-in with `download-image --tier 9b` (gated HF agree) plus `qwen_3_8b_fp8mixed.safetensors` and the Apache `full_encoder_small_decoder.safetensors` small VAE. FLUX.2 [dev] is the same NC family (`--tier flux2-dev`), not a casual-commercial default.
+
+**Runner-up still:** Z-Image Turbo (Apache 2.0, native Comfy templates). Optional `download-image --tier zimage` if Klein 4B quality disappoints. Qwen-Image 2.1 is the heavier quality sibling - opt-in only, and never for output you intend to monetize (see the research-license note below).
+
+**Opt-in FLUX 3 Image Klein (not Apache):** `black-forest-labs/flux-3-image-klein-comfy` is **FLUX Kommunity License (v1.0)** - a different license from the Apache Klein 4B default and from FLUX Non-Commercial. Monetized output is OK only for **qualifying users under $5M gross annualized revenue**; read the card before you publish. The pack is **gated** (accept the license as the same Hugging Face user as `HF_TOKEN`) and **revision-pinned** at `feef60b0aaf63a4773ace96636ebbcf43b881312`, so a re-run is reproducible. Pull it with `download-image --tier flux3` (`flux3-image-klein-int8-convrot.safetensors` + the `qwen3vl_4b_int8_convrot.safetensors` companion), or `flux3-base` (`flux3-image-klein-base-int8-convrot.safetensors`), `flux3-nvfp4` (`flux3-image-klein-base-nvfp4.safetensors`), and `flux3-bf16` (`flux3-image-klein-base-bf16.safetensors`) for the base weights, plus optional `--tier flux3-pup` (`qwen3.5_9b_flux3_prompt_upsampler_int8_convrot.safetensors`). None of the six is in `download-models` or in image `--tier all` - **Klein 4B remains the Apache default still**.
+
+**Opt-in Qwen-Image 2.1 (research license, not Apache):** `Comfy-Org/Qwen-Image-2.1` is the ComfyUI repack of the official `Qwen/Qwen-Image-2.1` and `Qwen/Qwen-Image-2.1-Turbo`, and it carries the **Qwen RESEARCH LICENSE AGREEMENT** (2026-09-20, Hangzhou Tongyi Laboratory). Section 2.b is the one that matters here: **no commercial use of the weights or their output until you hold a separate paid license from Qwen**. Governing law is China, with exclusive jurisdiction in Hangzhou. Redistribution means shipping the agreement and the "Qwen is licensed under the Qwen RESEARCH LICENSE AGREEMENT..." attribution, and any product documentation has to say "Built with Qwen". The repos are public, so there is no gated accept step and no `HF_TOKEN` needed, and each tier is revision-pinned so a re-run is reproducible. Pull the INT8-convrot still with `download-image --tier qwen-image` or the distilled sibling with `--tier qwen-image-turbo` (both bring the `qwen3vl_8b_int8_convrot.safetensors` encoder and `qwen_image_2.1_vae_bf16.safetensors` along), or BennyDaBall's native NVFP4 conversions with `--tier qwen-image-nvfp4` (`qwen_image_2.1_nvfp4.safetensors` + `qwen3vl_8b_nvfp4.safetensors`) and `--tier qwen-image-turbo-nvfp4` (`qwen_image_2.1_turbo_nvfp4.safetensors` + `qwen3vl_8b_turbo_nvfp4.safetensors`). The BennyDaBall packs are independent conversions of the same Comfy-Org release, not official Qwen or Comfy-Org releases. None of the six tiers is in `download-models` or in image `--tier all`, and **Klein 4B remains the Apache default still** - if you publish monetized output, stay on Klein 4B. The official `Qwen/*` repos ship diffusers trees that ComfyUI cannot load in this stack, so the downloader never points at them.
+
+**Silent motion (Apache 2.0):** Wan 2.2 TI2V-5B is the daily driver (T2V + I2V, official Comfy templates). **No native audio.** Wan 2.2 A14B is an optional hero (`download-wan --tier a14b`), not the first download.
+
+**Audio + video (not Apache):** LTX-2.5 distilled INT8-convrot is the AV hero. **LTX Community License**: free commercial under **$10M COMPANY annual revenue (affiliates count)**; **no US geo-ban**; disclose AI-generated media; do not strip provenance; do not distill into a competing model. Hugging Face repo is **gated** - accept the license and set `HF_TOKEN` before `download-models`. Lab download is the **small distilled set**, not the 400 GB monorepo.
+
+**LTX-2.3:** optional fallback (`download-ltx --tier 2.3`) if 2.5 access or INT8-convrot fails. Not advertised as 30 s / 60 s films.
+
+**Free-commercial chain (what the Free Commercial Use (\<$10M) row used to stand for):** pick the size yourself on **Format / platform** (LTX feeder size `1280x704` / `768x1280`) - no rung writes a size any more - then Queue a Klein **4B** still, take optional Apache SeedVR2 polish on that PNG (not 4K), then LTX-2.5 I2V (motion + sound; LTX 2x / DFR for resolution). Unload Klein before LTX. Every rung on those Apps stays inside the App's own Apache stack, so no rung can select Klein 9B or FLUX.2-dev. Wan silent 5 s remains the Apache rehearsal (no company-revenue cap, no native audio).
+
+**The rung states the license:** the App **Detail** row (`EZQuality`) offers Draft / Standard / Final / Custom, and its caption closes with one license word for that family - `Apache-2.0` on Klein, Wan, LTX, film, audio, and TRELLIS; `FLUX Non-Commercial` on the opt-in FLUX 3 graphs; `Qwen Research license` on the opt-in Qwen graphs. A rung never writes a weight outside its own family, so the Non-Commercial and Qwen Research paths are the opt-in graphs under `workflows/_lab/labs/opt-in/` (`still-flux3-*`, `still-qwen-image`), never rows on an Apache App. Selector: [ComfyUI Apps](studio-apps.md#graph-vs-app).
+
+**90s films:** Klein identity still + 18 x LTX 5.00s print (world audio, no score), stitch with a 90s cap. Do not Queue a 90s latent. See [Short films](shorts.md).
+
+**Omitted:** LongCat-Video (custom-node risk). HunyuanVideo 1.5 (US-legal but territorial clause for other countries - not the one-stack default).
+
+---
+
+## Banned
+
+Do not download, do not reference in lab graphs, do not pin Comfy for them:
+
+- MiniMax H3 (US Excluded Territory for **weights and outputs**)
+- MiniMax Music 3 as a lab default
+- Suno / Udio partner APIs
+- FLUX.2 [dev] as any default or "quality" image `--tier` alias (opt-in is `download-image --tier flux2-dev`)
+- FLUX.2 Klein 9B as the **default** image model or a pinned lab UNET (opt-in is `download-image --tier 9b`)
+- FLUX 3 Image Klein (`flux3`, `flux3-base`, `flux3-nvfp4`, `flux3-bf16`, `flux3-te`, `flux3-pup`) as the **default** image model or promoted into the `photos/` lane - FLUX Kommunity License (v1.0), opt-in only via `download-image --tier flux3`; the opt-in `labs/opt-in/still-flux3-*` lab graphs are allowed and never default
+- Qwen-Image 2.1 (`qwen-image`, `qwen-image-turbo`, `qwen-image-nvfp4`, `qwen-image-turbo-nvfp4`, plus the `qwen-image-te` / `qwen-image-vae` companions) as the **default** image model, a pinned lab UNET, or the pick for monetized output - Qwen RESEARCH LICENSE AGREEMENT section 2.b bars commercial use until you hold a separate paid Qwen license; opt-in only via `download-image --tier qwen-image*`, and Klein 4B stays the Apache default still
+- The raw `Qwen/Qwen-Image-2.1` and `Qwen/Qwen-Image-2.1-Turbo` diffusers trees as a download source - ComfyUI cannot load them in this stack; pull `Comfy-Org/Qwen-Image-2.1` instead
+- Nunchaku 9B packs
+- API-only models (Wan 2.5/2.6/2.7/3.0, Seedance, Kling, Veo, fal, Comfy Cloud, MiniMax API)
+- F5-TTS official weights (CC-BY-NC-4.0), Coqui XTTS v2 (CPML), Echo-TTS (CC-BY-NC-SA)
+- Fish Audio S2 (research/NC), Higgs Boson (community/commercial traps)
+- TTS-Audio-Suite as a pack; OldTimeRadio as a pack (H3 / FLUX-dev / NC opt-in lanes)
+- nvdiffrast / nvdiffrec TRELLIS, DA3-LARGE, Inria 3DGS, Pixal3D-as-default
+- DreamX-World (Creator 1.0 Apache only)
+- Wav2Lip OSS
+- LTX-2 19B IC-LoRA Union Control (`Lightricks/LTX-2-19b-IC-LoRA-Union-Control`)
+
+Opt-in local podcast (not in `download-models`): Kokoro-82M Apache TTS, native ACE-Step 1.5 MIT instrumental beds, optional Chatterbox MIT / Qwen3-TTS Apache. See [Local podcast](podcast.md). Opt-in local dub: Silero VAD + faster-whisper large-v3 (MIT) + Chatterbox Multilingual V3 (MIT, PerTh on). See [Local dub](dub.md). Opt-in local rap: same ACE-Step 1.5 turbo AIO via `download-music --tier turbo` (shared dest with `download-podcast --tier acestep`). See [Local music](music.md).
+
+`bazelisk run //:manage -- download-models` **refuses** MiniMax H3.
+
+---
+
+## The default `download-models` pack
+
+Apache still: `flux-2-klein-4b-fp8.safetensors` + `qwen_3_4b.safetensors` + `flux2-vae.safetensors`
+
+Opt-in NC still (not in `download-models`): `flux-2-klein-9b-fp8.safetensors` + `qwen_3_8b_fp8mixed.safetensors` + `full_encoder_small_decoder.safetensors` via `download-image --tier 9b`. FLUX Non-Commercial - not monetized YouTube. `flux2_dev_fp8mixed.safetensors` + `mistral_3_small_flux2_bf16.safetensors` via `--tier flux2-dev`.
+
+Opt-in Qwen-Image 2.1 still (not in `download-models`): `qwen_image_2.1_int8_convrot.safetensors` via `download-image --tier qwen-image`, or `qwen_image_2.1_turbo_int8_convrot.safetensors` via `--tier qwen-image-turbo`, both bringing `qwen3vl_8b_int8_convrot.safetensors` and `qwen_image_2.1_vae_bf16.safetensors`. BennyDaBall NVFP4: `qwen_image_2.1_nvfp4.safetensors` + `qwen3vl_8b_nvfp4.safetensors` via `--tier qwen-image-nvfp4`, and `qwen_image_2.1_turbo_nvfp4.safetensors` + `qwen3vl_8b_turbo_nvfp4.safetensors` via `--tier qwen-image-turbo-nvfp4`. Qwen RESEARCH LICENSE AGREEMENT - not monetized output. Repos pinned at `aacf31a6d48e707f352ecba714cee0680da3479b`, `b0e954a1ba86f00e30f76bac2494f45b0a221948`, `82226d8cadaf20a678338f8faf5e5a0cfc3e1dfd`.
+
+Apache silent motion: `wan2.2_ti2v_5B_fp16.safetensors` + `wan2.2_vae.safetensors` + `umt5_xxl_fp8_e4m3fn_scaled.safetensors`
+
+LTX AV (not Apache): `ltx-2.5-22b-distilled-transformer-comfy-int8-convrot.safetensors` + `gemma4-12b-with-proj-ltx-2.5-comfy-int8-convrot.safetensors` + `ltx-2.5-video-vae-bf16.safetensors` + `ltx-2.5-audio-vae-bf16.safetensors`
+
+Apache prompt-enhance GGUF: `Qwen3-4B-Instruct-2507-Q4_K_M.gguf`
+
+---
+
+## Doctor one-liner
+
+`manage.sh doctor` prints:
+
+`License policy: Apache Klein 4B still + Apache Wan 2.2 5B silent + LTX-2.5 AV (Community, under 10M company USD). Not legal advice. See docs/licenses.md`
+
+---
+
+## Related
+
+- [Getting Started](getting-started.md) - accept the gated card and pull the default pack
+- [FAQ](start/faq.md) - short answers after the first run
+- [This stack or nvidia-dgx-spark-lab](start/when-to-use-vs-spark-lab.md) - what this repo refuses to grow
+- [Download tiers](download-tiers.md) - the pack ids behind every `--tier`
+- [Short films](shorts.md) - the 90s split that keeps the prints on Apache plus LTX

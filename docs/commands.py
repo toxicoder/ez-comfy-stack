@@ -12,6 +12,7 @@ import re
 from pathlib import Path
 from typing import Any, Mapping
 
+# Command-builder JSON path, session var ids, flag kinds, and parse/cache regexes.
 DEFAULT_BUILDER_PATH = (
     Path(__file__).resolve().parents[1] / "includes" / "command-builder.json"
 )
@@ -28,7 +29,7 @@ SESSION_VAR_IDS = (
 FLAG_KINDS = frozenset({"bool", "choice", "choice-or-int"})
 _ID_RE = re.compile(r"^[a-z0-9-]+$")
 _VAR_ID_RE = re.compile(r"^[A-Z][A-Z0-9_]*$")
-# Keep in sync with docs/javascripts/commands.js VAR_TOKEN.
+# Keep in sync with docs-site/lib/command-vars.ts VAR_TOKEN.
 # ${NAME} and ${NAME:-default} are the same session-variable slot.
 _VAR_TOKEN_RE = re.compile(r"\$\{([A-Z][A-Z0-9_]*)(?::-([^}]*))?\}")
 _EZCMD_FENCE_RE = re.compile(
@@ -183,7 +184,7 @@ def _validate_flag(
 
 
 def default_var_values(builder: Mapping[str, Any] | None = None) -> dict[str, str]:
-    """Return id → default string for every session variable.
+    """Return id -> default string for every session variable.
 
     Args:
         builder: Optional preloaded builder. Default loads the shipped file.
@@ -211,7 +212,8 @@ def command_by_id(
         KeyError: Unknown id.
     """
     data = builder if builder is not None else load_builder()
-    for cmd in data["commands"]:
+    commands: list[dict[str, Any]] = data["commands"]
+    for cmd in commands:
         if cmd["id"] == cmd_id:
             return cmd
     raise KeyError(cmd_id)
@@ -224,11 +226,11 @@ def split_var_template(
 
     Known ``${NAME}`` and ``${NAME:-default}`` become
     ``(values[NAME], NAME)``. Unknown tokens stay inside the surrounding
-    literal. Spec for ``commands.js`` — keep the JS splitter in sync.
+    literal. Spec for ``commands.js`` - keep the JS splitter in sync.
 
     Args:
         template: Source command, fence, or inline code text.
-        values: Variable id → replacement.
+        values: Variable id -> replacement.
 
     Returns:
         Ordered parts. ``var_id`` is None for literals.
@@ -259,7 +261,7 @@ def substitute_vars(template: str, values: Mapping[str, str]) -> str:
 
     Args:
         template: Source command or fence text.
-        values: Variable id → replacement.
+        values: Variable id -> replacement.
 
     Returns:
         Substituted string.
@@ -405,6 +407,14 @@ def expand_ezcmd(
     data = builder if builder is not None else load_builder()
 
     def repl(match: re.Match[str]) -> str:
+        """Replace one ezcmd fence with a builder widget.
+
+        Args:
+            match: Regex match whose group 1 is the fence body.
+
+        Returns:
+            Widget HTML for the command id in the fence.
+        """
         body = match.group(1)
         found = _CMD_ID_LINE_RE.search(body)
         if found is None:

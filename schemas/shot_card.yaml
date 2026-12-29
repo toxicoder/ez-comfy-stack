@@ -1,16 +1,17 @@
-# ez.shot.card.v1 — film bible extras on workflows/shorts/*.shots.yaml
+# Purpose: ez.shot.card.v1 film bible extras on workflows/shorts/*.shots.yaml and films/<slug>/shots.yaml.
+# ez.shot.card.v1 - film bible extras on workflows/shorts/*.shots.yaml
 # and films/<slug>/shots.yaml (shot-sheet output). Optional keys default
 # fail-closed. Does not replace ez.guide.shot.v1 (DCC pack handshake).
 schema: ez.shot.card.v1
 film: go-see
 slug: gosee
-frames: 120
+frames: 121
 fps: 24
 duration_s: 5.00
 beats: 6
 shots_per_beat: 3
-total_shots: 18
-publish_cap_s: 90.00
+total_shots: 18          # 18 for 90s films; 90 for 7.5 min (5 acts)
+publish_cap_s: 90.00     # 90.00 or 450.00; must match ez_film.catalog
 print: ltx                 # ltx | ltx-iclora-depth | dfr | wan-flf | dcc-final
 audio_policy: world-only   # world-only | stems | a2v-lock
 score: none                # none | acestep-instrumental
@@ -22,9 +23,9 @@ shots:
     prefix: ez_gosee_b1_s1
     load_from: identity
     script: One sentence of action.
-    dialogue: ""             # empty → no DX stem
+    dialogue: ""             # empty -> no DX stem
     audio_world: wind, footfalls, breath
-    camera: tracking         # prompt_enums.CAMERAS; "fixed" → fixed camera
+    camera: tracking         # prompt_enums.CAMERAS; "fixed" -> fixed camera
     clay: skip               # skip | required
     look: ""                 # ez_clay_hero_*.png or identity
     print_mode: ""           # override film print, or empty

@@ -1,0 +1,133 @@
+---
+title: Motion graphs
+description: Reference table of every seeded Wan 2.2 silent clip, LTX-2.5 audio-video take, loop, and creator motion graph.
+tags: [comfyui, workflows, wan, ltx, motion, catalog]
+---
+
+# Motion graphs
+
+Pick a motion graph. This catalog covers time-based jobs on one loaded still or
+one plain text prompt: a silent ~5 s Wan 2.2 clip, an ~8 s LTX-2.5 audio-video
+take, a loopable GIF or bumper, and the creator motion plates. The still you
+feed them is on [Stills graphs](workflows-stills.md) and the film plate + print-pass
+apps are on [Film graphs](workflows-film.md).
+
+**What's on this page**
+
+- **Motion (Wan 2.2 5B)** - silent I2V / T2V, FLF, VACE, A14B, TRELLIS, GIF loop
+- **AV hero (LTX-2.5)** - I2V / T2V and the div32 size rule
+- **Showcase (LTX-2.5)** - dialogue, native multishot, product hero, first-last-frame, A2V freeze
+- **Creator toolkit** - motion and AV plates (orbit, bumper, B-roll, hook)
+- **Duplicate clip-chain beats** - extending the four-beat chain to 5-24
+- **Related** - what to load after the clip lands
+
+**What this enables**
+
+- **Queuing a silent ~5 s clip** or an AV ~8 s hero from a seeded filename
+- **Keeping LTX widgets** on the native VAE grid so prints do not snap-and-crop
+- **Reading one table per family** so you can pick a row in seconds
+- **Chaining four AV beats** with last-frame continuity instead of copy-pasting nodes
+
+**Who this is for:** studio users after a Klein still. Index: [Workflow catalog](../studio-workflows.md). Node-by-node widgets: [Workflow details](workflows-index.md).
+
+**How to read these tables.** The **Workflow** column is the lab id you load from
+`_lab/`, and it links to the generated node page for that graph. **What it does**
+names the job, the default pixels, the frame count, the MagCache state, the
+output prefix, and the occupancy the graph claims. Park the previous family
+before you Queue the next one - rules every lab graph shares are on
+[Workflow catalog](../studio-workflows.md#shared-lab-graph-rules).
+
+---
+
+## Motion (Wan 2.2 5B)
+
+| Workflow | What it does |
+| --- | --- |
+| **[video/silent/still-to-video-5s](../generated/workflows/video/silent/still-to-video-5s.md)** | Silent I2V smoke. Default 832x480; **Format / platform** (YouTube 16:9 / Shorts 9:16 / Custom). **121** frames @ 24 fps. MagCache **draft-only** (`extra.lab_magcache`) |
+| **[video/silent/first-last-5s](../generated/workflows/video/silent/first-last-5s.md)** | Fun InP first-last-frame 5 s (opt-in `download-wan --tier fun-inp`). MagCache off |
+| **[video/silent/vace-join](../generated/workflows/video/silent/vace-join.md)** | Wan 2.1 VACE 1.3B 17-frame join (`1+8n`). Opt-in `download-wan --tier vace`. MagCache off |
+| **[labs/opt-in/still-to-video-a14b](../generated/workflows/labs/opt-in/still-to-video-a14b.md)** | Optional A14B FP8: high+low UNET on canvas, Queue on high-noise 8-step (`download-wan --tier a14b`). MagCache off. Unload 5B first. Under `_lab/labs/opt-in/` |
+| **[3d/trellis2](../generated/workflows/3d/trellis2.md)** | Klein still -> native TRELLIS.2 INT8 mesh, `Trellis2UpsampleStage` `target_resolution` **1024** (legal 1024-2048 step 128). `download-3d --tier trellis2`. `occupancy enter trellis`. Under `_lab/3d/` |
+| **[labs/opt-in/longcat-video](../generated/workflows/labs/opt-in/longcat-video.md)** | LongCat-Video MIT stub (note, not a 90s default). `download-longcat run --tier video`. No NCCL. Under `_lab/labs/opt-in/` |
+| **[video/silent/text-to-video-5s](../generated/workflows/video/silent/text-to-video-5s.md)** | Silent T2V smoke, 121 frames (LoadImage bypassed) |
+| **[video/silent/still-to-shot](../generated/workflows/video/silent/still-to-shot.md)** | Concat-safe **120** frames + last-frame SaveImage. 90s shots, or prefix `ez_shot_01..06` |
+| **[video/loops/gif-loop](../generated/workflows/video/loops/gif-loop.md)** | Wan 5B I2V GIF (49 frames @ 12 fps, ping-pong). Prefix `ez_gif_loop`. Occupancy **wan** |
+| **[film/generate-cutaway](../generated/workflows/film/generate-cutaway.md)** | Silent 5 s T2V cutaway the **editing lane** queues into a timeline. Wan 2.2 TI2V-5B; `EZDCCOccupancyGate` (wan). Same chain as `video/silent/text-to-video-5s`, kept as a separate lane so the editor's Queue stays auditable. [Editing lane](../edit-agent.md) |
+
+---
+
+## AV hero (LTX-2.5)
+
+| Workflow | What it does |
+| --- | --- |
+| **[video/av/still-to-video-8s](../generated/workflows/video/av/still-to-video-8s.md)** | ~8 s I2V. Default **1280x704**; **Format / platform** (LTX 16:9 / 9:16 / Custom, never 720). Native audio (Community License, $10M cap) |
+| **[video/av/clip-chain](../generated/workflows/video/av/clip-chain.md)** | Four 8.00 s LTX AV beats, last-frame continuity, `EZClipConcat` master. Occupancy **ltx**. Prefix `ez_clip_b01`...`b04`. Match-input Format. Enhance on. No Klein |
+| **[video/av/text-to-video-8s](../generated/workflows/video/av/text-to-video-8s.md)** | ~8 s T2V AV. Default **1280x704**; same Format / platform combo |
+
+---
+
+## Showcase (LTX-2.5)
+
+Authored recipes. Prompt Enhance **off**. Occupancy **ltx**. Same 8.00 s / 193 / **1280x704** printer as the heroes. Two-stage DFR stays in Comfy **Templates -> LTX-2.5**.
+
+| Workflow | What it does |
+| --- | --- |
+| **[video/av/dialogue-8s](../generated/workflows/video/av/dialogue-8s.md)** | T2V with a quoted spoken line + interleaved foley. `LTXVModalityGuidance` (A/V coupling). Prefix `ez_ltx_dialogue`. Mouths will not match |
+| **[video/av/multishot-8s](../generated/workflows/video/av/multishot-8s.md)** | Native multishot T2V: named hard cut + match cut in one 8 s clip. Prefix `ez_ltx_multishot` |
+| **[video/av/product-hero](../generated/workflows/video/av/product-hero.md)** | I2V from **[photos/product-packshot](../generated/workflows/photos/product-packshot.md)** (`ez_packshot_*.png`). Slow orbit + table SFX. Prefix `ez_ltx_product` |
+| **[video/av/first-last-8s](../generated/workflows/video/av/first-last-8s.md)** | First-last-frame AV. Two Klein stills pin start/end via `LTXVAddGuide` on the video latent (before audio concat). Prefix `ez_ltx_flf` |
+| **[video/av/audio-to-video-8s](../generated/workflows/video/av/audio-to-video-8s.md)** | Audio freeze: `LoadAudio` -> encode into the joint latent; MP4 muxes the **original** wav (no audio VAE decode). Prefix `ez_ltx_a2v`. Drop `ez_a2v_bed.wav` in `${COMFY_OUTPUT_DIR}/input` |
+
+<Callout type="warning" title="LTX width/height must be divisible by 32">
+  Broadcast 720p (**1280x720**) and 1080p (**1920x1080**) are **not** native LTX VAE sizes (720/16=45, then the next `/2` patch fails). Lab landscape graphs use **1280x704**. Klein **I2V feeders** (`klein-still-hero`, 90s film identity) are **1280x704**. Thumbnails/end-cards may stay 1280x720. On LTX Apps pick **Format / platform -> LTX - 16:9 YouTube (1280x704)** instead of typing 720. Typing 720 or 1080 on LTX widgets is **auto-snapped** (704 / 1056) by `ez_ltx_spatial` - prefer 704 so you skip the extra crop. Portrait shorts I2V is **768x1280**. See [Troubleshooting](../troubleshooting.md).
+</Callout>
+---
+
+## Creator toolkit - motion / AV
+
+Pack 1 motion / AV (stills companions: [Stills graphs](workflows-stills.md)):
+
+| Workflow | What it does |
+| --- | --- |
+| **[video/silent/shorts-still-5s](../generated/workflows/video/silent/shorts-still-5s.md)** | Vertical silent I2V from that still |
+| **[video/av/shorts-still-8s](../generated/workflows/video/av/shorts-still-8s.md)** | Vertical AV I2V (~8 s) with world audio |
+| **[video/loops/bumper-loop](../generated/workflows/video/loops/bumper-loop.md)** | Loopable MP4 bumper (ping-pong) |
+| **[video/av/broll-ambient](../generated/workflows/video/av/broll-ambient.md)** | Ambient B-roll AV plate (~8 s) |
+
+Pack 2 - motion / AV:
+
+| Workflow | What it does |
+| --- | --- |
+| **[video/silent/orbit-still-5s](../generated/workflows/video/silent/orbit-still-5s.md)** | Slow orbit I2V ~5 s |
+| **[video/silent/push-in-still-5s](../generated/workflows/video/silent/push-in-still-5s.md)** | Hero push-in I2V ~5 s |
+| **[video/silent/parallax-still-5s](../generated/workflows/video/silent/parallax-still-5s.md)** | Subtle parallax I2V ~5 s |
+| **[video/loops/sticker-loop](../generated/workflows/video/loops/sticker-loop.md)** | Looping sticker MP4 |
+| **[video/av/weather-broll](../generated/workflows/video/av/weather-broll.md)** | Rain / wind B-roll AV |
+| **[video/av/interior-ambience](../generated/workflows/video/av/interior-ambience.md)** | Interior room-tone AV |
+| **[video/av/hook-av](../generated/workflows/video/av/hook-av.md)** | ~8 s AV cold open |
+
+90s shot printers (**[video/silent/still-to-shot](../generated/workflows/video/silent/still-to-shot.md)**, **[video/av/still-to-shot](../generated/workflows/video/av/still-to-shot.md)**) live with the films: [Film graphs](workflows-film.md).
+
+## Duplicate clip-chain beats (5-24)
+
+Shipped **[video/av/clip-chain](../generated/workflows/video/av/clip-chain.md)** is four beats. Duplicate **Beat** groups on the canvas for longer chains. App Mode will not pick up Beat 5+ prompts. 4 x 8 s sequential prints are tens of minutes on GB10. Occupancy **ltx** XOR.
+
+1. Duplicate the last Beat group.
+2. Set `VHS_VideoCombine.filename_prefix` to `ez_clip_b05_ltx_video` (then b06...).
+3. Set last-frame SaveImage prefix to `ez_clip_b05_last`.
+4. Wire previous `EZClipLastFrame.last_frame` -> new `LTXVImgToVideo.image`.
+5. Wire new `VHS_VideoCombine.Filenames` -> the next free `EZClipConcat.clip_0N` (`clip_05` for the fifth beat).
+6. Keep the shared UNET / VAE / CLIP / Format / Seed / Rewrite / Audio notes wires (do not duplicate loaders).
+7. Save under `_user/` if you want a personal App; shipped `_lab` stays 4 beats.
+
+Past 24 stems: host `bazelisk run //scripts:run-utility -- concat-shots --files a.mp4,b.mp4 --cap-seconds <sum> --yes` (the default `--files` cap is 90 s).
+
+---
+
+## Related
+
+1. Feed the clip a still: [Stills graphs](workflows-stills.md)
+2. Run the loop it belongs to: [The still-to-motion-to-AV pipeline](../visual-generative-ai.md)
+3. Pick the graph for a different job: [Workflow catalog](../studio-workflows.md)
+4. Write the motion and sound prompt: [Prompting](../prompting.md)
+5. Print 18 of these into a short: [Film graphs](workflows-film.md)

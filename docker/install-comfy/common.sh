@@ -15,18 +15,20 @@ _INSTALL_COMFY_COMMON_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 source "${_INSTALL_COMFY_COMMON_DIR}/core.sh"
 
 INSTALL_T0="${INSTALL_T0:-}"
-COMFYUI_REPO="${COMFYUI_REPO:-https://github.com/comfyanonymous/ComfyUI.git}"
+COMFYUI_REPO="${COMFYUI_REPO:-https://github.com/Comfy-Org/ComfyUI.git}"
 # Validated pins (see docs/models-and-cache.md). Empty COMFYUI_REF floats default branch.
 # Not in core.sh: bumping these must not bust the torch COPY layer.
-COMFYUI_REF="${COMFYUI_REF:-v0.34.6}"
-COMFYUI_MANAGER_REF="${COMFYUI_MANAGER_REF:-4.2.2}"
+# Manager 4.8 is a deliberate forward pin: ComfyUI v0.50.0 bundles 4.7.
+COMFYUI_REF="${COMFYUI_REF:-v0.50.0}"
+COMFYUI_MANAGER_REF="${COMFYUI_MANAGER_REF:-4.8}"
 COMFYUI_NUNCHAKU_NODE_REF="${COMFYUI_NUNCHAKU_NODE_REF:-v1.2.1}"
 # Empty = clone default branch (main). Set to a tag/branch/SHA branch name when available.
 COMFYUI_VHS_REF="${COMFYUI_VHS_REF:-}"
-# Wave-closeout pins: OpenCut tag; MagCache/Director commit SHAs (no tags upstream).
-COMFYUI_OPENCUT_REF="${COMFYUI_OPENCUT_REF:-0.5.0}"
+# Wave-closeout pins: MagCache/Director commit SHAs (no tags upstream).
 COMFYUI_MAGCACHE_REF="${COMFYUI_MAGCACHE_REF:-47bdd2aca97e568087c4e92d2d2f0426bdce7a37}"
 COMFYUI_LTX_DIRECTOR_REF="${COMFYUI_LTX_DIRECTOR_REF:-a3c809c8b593a74c2ddcd6c1f83ad85ebebe3c64}"
+# Chatterbox helpers live in chatterbox-tts.sh and are sourced from
+# phase-nodes.sh only - do not source them here (would bust the Comfy pip layer).
 
 #######################################
 # Path of the volume ComfyUI pin stamp.
@@ -60,7 +62,7 @@ write_comfy_pin() {
   dest="$(dirname "${f}")"
   mkdir -p "${dest}"
   printf '%s\n' "${COMFYUI_REF:-}" >"${f}"
-  log "Wrote Comfy pin ${COMFYUI_REF:-} → ${f}"
+  log "Wrote Comfy pin ${COMFYUI_REF:-} -> ${f}"
 }
 
 #######################################
@@ -193,24 +195,10 @@ clone_node() {
   local name="${2}"
   local ref="${3:-}"
   local dest="${CUSTOM}/${name}"
+  local any=""
   log "custom node: begin ${name}${ref:+ (ref ${ref})}"
-  if [[ ! -d ${dest}/.git ]]; then
-    log "custom node: cloning ${name}…"
-    if [[ -n ${ref} ]] && clone_node_ref_is_sha "${ref}"; then
-      mkdir -p "${dest}"
-      git -C "${dest}" init >/dev/null 2>&1 || true
-      git -C "${dest}" remote add origin "${url}" 2>/dev/null || true
-      git -C "${dest}" fetch --depth 1 origin "${ref}" || warn "clone failed: ${name}"
-      git -C "${dest}" checkout FETCH_HEAD >/dev/null 2>&1 || warn "checkout failed: ${name}"
-    else
-      local -a clone_args=(--depth 1)
-      if [[ -n ${ref} ]]; then
-        clone_args+=(--branch "${ref}")
-      fi
-      git clone "${clone_args[@]}" "${url}" "${dest}" || warn "clone failed: ${name}"
-    fi
-  else
-    log "custom node: updating ${name}…"
+  if [[ -d ${dest}/.git ]]; then
+    log "custom node: updating ${name}..."
     if [[ -n ${ref} ]]; then
       git -C "${dest}" fetch --depth 1 origin "${ref}" 2>/dev/null || true
       git -C "${dest}" checkout "${ref}" 2>/dev/null ||
@@ -218,9 +206,31 @@ clone_node() {
     else
       git -C "${dest}" pull --ff-only || true
     fi
+  else
+    if [[ -d ${dest} ]]; then
+      any="$(find "${dest}" -mindepth 1 -maxdepth 1 -print -quit 2>/dev/null || true)"
+    fi
+    if [[ -n ${any} ]]; then
+      log "custom node: ${name} already present (no .git) - skip clone"
+    else
+      log "custom node: cloning ${name}..."
+      if [[ -n ${ref} ]] && clone_node_ref_is_sha "${ref}"; then
+        mkdir -p "${dest}"
+        git -C "${dest}" init >/dev/null 2>&1 || true
+        git -C "${dest}" remote add origin "${url}" 2>/dev/null || true
+        git -C "${dest}" fetch --depth 1 origin "${ref}" || warn "clone failed: ${name}"
+        git -C "${dest}" checkout FETCH_HEAD >/dev/null 2>&1 || warn "checkout failed: ${name}"
+      else
+        local -a clone_args=(--depth 1)
+        if [[ -n ${ref} ]]; then
+          clone_args+=(--branch "${ref}")
+        fi
+        git clone "${clone_args[@]}" "${url}" "${dest}" || warn "clone failed: ${name}"
+      fi
+    fi
   fi
   if [[ -f "${CUSTOM}/${name}/requirements.txt" ]]; then
-    log "custom node: pip requirements for ${name}…"
+    log "custom node: pip requirements for ${name}..."
     pip_install -r "${CUSTOM}/${name}/requirements.txt" || warn "requirements failed: ${name}"
   fi
   log "custom node: done ${name}"
@@ -259,7 +269,7 @@ layout_host_uid_gid() {
 #######################################
 # Symlink a Comfy models subdir to the host cache under MODELS_ROOT/comfy.
 # Host MODELS_ROOT/comfy is the source of truth for weights (download-models).
-# Always retarget COMFY_HOME/models/<sub> → host dir so prebuilt/seeded trees
+# Always retarget COMFY_HOME/models/<sub> -> host dir so prebuilt/seeded trees
 # cannot leave a real directory that hides host files from ComfyUI.
 # Globals:
 #   MODELS_ROOT, COMFY_HOME, HOST_UID, HOST_GID
@@ -289,14 +299,14 @@ link_models() {
       [[ ${target} == "${host_dir}" ]]; then
       return 0
     fi
-    log "retarget models/${sub} → ${host_dir} (was symlink → ${target})"
+    log "retarget models/${sub} -> ${host_dir} (was symlink -> ${target})"
     rm -f "${comfy_dir}" 2>/dev/null || true
   elif [[ -d ${comfy_dir} ]]; then
-    # Real dir (even non-empty) blocks host weights — move aside once
+    # Real dir (even non-empty) blocks host weights - move aside once
     if [[ -n "$(ls -A "${comfy_dir}" 2>/dev/null || true)" ]]; then
       local bak
       bak="${comfy_dir}.bak.$(date +%s)"
-      log "moving non-empty models/${sub} aside → ${bak} (host weights take over)"
+      log "moving non-empty models/${sub} aside -> ${bak} (host weights take over)"
       mv "${comfy_dir}" "${bak}" 2>/dev/null || rm -rf "${comfy_dir}" 2>/dev/null || true
     else
       rmdir "${comfy_dir}" 2>/dev/null || rm -rf "${comfy_dir}" 2>/dev/null || true
@@ -306,7 +316,7 @@ link_models() {
   fi
 
   ln -sfn "${host_dir}" "${comfy_dir}"
-  log "link models/${sub} → ${host_dir}"
+  log "link models/${sub} -> ${host_dir}"
 }
 
 #######################################
@@ -368,7 +378,8 @@ apply_unified_memory_copy_patch() {
 }
 
 #######################################
-# Wrap MagCache's LTX RoPE import so Wan MagCache loads on ComfyUI v0.34+.
+# Wrap MagCache LTX RoPE imports (nodes.py + nodes_calibration.py) and
+# fail-soft the calibration import so Wan MagCache loads on ComfyUI v0.34+.
 # Globals:
 #   COMFY_HOME
 # Arguments:
@@ -384,6 +395,95 @@ apply_magcache_compat_patch() {
   else
     warn "patch_magcache_compat.py not found in image"
   fi
+}
+
+#######################################
+# Rewrite VHS.core.js off deprecated /extensions/core/widgetInputs.js.
+# Globals:
+#   COMFY_HOME
+# Arguments:
+#   None
+# Outputs:
+#   Progress via log/warn
+# Returns:
+#   0 (patch failures are soft)
+#######################################
+apply_vhs_widget_inputs_patch() {
+  if [[ -f /opt/ez-comfy/patch_vhs_widget_inputs.py ]]; then
+    python3 /opt/ez-comfy/patch_vhs_widget_inputs.py "${COMFY_HOME}" || warn "vhs widgetInputs patch failed"
+  else
+    warn "patch_vhs_widget_inputs.py not found in image"
+  fi
+}
+
+#######################################
+# Make comfy_extras/nodes_save_3d.py accept bfloat16 mesh attributes.
+# The TRELLIS.2 texture VAE is bf16, so PaintMesh hands save_glb a dtype
+# numpy cannot read and every textured 3d/* App dies at SaveGLB.
+# Globals:
+#   COMFY_HOME
+# Arguments:
+#   None
+# Outputs:
+#   Progress via log/warn
+# Returns:
+#   0 (patch failures are soft)
+#######################################
+apply_save_3d_dtype_patch() {
+  if [[ -f /opt/ez-comfy/patch_save_3d_dtype.py ]]; then
+    python3 /opt/ez-comfy/patch_save_3d_dtype.py "${COMFY_HOME}" || warn "save3d dtype patch failed"
+  else
+    warn "patch_save_3d_dtype.py not found in image"
+  fi
+}
+
+#######################################
+# Copy comfy_api/ from prebuilt when the volume is missing comfy_api/input.
+# Unanchored rsync --exclude input/ used to drop that nested v0.34+ package.
+# No-op when the package is already present or prebuilt lacks it.
+# Globals:
+#   COMFY_HOME, LAB_PREBUILT_ROOT
+# Arguments:
+#   None
+# Outputs:
+#   Progress via log/warn
+# Returns:
+#   0 always (soft-fail)
+#######################################
+heal_comfy_api_input_from_prebuilt() {
+  local pre dest src_pkg dest_init
+  pre="${LAB_PREBUILT_ROOT:-/opt/comfy-prebuilt}"
+  dest="${COMFY_HOME:-/comfy-state/ComfyUI}"
+  src_pkg="${pre}/comfy_api"
+  dest_init="${dest}/comfy_api/input/__init__.py"
+  if [[ ! -d ${src_pkg}/input ]]; then
+    return 0
+  fi
+  if [[ -f ${dest_init} ]]; then
+    return 0
+  fi
+  log "Healing comfy_api/input from prebuilt (nested package; not root input/)"
+  mkdir -p "${dest}/comfy_api" || {
+    warn "heal comfy_api/input: could not mkdir ${dest}/comfy_api"
+    return 0
+  }
+  if command -v rsync >/dev/null 2>&1; then
+    rsync -a "${src_pkg}/" "${dest}/comfy_api/" || {
+      warn "heal comfy_api/input rsync failed"
+      return 0
+    }
+  else
+    cp -a "${src_pkg}/." "${dest}/comfy_api/" || {
+      warn "heal comfy_api/input copy failed"
+      return 0
+    }
+  fi
+  if [[ -f ${dest_init} ]]; then
+    log "Healed comfy_api/input -> ${dest_init}"
+  else
+    warn "comfy_api/input still missing after heal"
+  fi
+  return 0
 }
 
 #######################################

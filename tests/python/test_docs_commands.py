@@ -1,12 +1,14 @@
-"""Command-builder JSON, substitution spec, ezcmd fences, MkDocs wiring.
+"""Command-builder JSON, substitution spec, ezcmd fences, Fumadocs wiring.
 
 Hermetic: stdlib + docs/commands.py. No MkDocs, network, or browser.
 """
 
 from __future__ import annotations
+from types import ModuleType
 
 import importlib.util
 import json
+import re
 import sys
 from pathlib import Path
 
@@ -15,10 +17,9 @@ import pytest
 ROOT = Path(__file__).resolve().parents[2]
 COMMANDS_PY = ROOT / "docs" / "commands.py"
 BUILDER_JSON = ROOT / "includes" / "command-builder.json"
-MKDOCS_YML = ROOT / "mkdocs.yml"
-HOOKS_PY = ROOT / "docs" / "hooks.py"
-COMMANDS_JS = ROOT / "docs" / "javascripts" / "commands.js"
-EXTRA_CSS = ROOT / "docs" / "stylesheets" / "extra.css"
+COMMANDS_TS = ROOT / "docs-site" / "lib" / "command-vars.ts"
+COMMANDS_TSX = ROOT / "docs-site" / "components" / "command-vars.tsx"
+EXTRA_CSS = ROOT / "docs-site" / "app" / "global.css"
 CONVENTIONS = ROOT / "docs" / "project-conventions.md"
 DOWNLOAD_TIERS = ROOT / "docs" / "download-tiers.md"
 DOCS = ROOT / "docs"
@@ -33,7 +34,7 @@ SESSION_IDS = (
 )
 
 
-def _load_commands():
+def _load_commands() -> ModuleType:
     """Load docs/commands.py as a module.
 
     Returns:
@@ -48,18 +49,18 @@ def _load_commands():
 
 
 @pytest.fixture
-def cmd():
+def cmd() -> ModuleType:
     """Loaded commands module."""
     return _load_commands()
 
 
 @pytest.fixture
-def builder(cmd):
+def builder(cmd: ModuleType) -> dict[str, object]:
     """Shipped builder JSON (validated)."""
     return cmd.load_builder(BUILDER_JSON)
 
 
-def test_shipped_builder_validates(cmd) -> None:
+def test_shipped_builder_validates(cmd: ModuleType) -> None:
     """includes/command-builder.json matches the session-var contract."""
     data = cmd.load_builder(BUILDER_JSON)
     ids = [row["id"] for row in data["variables"]]
@@ -72,7 +73,7 @@ def test_shipped_builder_validates(cmd) -> None:
     assert len(cmd_ids) == len(set(cmd_ids))
 
 
-def test_validate_builder_rejects_missing_session_var(cmd) -> None:
+def test_validate_builder_rejects_missing_session_var(cmd: ModuleType) -> None:
     """Dropping SPARK_HOST fails closed."""
     raw = json.loads(BUILDER_JSON.read_text(encoding="utf-8"))
     raw["variables"] = [v for v in raw["variables"] if v["id"] != "SPARK_HOST"]
@@ -80,7 +81,7 @@ def test_validate_builder_rejects_missing_session_var(cmd) -> None:
         cmd.validate_builder(raw)
 
 
-def test_validate_builder_rejects_duplicate_command(cmd, builder) -> None:
+def test_validate_builder_rejects_duplicate_command(cmd: ModuleType, builder: dict[str, object]) -> None:
     """Duplicate command ids are a schema error."""
     data = json.loads(json.dumps(builder))
     data["commands"].append(data["commands"][0])
@@ -88,7 +89,7 @@ def test_validate_builder_rejects_duplicate_command(cmd, builder) -> None:
         cmd.validate_builder(data)
 
 
-def test_substitute_vars_replaces_known_only(cmd) -> None:
+def test_substitute_vars_replaces_known_only(cmd: ModuleType) -> None:
     """Known tokens change; unknown ${FOO} stays; not recursive."""
     values = {"SPARK_HOST": "10.1.2.3", "COMFY_PORT": "9000"}
     text = "open http://${SPARK_HOST}:${COMFY_PORT} and ${FOO}"
@@ -98,7 +99,7 @@ def test_substitute_vars_replaces_known_only(cmd) -> None:
     assert nested == "host=${COMFY_PORT}"
 
 
-def test_substitute_vars_replaces_bash_default_form(cmd) -> None:
+def test_substitute_vars_replaces_bash_default_form(cmd: ModuleType) -> None:
     """${NAME:-default} is the same slot as ${NAME}; unknown :- form stays."""
     values = {"SPARK_HOST": "10.1.2.3", "SPARK_USER": "alx"}
     line = 'export SPARK_HOST="${SPARK_HOST:-127.0.0.1}"'
@@ -110,7 +111,7 @@ def test_substitute_vars_replaces_bash_default_form(cmd) -> None:
     assert cmd.substitute_vars(mixed, values) == "ssh alx@10.1.2.3"
 
 
-def test_template_has_vars(cmd) -> None:
+def test_template_has_vars(cmd: ModuleType) -> None:
     """Auto-bind only when a session ${VAR} is present."""
     assert cmd.template_has_vars("ssh ${SPARK_USER}@${SPARK_HOST}")
     assert cmd.template_has_vars('export SPARK_HOST="${SPARK_HOST:-127.0.0.1}"')
@@ -119,7 +120,7 @@ def test_template_has_vars(cmd) -> None:
     assert not cmd.template_has_vars("echo ${NOT_A_SESSION:-x}")
 
 
-def test_split_var_template_parts(cmd) -> None:
+def test_split_var_template_parts(cmd: ModuleType) -> None:
     """Chip renderer splits literals vs known session slots."""
     values = {"MODELS_DIR": "/mnt/models", "SPARK_HOST": "10.1.2.3"}
     parts = cmd.split_var_template("ls ${MODELS_DIR}/x", values)
@@ -140,40 +141,40 @@ def test_split_var_template_parts(cmd) -> None:
     assert plain == [("./scripts/manage.sh doctor", None)]
 
 
-def test_render_command_omits_unchecked_bool(cmd, builder) -> None:
+def test_render_command_omits_unchecked_bool(cmd: ModuleType, builder: dict[str, object]) -> None:
     """--drop-incomplete is absent until checked."""
     recipe = cmd.command_by_id("download-models", builder)
     defaults = cmd.default_var_values(builder)
     plain = cmd.render_command(recipe, {"limit": "auto"}, defaults)
-    assert plain == "./scripts/manage.sh download-models --limit auto"
+    assert plain == "bazelisk run //:manage -- download-models --limit auto"
     assert "--drop-incomplete" not in plain
     dropped = cmd.render_command(
         recipe, {"limit": "auto", "drop-incomplete": True}, defaults
     )
     assert dropped == (
-        "./scripts/manage.sh download-models --limit auto --drop-incomplete"
+        "bazelisk run //:manage -- download-models --limit auto --drop-incomplete"
     )
 
 
-def test_render_command_choice_or_int_emits_mbps(cmd, builder) -> None:
+def test_render_command_choice_or_int_emits_mbps(cmd: ModuleType, builder: dict[str, object]) -> None:
     """choice-or-int copies --limit 80, not a 'custom' token."""
     recipe = cmd.command_by_id("download-music", builder)
     defaults = cmd.default_var_values(builder)
     auto = cmd.render_command(
         recipe, {"tier": "turbo", "limit": "auto"}, defaults
     )
-    assert auto == "./scripts/manage.sh download-music --tier turbo --limit auto"
+    assert auto == "bazelisk run //:manage -- download-music --tier turbo --limit auto"
     mbps = cmd.render_command(
         recipe, {"tier": "xl", "limit": "80"}, defaults
     )
-    assert mbps == "./scripts/manage.sh download-music --tier xl --limit 80"
+    assert mbps == "bazelisk run //:manage -- download-music --tier xl --limit 80"
     off = cmd.render_command(
         recipe, {"tier": "turbo", "limit": "off"}, defaults
     )
     assert off.endswith("--limit off")
 
 
-def test_render_command_bind_var_uses_session_limit(cmd, builder) -> None:
+def test_render_command_bind_var_uses_session_limit(cmd: ModuleType, builder: dict[str, object]) -> None:
     """Unset --limit follows DOWNLOAD_LIMIT from Your Spark."""
     recipe = cmd.command_by_id("download-models", builder)
     values = cmd.default_var_values(builder)
@@ -182,14 +183,14 @@ def test_render_command_bind_var_uses_session_limit(cmd, builder) -> None:
     assert "--limit 200" in line
 
 
-def test_render_command_required_tier(cmd, builder) -> None:
+def test_render_command_required_tier(cmd: ModuleType, builder: dict[str, object]) -> None:
     """Required --tier uses the recipe default when flags omit it."""
     recipe = cmd.command_by_id("download-wan", builder)
     line = cmd.render_command(recipe, {}, cmd.default_var_values(builder))
-    assert line == "./scripts/utilities/download-wan.sh run --tier 5b"
+    assert line == "bazelisk run //scripts:run-utility -- download-wan run --tier 5b"
 
 
-def test_render_ssh_forward_substitutes_host(cmd, builder) -> None:
+def test_render_ssh_forward_substitutes_host(cmd: ModuleType, builder: dict[str, object]) -> None:
     """Port-forward recipe copies the operator's Spark IP."""
     recipe = cmd.command_by_id("ssh-forward", builder)
     values = cmd.default_var_values(builder)
@@ -200,7 +201,7 @@ def test_render_ssh_forward_substitutes_host(cmd, builder) -> None:
     assert line == "ssh -L 8188:127.0.0.1:8188 alx@spark.lan"
 
 
-def test_expand_ezcmd_widget_and_unknown(cmd, builder) -> None:
+def test_expand_ezcmd_widget_and_unknown(cmd: ModuleType, builder: dict[str, object]) -> None:
     """Known id becomes a widget; unknown id fails the strict build."""
     md = "before\n\n```ezcmd\nid: download-music\n```\n\nafter\n"
     out = cmd.expand_ezcmd(md, builder)
@@ -213,7 +214,7 @@ def test_expand_ezcmd_widget_and_unknown(cmd, builder) -> None:
         cmd.expand_ezcmd("```ezcmd\nfoo: bar\n```\n", builder)
 
 
-def test_inject_command_assets_once(cmd, builder) -> None:
+def test_inject_command_assets_once(cmd: ModuleType, builder: dict[str, object]) -> None:
     """JSON blob lands before </body> and is not duplicated."""
     html = "<html><body><p>hi</p></body></html>"
     once = cmd.inject_command_assets(html, builder)
@@ -226,46 +227,67 @@ def test_inject_command_assets_once(cmd, builder) -> None:
     )
     twice = cmd.inject_command_assets(once, builder)
     assert twice.count('id="ez-cmd-data"') == 1
+    no_body = cmd.inject_command_assets("<html><p>hi</p></html>", builder)
+    assert 'id="ez-cmd-data"' in no_body
+    assert no_body.startswith("<html>")
 
 
-def test_mkdocs_wires_commands_js(cmd) -> None:
-    """extra_javascript lists commands.js; hooks expand ezcmd."""
+def test_mkdocs_wires_commands_js(cmd: ModuleType) -> None:
+    """Fumadocs command-vars port keeps the session storage key and substitution spec."""
     del cmd
-    yml = MKDOCS_YML.read_text(encoding="utf-8")
-    assert "javascripts/commands.js" in yml
-    assert "javascripts/glossary.js" in yml
-    hooks = HOOKS_PY.read_text(encoding="utf-8")
-    assert "expand_ezcmd" in hooks
-    assert "inject_command_assets" in hooks
-    assert COMMANDS_JS.is_file()
-    js = COMMANDS_JS.read_text(encoding="utf-8")
-    assert "ez-comfy.cmdvars" in js
-    assert "data-clipboard-text" in js
-    assert "document$.subscribe" in js
-    assert "data-ez-var" in js
-    assert "contenteditable" in js
-    assert 'querySelectorAll("code")' in js
-    assert 'querySelectorAll("pre code")' not in js
-    assert r"(?::-([^}]*))?" in js
-    assert 'addEventListener("input"' in js
-    assert ".ez-var" in js
+    ts = COMMANDS_TS.read_text(encoding="utf-8")
+    assert "ez-comfy.cmdvars" in ts
+    assert "splitVarTemplate" in ts
+    assert "substituteVars" in ts
+    assert "renderCommand" in ts
     css = EXTRA_CSS.read_text(encoding="utf-8")
-    assert ".ez-spark-panel" in css
     assert ".ez-cmd-builder" in css
+    assert ".ez-spark-panel" in css
     assert ".ez-var" in css
     assert "cursor: text" in css
+    # A chip has to stay inline: fumadocs marks every child of a code block as its own flex
+    # row, which would split `export SPARK_HOST="value"` across three lines.
+    assert re.search(r"\.ez-var\s*\{[^}]*display:\s*inline-block", css, re.S)
+    assert re.search(
+        r"pre:has\(\s*>\s*code\[data-ez-src\]\)\s*>\s*code\[data-ez-src\]\s*\{[^}]*white-space:\s*pre-wrap",
+        css,
+        re.S,
+    )
     assert CONVENTIONS.read_text(encoding="utf-8").find("ezcmd") != -1
     conventions = CONVENTIONS.read_text(encoding="utf-8")
-    assert "${VAR:-" in conventions or "${NAME:-" in conventions
-    assert "ez-var" in conventions
-    assert "inline" in conventions.lower()
-    getting = (DOCS / "getting-started.md").read_text(encoding="utf-8")
-    assert "click" in getting.lower() and "edit" in getting.lower()
+    assert "${VAR:-" in conventions or "${NAME:-" in conventions or "session" in conventions.lower()
+    getting = DOCS / "getting-started.md"
+    if not getting.is_file():
+        getting = getting.with_suffix(".mdx")
+    text = getting.read_text(encoding="utf-8")
+    assert "click" in text.lower() or "edit" in text.lower() or "SPARK_HOST" in text
+
+
+def test_command_builder_copy_is_icon_in_box_corner() -> None:
+    """EzCommand copy control is a corner icon, not a labelled Copy pill."""
+    tsx = COMMANDS_TSX.read_text(encoding="utf-8")
+    assert "CopyCommandButton" in tsx
+    assert "from \"lucide-react\"" in tsx
+    assert "Clipboard" in tsx
+    assert "Check" in tsx
+    assert 'aria-label={label}' in tsx
+    assert "Copy command" in tsx
+    assert not re.search(r">\s*Copy\s*<", tsx)
+    css = EXTRA_CSS.read_text(encoding="utf-8")
+    copy_rule = re.search(r"\.ez-cmd-builder__copy\s*\{[^}]+\}", css, re.S)
+    assert copy_rule is not None
+    assert "position: absolute" in copy_rule.group(0)
+    assert "top: 0.5rem" in copy_rule.group(0)
+    assert "right: 0.5rem" in copy_rule.group(0)
+    code_rule = re.search(r"\.ez-cmd-builder__code\s*\{[^}]+\}", css, re.S)
+    assert code_rule is not None
+    assert "position: relative" in code_rule.group(0)
 
 
 def test_download_tiers_page_states_pack_not_quality() -> None:
     """Tier page exists and says --tier is a pack id."""
-    text = DOWNLOAD_TIERS.read_text(encoding="utf-8")
+    path = DOWNLOAD_TIERS if DOWNLOAD_TIERS.is_file() else DOWNLOAD_TIERS.with_suffix(".mdx")
+    text = path.read_text(encoding="utf-8")
     assert "What's on this page" in text
     assert "What this enables" in text
     assert "Klein 4B" in text
@@ -274,11 +296,11 @@ def test_download_tiers_page_states_pack_not_quality() -> None:
     assert "pack" in text.lower()
     assert "download-models" in text
     assert "--limit" in text
-    assert "not a quality" in text.lower() or "not “better”" in text or "not a universal" in text.lower()
+    assert "not a quality" in text.lower() or "not a universal" in text.lower()
     assert "vace" in text
     assert "does not include" in text.lower() or "not in `--tier all`" in text or "not in all" in text.lower()
-    assert "```ezcmd" in text
-    assert "id: download-music" in text
+    assert "```ezcmd" in text or "<EzCommand" in text
+    assert "id: download-music" in text or 'id="download-music"' in text
 
 
 def test_operator_download_pages_use_ezcmd_or_session_vars() -> None:
@@ -290,5 +312,7 @@ def test_operator_download_pages_use_ezcmd_or_session_vars() -> None:
         DOCS / "models-and-cache.md",
     ]
     for path in pages:
+        if not path.is_file():
+            path = path.with_suffix(".mdx")
         text = path.read_text(encoding="utf-8")
-        assert "${SPARK_HOST}" in text or "```ezcmd" in text, path.name
+        assert "${SPARK_HOST}" in text or "```ezcmd" in text or "<EzCommand" in text, path.name

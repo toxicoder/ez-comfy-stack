@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
+from _lab_layout import node_overlap_hits
 from _lab_paths import lab_json
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -13,9 +14,9 @@ WF = ROOT / "workflows"
 
 def test_film_graphs_carry_dfr_extra() -> None:
     for name in (
-        "film-go-see-90s-run-lab-example.json",
-        "film-still-here-90s-lab-example.json",
-        "film-switchyard-90s-lab-example.json",
+        "film/go-see.json",
+        "film/still-here.json",
+        "film/switchyard.json",
     ):
         extra = json.loads(lab_json(name).read_text(encoding="utf-8"))["extra"]
         assert extra["lab_dfr"]["print"] == "ltx"
@@ -23,29 +24,13 @@ def test_film_graphs_carry_dfr_extra() -> None:
 
 
 def _overlap_hits(graph: dict) -> list[str]:
-    pad = 20
-    boxes: list[tuple[int, str, float, float, float, float]] = []
-    for node in graph["nodes"]:
-        x, y = node["pos"]
-        size = node.get("size", [200, 100])
-        if isinstance(size, dict):
-            width, height = float(size.get("0", 200)), float(size.get("1", 100))
-        else:
-            width, height = float(size[0]), float(size[1])
-        boxes.append(
-            (node["id"], node["type"], x - pad, y - pad, x + width + pad, y + height + pad)
-        )
-    hits: list[str] = []
-    for i, a in enumerate(boxes):
-        for b in boxes[i + 1 :]:
-            if a[2] < b[4] and a[4] > b[2] and a[3] < b[5] and a[5] > b[3]:
-                hits.append(f"{a[0]}({a[1]}) vs {b[0]}({b[1]})")
-    return hits
+    return node_overlap_hits(graph)
 
 
 def test_a14b_hero_is_eight_step_magcache_off() -> None:
-    graph = json.loads(lab_json("wan-i2v-a14b-lab-example.json").read_text(encoding="utf-8"))
-    assert graph["id"] == "wan-i2v-a14b-lab-example"
+    graph = json.loads(lab_json("labs/opt-in/still-to-video-a14b.json").read_text(encoding="utf-8"))
+    assert graph["id"] == "still-to-video-a14b"
+    assert graph["extra"].get("lab_rel") == "labs/opt-in/still-to-video-a14b"
     assert graph["extra"]["lab_a14b"]["steps"] == 8
     assert graph["extra"]["lab_a14b"]["magcache"] is False
     assert "lab_magcache" not in graph["extra"]
@@ -63,19 +48,21 @@ def test_a14b_hero_is_eight_step_magcache_off() -> None:
 
 
 def test_talking_head_graph() -> None:
-    graph = json.loads(lab_json("klein-talking-head-lab-example.json").read_text(encoding="utf-8"))
-    assert graph["id"] == "klein-talking-head-lab-example"
+    graph = json.loads(lab_json("video/av/talking-head.json").read_text(encoding="utf-8"))
+    assert graph["id"] == "talking-head"
+    assert graph["extra"].get("lab_rel") == "video/av/talking-head"
     assert graph["extra"]["lab_talking_head"]["s2v_tier"] == "s2v"
     blob = json.dumps(graph)
     assert "Wav2Lip" not in blob
     assert "wav2lip" not in blob.lower()
     assert any(n.get("type") == "VHS_VideoCombine" for n in graph["nodes"])
     ltx = next(n for n in graph["nodes"] if n.get("type") == "EZLTXPromptEnhance")
-    assert ltx["widgets_values"][1] is False
+    lv = ltx["widgets_values"]
+    assert (lv[2] if len(lv) >= 8 else lv[1]) is False
 
 
 def test_identity_sheet_seed_and_size() -> None:
-    graph = json.loads(lab_json("klein-identity-sheet-lab-example.json").read_text(encoding="utf-8"))
+    graph = json.loads(lab_json("photos/identity-sheet.json").read_text(encoding="utf-8"))
     assert graph["extra"]["lab_identity"]["seed"] == 42
     assert graph["extra"]["lab_identity"]["enhance"] is True
     prefixes = [n["widgets_values"][0] for n in graph["nodes"] if n.get("type") == "SaveImage"]
@@ -87,7 +74,8 @@ def test_identity_sheet_seed_and_size() -> None:
             assert int(node["widgets_values"][0]) == 1280
             assert int(node["widgets_values"][1]) == 704
         if node.get("type") == "EZKleinPromptEnhance":
-            assert node["widgets_values"][1] is True
+            values = node["widgets_values"]
+            assert (values[2] if len(values) >= 7 else values[1]) is True
         if node.get("type") == "KSampler":
             assert int(node["widgets_values"][0]) == 42
     blob = json.dumps(graph)
@@ -99,9 +87,10 @@ def test_identity_sheet_seed_and_size() -> None:
 
 
 def test_longcat_lab_note_refuses_nccl() -> None:
-    path = lab_json("longcat-video-lab-example.json")
+    path = lab_json("labs/opt-in/longcat-video.json")
     graph = json.loads(path.read_text(encoding="utf-8"))
-    assert graph["id"] == "longcat-video-lab-example"
+    assert graph["id"] == "longcat-video"
+    assert graph["extra"].get("lab_rel") == "labs/opt-in/longcat-video"
     note = graph["extra"]["lab_note"]
     assert "NCCL" in note
     assert "nvidia-dgx-spark-lab" in note

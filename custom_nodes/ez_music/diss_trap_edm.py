@@ -1,4 +1,4 @@
-"""Trap/EDM-pack 180s Nill Bye vs Rake diss takes.
+"""Trap/EDM-pack full-length Nill Bye vs Rake diss takes.
 
 Rap over club beds. Same dry-booth vocal as the lab catalog.
 Fictional MCs only. Original lyrics. No living-artist names. No autotune.
@@ -6,39 +6,24 @@ Fictional MCs only. Original lyrics. No living-artist names. No autotune.
 
 from __future__ import annotations
 
+from functools import partial
+
 from .diss_examples import (
-    DISS_DURATION_S,
-    DissExample,
     _desc,
     format_diss_lyrics,
-    nill_tags,
 )
+from .diss_rows import diss_row
+
+# Catalog phase for this album.
+TRAP_EDM_PHASE = 2
 
 
-def _ex(
-    slug: str,
-    title: str,
-    bpm: int,
-    seed: int,
-    prefix: str,
-    take: str,
-    lyrics: str,
-    *tag_parts: str,
-) -> DissExample:
-    return {
-        "stem": f"music-rap-nill-bye-{slug}-lab-example",
-        "series": "trap-edm",
-        "title": title,
-        "tags": nill_tags(*tag_parts, bpm=bpm),
-        "bpm": bpm,
-        "duration": DISS_DURATION_S,
-        "seed": seed,
-        "prefix": prefix,
-        "description": _desc(take),
-        "lyrics": lyrics,
-    }
+# One row per take: the series key, album phase, and description
+# builder are bound once over the shared factory.
+_ex = partial(diss_row, "trap-edm", TRAP_EDM_PHASE, _desc)
 
 
+# Track lyrics and catalog rows.
 FALSE_DROP_LYRICS = format_diss_lyrics(
     intro="riser fake\nsnare tease\ndrop ducks",
     chorus=(
@@ -946,13 +931,12 @@ UPLIFT_RUMOR_LYRICS = format_diss_lyrics(
 )
 
 
-DISS_TRAP_EDM: tuple[DissExample, ...] = (
+DISS_TRAP_EDM = (
     _ex(
         "false-drop",
         "false drop",
         140,
         107,
-        "ez_rap_nill_drop",
         "false-drop roast of Rake",
         FALSE_DROP_LYRICS,
         "dark trap",
@@ -965,7 +949,6 @@ DISS_TRAP_EDM: tuple[DissExample, ...] = (
         "velvet rope",
         150,
         109,
-        "ez_rap_nill_rope",
         "velvet-rope roast of Rake",
         VELVET_ROPE_LYRICS,
         "festival trap",
@@ -978,7 +961,6 @@ DISS_TRAP_EDM: tuple[DissExample, ...] = (
         "fog machine",
         148,
         113,
-        "ez_rap_nill_fog",
         "fog-machine roast of Rake",
         FOG_MACHINE_LYRICS,
         "rage",
@@ -990,7 +972,6 @@ DISS_TRAP_EDM: tuple[DissExample, ...] = (
         "guest list",
         132,
         127,
-        "ez_rap_nill_guest",
         "guest-list roast of Rake",
         GUEST_LIST_LYRICS,
         "phonk",
@@ -1003,7 +984,6 @@ DISS_TRAP_EDM: tuple[DissExample, ...] = (
         "sparkler science",
         145,
         131,
-        "ez_rap_nill_spark",
         "sparkler roast of Rake",
         SPARKLER_LYRICS,
         "trap",
@@ -1016,7 +996,6 @@ DISS_TRAP_EDM: tuple[DissExample, ...] = (
         "bottle service",
         126,
         137,
-        "ez_rap_nill_bottle",
         "bottle-service roast of Rake",
         BOTTLE_SERVICE_LYRICS,
         "house",
@@ -1029,7 +1008,6 @@ DISS_TRAP_EDM: tuple[DissExample, ...] = (
         "strobe claim",
         132,
         139,
-        "ez_rap_nill_strobe",
         "strobe-claim roast of Rake",
         STROBE_CLAIM_LYRICS,
         "techno",
@@ -1042,7 +1020,6 @@ DISS_TRAP_EDM: tuple[DissExample, ...] = (
         "amen rumor",
         174,
         149,
-        "ez_rap_nill_amen",
         "amen-rumor roast of Rake",
         AMEN_RUMOR_LYRICS,
         "drum and bass",
@@ -1054,7 +1031,6 @@ DISS_TRAP_EDM: tuple[DissExample, ...] = (
         "wobble alibi",
         140,
         151,
-        "ez_rap_nill_wobble",
         "wobble-alibi roast of Rake",
         WOBBLE_ALIBI_LYRICS,
         "dubstep",
@@ -1066,7 +1042,6 @@ DISS_TRAP_EDM: tuple[DissExample, ...] = (
         "supersaw flex",
         148,
         157,
-        "ez_rap_nill_saw",
         "supersaw-flex roast of Rake",
         SUPERSAW_FLEX_LYRICS,
         "future bass",
@@ -1079,7 +1054,6 @@ DISS_TRAP_EDM: tuple[DissExample, ...] = (
         "laser show",
         128,
         163,
-        "ez_rap_nill_laser",
         "laser-show roast of Rake",
         LASER_SHOW_LYRICS,
         "electro house",
@@ -1091,7 +1065,6 @@ DISS_TRAP_EDM: tuple[DissExample, ...] = (
         "two-step alibi",
         130,
         167,
-        "ez_rap_nill_twostep",
         "two-step roast of Rake",
         TWO_STEP_LYRICS,
         "UK garage",
@@ -1104,7 +1077,6 @@ DISS_TRAP_EDM: tuple[DissExample, ...] = (
         "jersey bounce",
         140,
         173,
-        "ez_rap_nill_jersey",
         "jersey-bounce roast of Rake",
         JERSEY_BOUNCE_LYRICS,
         "jersey club",
@@ -1117,7 +1089,6 @@ DISS_TRAP_EDM: tuple[DissExample, ...] = (
         "kick-split myth",
         150,
         179,
-        "ez_rap_nill_kick",
         "kick-split roast of Rake",
         KICK_SPLIT_LYRICS,
         "hardstyle",
@@ -1130,7 +1101,6 @@ DISS_TRAP_EDM: tuple[DissExample, ...] = (
         "uplifting rumor",
         138,
         181,
-        "ez_rap_nill_uplift",
         "uplifting-rumor roast of Rake",
         UPLIFT_RUMOR_LYRICS,
         "trance",

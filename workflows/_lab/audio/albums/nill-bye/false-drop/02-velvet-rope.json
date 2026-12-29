@@ -1,0 +1,1146 @@
+{
+  "id": "02-velvet-rope",
+  "revision": 2,
+  "last_node_id": 17,
+  "last_link_id": 17,
+  "nodes": [
+    {
+      "id": 1,
+      "type": "CheckpointLoaderSimple",
+      "pos": [
+        40,
+        744
+      ],
+      "size": [
+        360,
+        100
+      ],
+      "flags": {},
+      "order": 0,
+      "mode": 0,
+      "inputs": [],
+      "outputs": [
+        {
+          "name": "MODEL",
+          "type": "MODEL",
+          "links": [
+            1
+          ],
+          "slot_index": 0
+        },
+        {
+          "name": "CLIP",
+          "type": "CLIP",
+          "links": [
+            3
+          ],
+          "slot_index": 0
+        },
+        {
+          "name": "VAE",
+          "type": "VAE",
+          "links": [
+            14
+          ],
+          "slot_index": 0
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "CheckpointLoaderSimple"
+      },
+      "widgets_values": [
+        "ace_step_1.5_turbo_aio.safetensors"
+      ],
+      "title": "ACE-Step 1.5 turbo AIO"
+    },
+    {
+      "id": 2,
+      "type": "ModelSamplingAuraFlow",
+      "pos": [
+        40,
+        916
+      ],
+      "size": [
+        330,
+        60
+      ],
+      "flags": {},
+      "order": 1,
+      "mode": 0,
+      "inputs": [
+        {
+          "name": "model",
+          "type": "MODEL",
+          "link": 1
+        }
+      ],
+      "outputs": [
+        {
+          "name": "MODEL",
+          "type": "MODEL",
+          "links": [
+            2
+          ],
+          "slot_index": 0
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "ModelSamplingAuraFlow"
+      },
+      "widgets_values": [
+        3
+      ],
+      "title": "AuraFlow sampling"
+    },
+    {
+      "id": 3,
+      "type": "PrimitiveNode",
+      "pos": [
+        40,
+        1092
+      ],
+      "size": [
+        280,
+        82
+      ],
+      "flags": {},
+      "order": 2,
+      "mode": 0,
+      "inputs": [],
+      "outputs": [
+        {
+          "name": "FLOAT",
+          "type": "FLOAT",
+          "widget": {
+            "name": "seconds"
+          },
+          "links": [
+            7,
+            8
+          ],
+          "slot_index": 0
+        }
+      ],
+      "properties": {
+        "Run widget replace on values": false
+      },
+      "widgets_values": [
+        120.0,
+        "fixed"
+      ],
+      "title": "Song Duration"
+    },
+    {
+      "id": 4,
+      "type": "EmptyAceStep1.5LatentAudio",
+      "pos": [
+        2976,
+        744
+      ],
+      "size": [
+        320,
+        82
+      ],
+      "flags": {},
+      "order": 3,
+      "mode": 0,
+      "inputs": [
+        {
+          "name": "seconds",
+          "type": "FLOAT",
+          "link": 7,
+          "widget": {
+            "name": "seconds"
+          }
+        }
+      ],
+      "outputs": [
+        {
+          "name": "LATENT",
+          "type": "LATENT",
+          "links": [
+            12
+          ],
+          "slot_index": 0
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "EmptyAceStep1.5LatentAudio"
+      },
+      "widgets_values": [
+        120.0,
+        1
+      ],
+      "title": "Latent length (seconds)"
+    },
+    {
+      "id": 15,
+      "type": "EZRapLyrics",
+      "pos": [
+        500,
+        744
+      ],
+      "size": [
+        400,
+        320
+      ],
+      "flags": {},
+      "order": 4,
+      "mode": 0,
+      "inputs": [],
+      "outputs": [
+        {
+          "name": "lyrics",
+          "type": "STRING",
+          "links": [
+            6
+          ],
+          "slot_index": 0
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "EZRapLyrics"
+      },
+      "widgets_values": [
+        "custom",
+        "[intro]\nstanchion up\nlist blank\nwristband fake\n\n[verse]\nRake leans on velvet like a borrowed stanchion\nName not written, he still wants the zone\nStanchion up, the clipboard stares\nYour VIP is a vacant chair\nI hold the list, you hold a pose\nWristband missing, the bouncer knows\nCamera ready, the queue is none\nThat's a king with a lanyard undone\nNill Bye reading a blank-name card\nYour whole guest is a velvet shard\nPose for a rope that will not part\n\n[chorus]\nVelvet rope\nBlank name on the rail\nNill Bye holds the list\nRake poses VIP\nEmpty queue, clipboard dry\nNo stamp, no entry\n\n[verse]\nYou sell a lanyard like a bloodline pass\nThen you fold when they check the glass\nFestival bass, the rope stays shut\nYour whole cool is a borrowed strut\nI stamp the real, you stamp a ghost\nThe velvet knows who paid the most\nBring a name or don't join the line\nThe rope is short and the list is mine\nNill Bye keeps the clipboard tight\nRake posing VIP with no invite\nEmpty chair humming under the lights\nYour whole flex is a velvet slight\n\n[chorus]\nVelvet rope\nBlank name on the rail\nNill Bye holds the list\nRake poses VIP\nEmpty queue, clipboard dry\nNo stamp, no entry\n\n[inst - pocket snare, hats only]\n\n[verse]\nYou treat the rope like a personality\nThen you crash when they ask for ID\nI clock the stanchion, I clock the queue\nI clock a brand that never came through\nEmpty list humming under the bass\nThat's a VIP with a vacant face\nNill Bye filing the blank-name slot\nRake looping a pose the door forgot\nKeep the pose, lose the velvet\nThe list don't owe you a credit\nWristband missing, the bouncer shrugs\nYour soundtrack snapped on a velvet tug\n\n[verse]\nYou print a lanyard off a printer\nThen you ask the rope to be nicer\nFestival lights on an empty rail\nPose for a camera that will not hail\nI keep the clipboard, you keep the skit\nYou name a hit that the door won't admit\nNill Bye shutting the empty slot\nRake wants a throne for a name he dropped\nPut the lanyard back on the tray\nThe rope don't score a vacant play\n\n[bridge]\nStanchion stays, the file is closed\nYour soundtrack snapped on a velvet close\n\n[chorus]\nVelvet rope\nBlank name on the rail\nNill Bye holds the list\nRake poses VIP\nEmpty queue, clipboard dry\nNo stamp, no entry\n\n[outro]\nstanchion stays\nbouncer shrugs\ncut\nyeah",
+        false,
+        "audio/albums/nill-bye/false-drop/02-velvet-rope"
+      ],
+      "title": "Rap lyrics"
+    },
+    {
+      "id": 5,
+      "type": "EZAceStepPromptEnhance",
+      "pos": [
+        500,
+        1236
+      ],
+      "size": [
+        400,
+        360
+      ],
+      "flags": {},
+      "order": 5,
+      "mode": 0,
+      "inputs": [
+        {
+          "name": "lyrics",
+          "type": "STRING",
+          "link": 6,
+          "widget": {
+            "name": "lyrics"
+          }
+        }
+      ],
+      "outputs": [
+        {
+          "name": "tags",
+          "type": "STRING",
+          "links": [
+            4
+          ],
+          "slot_index": 0
+        },
+        {
+          "name": "lyrics",
+          "type": "STRING",
+          "links": [
+            5
+          ],
+          "slot_index": 0
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "EZAceStepPromptEnhance"
+      },
+      "widgets_values": [
+        "custom",
+        "festival trap, 808 bass, crowd-bed, supersaw stab, male rap vocals, dry booth, no autotune, 150 bpm",
+        "[intro]\nstanchion up\nlist blank\nwristband fake\n\n[verse]\nRake leans on velvet like a borrowed stanchion\nName not written, he still wants the zone\nStanchion up, the clipboard stares\nYour VIP is a vacant chair\nI hold the list, you hold a pose\nWristband missing, the bouncer knows\nCamera ready, the queue is none\nThat's a king with a lanyard undone\nNill Bye reading a blank-name card\nYour whole guest is a velvet shard\nPose for a rope that will not part\n\n[chorus]\nVelvet rope\nBlank name on the rail\nNill Bye holds the list\nRake poses VIP\nEmpty queue, clipboard dry\nNo stamp, no entry\n\n[verse]\nYou sell a lanyard like a bloodline pass\nThen you fold when they check the glass\nFestival bass, the rope stays shut\nYour whole cool is a borrowed strut\nI stamp the real, you stamp a ghost\nThe velvet knows who paid the most\nBring a name or don't join the line\nThe rope is short and the list is mine\nNill Bye keeps the clipboard tight\nRake posing VIP with no invite\nEmpty chair humming under the lights\nYour whole flex is a velvet slight\n\n[chorus]\nVelvet rope\nBlank name on the rail\nNill Bye holds the list\nRake poses VIP\nEmpty queue, clipboard dry\nNo stamp, no entry\n\n[inst - pocket snare, hats only]\n\n[verse]\nYou treat the rope like a personality\nThen you crash when they ask for ID\nI clock the stanchion, I clock the queue\nI clock a brand that never came through\nEmpty list humming under the bass\nThat's a VIP with a vacant face\nNill Bye filing the blank-name slot\nRake looping a pose the door forgot\nKeep the pose, lose the velvet\nThe list don't owe you a credit\nWristband missing, the bouncer shrugs\nYour soundtrack snapped on a velvet tug\n\n[verse]\nYou print a lanyard off a printer\nThen you ask the rope to be nicer\nFestival lights on an empty rail\nPose for a camera that will not hail\nI keep the clipboard, you keep the skit\nYou name a hit that the door won't admit\nNill Bye shutting the empty slot\nRake wants a throne for a name he dropped\nPut the lanyard back on the tray\nThe rope don't score a vacant play\n\n[bridge]\nStanchion stays, the file is closed\nYour soundtrack snapped on a velvet close\n\n[chorus]\nVelvet rope\nBlank name on the rail\nNill Bye holds the list\nRake poses VIP\nEmpty queue, clipboard dry\nNo stamp, no entry\n\n[outro]\nstanchion stays\nbouncer shrugs\ncut\nyeah",
+        false,
+        "vocal",
+        "audio/albums/nill-bye/false-drop/02-velvet-rope"
+      ],
+      "title": "Rap prompt"
+    },
+    {
+      "id": 6,
+      "type": "TextEncodeAceStepAudio1.5",
+      "pos": [
+        500,
+        1728
+      ],
+      "size": [
+        400,
+        420
+      ],
+      "flags": {},
+      "order": 6,
+      "mode": 0,
+      "inputs": [
+        {
+          "name": "clip",
+          "type": "CLIP",
+          "link": 3
+        },
+        {
+          "name": "tags",
+          "type": "STRING",
+          "link": 4,
+          "widget": {
+            "name": "tags"
+          }
+        },
+        {
+          "name": "lyrics",
+          "type": "STRING",
+          "link": 5,
+          "widget": {
+            "name": "lyrics"
+          }
+        },
+        {
+          "name": "duration",
+          "type": "FLOAT",
+          "link": 8,
+          "widget": {
+            "name": "duration"
+          }
+        }
+      ],
+      "outputs": [
+        {
+          "name": "CONDITIONING",
+          "type": "CONDITIONING",
+          "links": [
+            9,
+            10
+          ],
+          "slot_index": 0
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "TextEncodeAceStepAudio1.5"
+      },
+      "widgets_values": [
+        "festival trap, 808 bass, crowd-bed, supersaw stab, male rap vocals, dry booth, no autotune, 150 bpm",
+        "[intro]\nstanchion up\nlist blank\nwristband fake\n\n[verse]\nRake leans on velvet like a borrowed stanchion\nName not written, he still wants the zone\nStanchion up, the clipboard stares\nYour VIP is a vacant chair\nI hold the list, you hold a pose\nWristband missing, the bouncer knows\nCamera ready, the queue is none\nThat's a king with a lanyard undone\nNill Bye reading a blank-name card\nYour whole guest is a velvet shard\nPose for a rope that will not part\n\n[chorus]\nVelvet rope\nBlank name on the rail\nNill Bye holds the list\nRake poses VIP\nEmpty queue, clipboard dry\nNo stamp, no entry\n\n[verse]\nYou sell a lanyard like a bloodline pass\nThen you fold when they check the glass\nFestival bass, the rope stays shut\nYour whole cool is a borrowed strut\nI stamp the real, you stamp a ghost\nThe velvet knows who paid the most\nBring a name or don't join the line\nThe rope is short and the list is mine\nNill Bye keeps the clipboard tight\nRake posing VIP with no invite\nEmpty chair humming under the lights\nYour whole flex is a velvet slight\n\n[chorus]\nVelvet rope\nBlank name on the rail\nNill Bye holds the list\nRake poses VIP\nEmpty queue, clipboard dry\nNo stamp, no entry\n\n[inst - pocket snare, hats only]\n\n[verse]\nYou treat the rope like a personality\nThen you crash when they ask for ID\nI clock the stanchion, I clock the queue\nI clock a brand that never came through\nEmpty list humming under the bass\nThat's a VIP with a vacant face\nNill Bye filing the blank-name slot\nRake looping a pose the door forgot\nKeep the pose, lose the velvet\nThe list don't owe you a credit\nWristband missing, the bouncer shrugs\nYour soundtrack snapped on a velvet tug\n\n[verse]\nYou print a lanyard off a printer\nThen you ask the rope to be nicer\nFestival lights on an empty rail\nPose for a camera that will not hail\nI keep the clipboard, you keep the skit\nYou name a hit that the door won't admit\nNill Bye shutting the empty slot\nRake wants a throne for a name he dropped\nPut the lanyard back on the tray\nThe rope don't score a vacant play\n\n[bridge]\nStanchion stays, the file is closed\nYour soundtrack snapped on a velvet close\n\n[chorus]\nVelvet rope\nBlank name on the rail\nNill Bye holds the list\nRake poses VIP\nEmpty queue, clipboard dry\nNo stamp, no entry\n\n[outro]\nstanchion stays\nbouncer shrugs\ncut\nyeah",
+        109,
+        "fixed",
+        150,
+        120.0,
+        "4",
+        "en",
+        "C minor",
+        true,
+        2.0,
+        0.85,
+        0.9,
+        0,
+        0.0
+      ],
+      "title": "ACE tags + lyrics"
+    },
+    {
+      "id": 7,
+      "type": "ConditioningZeroOut",
+      "pos": [
+        948,
+        744
+      ],
+      "size": [
+        240,
+        46
+      ],
+      "flags": {},
+      "order": 7,
+      "mode": 0,
+      "inputs": [
+        {
+          "name": "conditioning",
+          "type": "CONDITIONING",
+          "link": 10
+        }
+      ],
+      "outputs": [
+        {
+          "name": "CONDITIONING",
+          "type": "CONDITIONING",
+          "links": [
+            11
+          ],
+          "slot_index": 0
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "ConditioningZeroOut"
+      },
+      "widgets_values": [],
+      "title": "Negative (zero)"
+    },
+    {
+      "id": 8,
+      "type": "KSampler",
+      "pos": [
+        948,
+        876
+      ],
+      "size": [
+        330,
+        262
+      ],
+      "flags": {},
+      "order": 8,
+      "mode": 0,
+      "inputs": [
+        {
+          "name": "model",
+          "type": "MODEL",
+          "link": 2
+        },
+        {
+          "name": "positive",
+          "type": "CONDITIONING",
+          "link": 9
+        },
+        {
+          "name": "negative",
+          "type": "CONDITIONING",
+          "link": 11
+        },
+        {
+          "name": "latent_image",
+          "type": "LATENT",
+          "link": 12
+        }
+      ],
+      "outputs": [
+        {
+          "name": "LATENT",
+          "type": "LATENT",
+          "links": [
+            13
+          ],
+          "slot_index": 0
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "KSampler"
+      },
+      "widgets_values": [
+        109,
+        "fixed",
+        8,
+        1.0,
+        "euler",
+        "simple",
+        1.0
+      ],
+      "title": "ACE sampler"
+    },
+    {
+      "id": 9,
+      "type": "VAEDecodeAudio",
+      "pos": [
+        1340,
+        744
+      ],
+      "size": [
+        280,
+        60
+      ],
+      "flags": {},
+      "order": 9,
+      "mode": 0,
+      "inputs": [
+        {
+          "name": "samples",
+          "type": "LATENT",
+          "link": 13
+        },
+        {
+          "name": "vae",
+          "type": "VAE",
+          "link": 14
+        }
+      ],
+      "outputs": [
+        {
+          "name": "AUDIO",
+          "type": "AUDIO",
+          "links": [
+            15,
+            16,
+            17
+          ],
+          "slot_index": 0
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "VAEDecodeAudio"
+      },
+      "widgets_values": [],
+      "title": "ACE decode"
+    },
+    {
+      "id": 10,
+      "type": "SaveAudio",
+      "pos": [
+        1340,
+        876
+      ],
+      "size": [
+        320,
+        80
+      ],
+      "flags": {},
+      "order": 10,
+      "mode": 0,
+      "inputs": [
+        {
+          "name": "audio",
+          "type": "AUDIO",
+          "link": 15
+        }
+      ],
+      "outputs": [],
+      "properties": {
+        "Node name for S&R": "SaveAudio"
+      },
+      "widgets_values": [
+        "02 - Velvet Rope"
+      ],
+      "title": "FLAC master"
+    },
+    {
+      "id": 11,
+      "type": "SaveAudioMP3",
+      "pos": [
+        1340,
+        1218
+      ],
+      "size": [
+        320,
+        100
+      ],
+      "flags": {},
+      "order": 11,
+      "mode": 0,
+      "inputs": [
+        {
+          "name": "audio",
+          "type": "AUDIO",
+          "link": 16
+        }
+      ],
+      "outputs": [],
+      "properties": {
+        "Node name for S&R": "SaveAudioMP3"
+      },
+      "widgets_values": [
+        "02 - Velvet Rope",
+        "320k"
+      ],
+      "title": "MP3 320k"
+    },
+    {
+      "id": 12,
+      "type": "Note",
+      "pos": [
+        40,
+        80
+      ],
+      "size": [
+        440,
+        500
+      ],
+      "flags": {},
+      "order": 12,
+      "mode": 0,
+      "inputs": [],
+      "outputs": [],
+      "properties": {
+        "Node name for S&R": "Note"
+      },
+      "widgets_values": [
+        "## 02-velvet-rope\n\nUS-safe rap **120 s diss** take: **velvet rope**. Fictional MCs **Nill Bye** (science guy) vs **Rake** (in his feels). Native ACE-Step 1.5 turbo AIO. Queue this graph **on its own** - draft-first is the generic lane, not a prerequisite. Occupancy **audio** only; a longer Queue is expected.\n\n1. Weights: `bazelisk run //:manage -- download-music --tier turbo` (same AIO dest as `download-podcast --tier acestep`; ~10 GB, opt-in, not `download-models`).\n2. Prompt enhance is **off** so tags, BPM, language, and `[verse]`/`[chorus]` stay as written. Turn Enhance on only if you want the 4B rewriter.\n3. Tags vs lyrics: tags are genre/instrument/vocal hints; lyrics are the bars. Section tags `[verse]` / `[chorus]` / `[spoken word]` are vocal hints operators may add.\n4. Original lyrics only. No 'in the style of <living artist>'. No living-MC names. No famous-hook paraphrases.\n5. ACE-Step vocal is an **invented** identity, not a cloned MC.\n6. Sampler: 8 steps, cfg 1, euler, simple. Duration 120 s, bpm 150, language en, timesignature 4, key C minor, form v_long, generate_audio_codes true. Seed 109.\n7. Saves: `02 - Velvet Rope` FLAC master + 320 kbps MP3 under `${COMFY_OUTPUT_DIR}`.\n8. Cover separately: Queue **audio/albums/nill-bye/false-drop/cover.json** (its SaveImage writes the `albums/.../cover` prefix that `album-render --art generate` reads). Do not embed Klein here.\n9. Human rewrite the lyrics before any release. Prompts are not authorship (USCO Part 2 / Thaler).\n10. Do not co-resident with LTX / Wan / Klein on this Spark.\n\nBeat-only pass: append instrumental, no vocals, and replace lyrics with [inst].\n\nOccupancy: audio - stop Klein / Wan / LTX session. One GB10 job.\n"
+      ],
+      "title": "Operator note"
+    },
+    {
+      "id": 13,
+      "type": "LoadImage",
+      "pos": [
+        2608,
+        744
+      ],
+      "size": [
+        320,
+        80
+      ],
+      "flags": {},
+      "order": 13,
+      "mode": 4,
+      "inputs": [],
+      "outputs": [
+        {
+          "name": "IMAGE",
+          "type": "IMAGE",
+          "links": [],
+          "slot_index": 0
+        },
+        {
+          "name": "MASK",
+          "type": "MASK",
+          "links": [],
+          "slot_index": 0
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "LoadImage"
+      },
+      "widgets_values": [
+        "cover.png",
+        "image"
+      ],
+      "title": "Cover image"
+    },
+    {
+      "id": 14,
+      "type": "EZAudioMetadata",
+      "pos": [
+        1340,
+        1560
+      ],
+      "size": [
+        360,
+        220
+      ],
+      "flags": {},
+      "order": 14,
+      "mode": 0,
+      "inputs": [
+        {
+          "name": "audio",
+          "type": "AUDIO",
+          "link": 17
+        },
+        {
+          "name": "cover",
+          "type": "IMAGE",
+          "link": null
+        }
+      ],
+      "outputs": [
+        {
+          "name": "audio",
+          "type": "AUDIO",
+          "links": [],
+          "slot_index": 0
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "EZAudioMetadata"
+      },
+      "widgets_values": [
+        "Nill Bye",
+        "False Drop",
+        "Velvet Rope",
+        2,
+        15,
+        2026,
+        "skip",
+        "02 - Velvet Rope"
+      ],
+      "title": "Album metadata"
+    },
+    {
+      "id": 16,
+      "type": "EZQuality",
+      "pos": [
+        896,
+        80
+      ],
+      "size": [
+        320.0,
+        82.0
+      ],
+      "flags": {},
+      "order": 0,
+      "mode": 0,
+      "inputs": [],
+      "outputs": [
+        {
+          "name": "quality",
+          "type": "STRING",
+          "links": null,
+          "slot_index": 0
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "EZQuality"
+      },
+      "widgets_values": [
+        "standard"
+      ],
+      "title": "Detail"
+    },
+    {
+      "id": 17,
+      "type": "EZModelCheck",
+      "pos": [
+        528,
+        80
+      ],
+      "size": [
+        320.0,
+        140.0
+      ],
+      "flags": {},
+      "order": 0,
+      "mode": 0,
+      "inputs": [],
+      "outputs": [],
+      "properties": {
+        "Node name for S&R": "EZModelCheck"
+      },
+      "widgets_values": [
+        "Click Check models. Queue does not run this node."
+      ],
+      "title": "Check models"
+    }
+  ],
+  "links": [
+    [
+      1,
+      1,
+      0,
+      2,
+      0,
+      "MODEL"
+    ],
+    [
+      2,
+      2,
+      0,
+      8,
+      0,
+      "MODEL"
+    ],
+    [
+      3,
+      1,
+      1,
+      6,
+      0,
+      "CLIP"
+    ],
+    [
+      4,
+      5,
+      0,
+      6,
+      1,
+      "STRING"
+    ],
+    [
+      5,
+      5,
+      1,
+      6,
+      2,
+      "STRING"
+    ],
+    [
+      6,
+      15,
+      0,
+      5,
+      0,
+      "STRING"
+    ],
+    [
+      7,
+      3,
+      0,
+      4,
+      0,
+      "FLOAT"
+    ],
+    [
+      8,
+      3,
+      0,
+      6,
+      3,
+      "FLOAT"
+    ],
+    [
+      9,
+      6,
+      0,
+      8,
+      1,
+      "CONDITIONING"
+    ],
+    [
+      10,
+      6,
+      0,
+      7,
+      0,
+      "CONDITIONING"
+    ],
+    [
+      11,
+      7,
+      0,
+      8,
+      2,
+      "CONDITIONING"
+    ],
+    [
+      12,
+      4,
+      0,
+      8,
+      3,
+      "LATENT"
+    ],
+    [
+      13,
+      8,
+      0,
+      9,
+      0,
+      "LATENT"
+    ],
+    [
+      14,
+      1,
+      2,
+      9,
+      1,
+      "VAE"
+    ],
+    [
+      15,
+      9,
+      0,
+      10,
+      0,
+      "AUDIO"
+    ],
+    [
+      16,
+      9,
+      0,
+      11,
+      0,
+      "AUDIO"
+    ],
+    [
+      17,
+      9,
+      0,
+      14,
+      0,
+      "AUDIO"
+    ]
+  ],
+  "groups": [
+    {
+      "id": 1,
+      "title": "NOTE",
+      "bounding": [
+        20,
+        8,
+        480,
+        616
+      ],
+      "color": "#3f789e",
+      "font_size": 24,
+      "flags": {}
+    },
+    {
+      "id": 2,
+      "title": "QUALITY",
+      "bounding": [
+        508,
+        8,
+        728,
+        256
+      ],
+      "color": "#a1309b",
+      "font_size": 24,
+      "flags": {}
+    },
+    {
+      "id": 3,
+      "title": "MODEL",
+      "bounding": [
+        20,
+        672,
+        400,
+        348
+      ],
+      "color": "#3f789e",
+      "font_size": 24,
+      "flags": {}
+    },
+    {
+      "id": 4,
+      "title": "DURATION",
+      "bounding": [
+        20,
+        1020,
+        320,
+        198
+      ],
+      "color": "#3f789e",
+      "font_size": 24,
+      "flags": {}
+    },
+    {
+      "id": 5,
+      "title": "PROMPT",
+      "bounding": [
+        480,
+        672,
+        818,
+        1520
+      ],
+      "color": "#3f789e",
+      "font_size": 24,
+      "flags": {}
+    },
+    {
+      "id": 6,
+      "title": "OUTPUT",
+      "bounding": [
+        1320,
+        672,
+        400,
+        1152
+      ],
+      "color": "#3f789e",
+      "font_size": 24,
+      "flags": {}
+    },
+    {
+      "id": 7,
+      "title": "INPUT",
+      "bounding": [
+        2588,
+        672,
+        360,
+        430
+      ],
+      "color": "#a1309b",
+      "font_size": 24,
+      "flags": {}
+    },
+    {
+      "id": 8,
+      "title": "SETTINGS",
+      "bounding": [
+        2956,
+        672,
+        360,
+        198
+      ],
+      "color": "#3f789e",
+      "font_size": 24,
+      "flags": {}
+    }
+  ],
+  "config": {},
+  "extra": {
+    "lab_profile": "us-safe-music",
+    "lab_note": "## 02-velvet-rope\n\nUS-safe rap **120 s diss** take: **velvet rope**. Fictional MCs **Nill Bye** (science guy) vs **Rake** (in his feels). Native ACE-Step 1.5 turbo AIO. Queue this graph **on its own** - draft-first is the generic lane, not a prerequisite. Occupancy **audio** only; a longer Queue is expected.\n\n1. Weights: `bazelisk run //:manage -- download-music --tier turbo` (same AIO dest as `download-podcast --tier acestep`; ~10 GB, opt-in, not `download-models`).\n2. Prompt enhance is **off** so tags, BPM, language, and `[verse]`/`[chorus]` stay as written. Turn Enhance on only if you want the 4B rewriter.\n3. Tags vs lyrics: tags are genre/instrument/vocal hints; lyrics are the bars. Section tags `[verse]` / `[chorus]` / `[spoken word]` are vocal hints operators may add.\n4. Original lyrics only. No 'in the style of <living artist>'. No living-MC names. No famous-hook paraphrases.\n5. ACE-Step vocal is an **invented** identity, not a cloned MC.\n6. Sampler: 8 steps, cfg 1, euler, simple. Duration 120 s, bpm 150, language en, timesignature 4, key C minor, form v_long, generate_audio_codes true. Seed 109.\n7. Saves: `02 - Velvet Rope` FLAC master + 320 kbps MP3 under `${COMFY_OUTPUT_DIR}`.\n8. Cover separately: Queue **audio/albums/nill-bye/false-drop/cover.json** (its SaveImage writes the `albums/.../cover` prefix that `album-render --art generate` reads). Do not embed Klein here.\n9. Human rewrite the lyrics before any release. Prompts are not authorship (USCO Part 2 / Thaler).\n10. Do not co-resident with LTX / Wan / Klein on this Spark.\n\nBeat-only pass: append instrumental, no vocals, and replace lyrics with [inst].\n\nOccupancy: audio - stop Klein / Wan / LTX session. One GB10 job.\n",
+    "lab_description": "US-safe rap diss: Nill Bye velvet-rope roast of Rake, ACE-Step 1.5 turbo AIO, invented vocal\nPrompt enhance is **off** so authored text (recipe, script labels, ACE tags, or film shots) is encoded as written. Turn Enhance on only if you want the 4B rewriter.\n",
+    "lab_optional_unwired": [
+      "LoadImage"
+    ],
+    "lab_album": {
+      "artist": "Nill Bye",
+      "album": "False Drop",
+      "title": "Velvet Rope",
+      "track": 2,
+      "tracktotal": 15,
+      "year": 2026,
+      "art_mode": "skip"
+    },
+    "ds": {
+      "scale": 1,
+      "offset": [
+        0,
+        0
+      ]
+    },
+    "lab_rel": "audio/albums/nill-bye/false-drop/02-velvet-rope",
+    "workflowRendererVersion": "Vue-corrected",
+    "lab_quality": {
+      "default": "standard"
+    },
+    "lab_app_mode": {
+      "enabled": true,
+      "default_view": "app",
+      "frontend_min": "1.41.13",
+      "lane": "audio",
+      "occupancy": "audio",
+      "enhance_off_identity": false,
+      "handoff": []
+    },
+    "linearData": {
+      "inputs": [
+        [
+          16,
+          "quality",
+          {
+            "label": "Detail",
+            "description": "draft is a quick look. standard is what this App ships tuned for. final is the best this App's own stack can do. A rung never changes size and never leaves this App's model stack. The caption names the steps, CFG, weights, and license Queue actually sends."
+          }
+        ],
+        [
+          5,
+          "tags",
+          {
+            "description": "Genre-first ACE-Step tags.",
+            "label": "Tags",
+            "height": 80
+          }
+        ],
+        [
+          15,
+          "lyrics",
+          {
+            "description": "Lyrics, or [inst] for instrumental.",
+            "label": "Lyrics",
+            "height": 140
+          }
+        ],
+        [
+          15,
+          "enhance",
+          {
+            "description": "On: on-box Qwen3-4B rewrites for this model. Off: use your text as-is.",
+            "label": "Rewrite lyrics"
+          }
+        ],
+        [
+          5,
+          "mode",
+          {
+            "description": "Vocal vs instrumental. Instrumental forces no-vocals tags and [inst] lyrics.",
+            "label": "Vocal / instrumental"
+          }
+        ],
+        [
+          3,
+          "seconds",
+          {
+            "description": "Length in seconds. Rap draft is a cold open. Full track uses a pre-chorus form. Album takes are 64-210 s.",
+            "label": "Duration (seconds)"
+          }
+        ],
+        [
+          14,
+          "artist",
+          {
+            "description": "Album artist written into FLAC/MP3 tags.",
+            "label": "Artist"
+          }
+        ],
+        [
+          14,
+          "album",
+          {
+            "description": "Album title written into FLAC/MP3 tags.",
+            "label": "Album"
+          }
+        ],
+        [
+          14,
+          "title",
+          {
+            "description": "Track title written into FLAC/MP3 tags.",
+            "label": "Title"
+          }
+        ],
+        [
+          14,
+          "track",
+          {
+            "description": "Track number on the album.",
+            "label": "Track"
+          }
+        ],
+        [
+          14,
+          "tracktotal",
+          {
+            "description": "Number of tracks on the album.",
+            "label": "Tracks"
+          }
+        ],
+        [
+          14,
+          "year",
+          {
+            "description": "Album year.",
+            "label": "Year"
+          }
+        ],
+        [
+          14,
+          "art_mode",
+          {
+            "description": "skip (default). upload: graph view, Ctrl+B Cover image, then wire. generate: Queue cover.json first.",
+            "label": "Album art"
+          }
+        ],
+        [
+          8,
+          "seed",
+          {
+            "description": "Fix to iterate; randomize to explore.",
+            "label": "Seed"
+          }
+        ],
+        [
+          8,
+          "sampler_name",
+          {
+            "description": "Sampling algorithm the Run walks with. The Detail ladder moves steps and CFG only, so this stays what the graph was tuned on.",
+            "label": "Sampler"
+          }
+        ],
+        [
+          8,
+          "scheduler",
+          {
+            "description": "Noise schedule under the sampler. The Detail ladder does not change it.",
+            "label": "Scheduler"
+          }
+        ],
+        [
+          8,
+          "denoise",
+          {
+            "description": "How far the Run moves from the latent it is given. 1.0 redraws it from noise; lower keeps more of the image that feeds it.",
+            "label": "Denoise"
+          }
+        ]
+      ],
+      "outputs": [
+        10,
+        11,
+        14
+      ]
+    },
+    "linearMode": true
+  },
+  "version": 0.4
+}

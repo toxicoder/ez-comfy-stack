@@ -15,15 +15,15 @@ fi
 _EZ_COMFY_CORE_LOADED=1
 
 # Defaults when sourced standalone (Dockerfile phases set COMFY_HOME first).
-# Do not put COMFYUI_REF here — bumping that pin must not invalidate torch COPY.
+# Do not put COMFYUI_REF here - bumping that pin must not invalidate torch COPY.
 COMFY_HOME="${COMFY_HOME:-/comfy-state/ComfyUI}"
 COMFY_USER="${COMFY_USER:-0}"
 MODELS_ROOT="${MODELS_ROOT:-/models}"
 STAMP="${STAMP:-${COMFY_HOME}/.lab-install-complete}"
 VENV="${VENV:-${COMFY_HOME}/.venv}"
-# Validated cu130 pin (see docs/models-and-cache.md). Override via ARG/ENV.
-TORCH_VERSION="${TORCH_VERSION:-2.14.0}"
-TORCH_INDEX_URL="${TORCH_INDEX_URL:-https://download.pytorch.org/whl/cu130}"
+# Validated cu132 pin 2.16.0 (2026-12-28; see docs/models-and-cache.md). Override via ARG/ENV.
+TORCH_VERSION="${TORCH_VERSION:-2.16.0}"
+TORCH_INDEX_URL="${TORCH_INDEX_URL:-https://download.pytorch.org/whl/cu132}"
 
 #######################################
 # Log an install progress line to stdout (container logs).

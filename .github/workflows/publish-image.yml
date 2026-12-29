@@ -1,9 +1,9 @@
 # Publish prebuilt ez-comfy image to GitHub Container Registry only.
-# Privacy: no HF_TOKEN, no .env, no model weights — public git/pip in Dockerfile only.
+# Privacy: no HF_TOKEN, no .env, no model weights - public git/pip in Dockerfile only.
 #
 # Tag matrix (keep in sync with scripts/lib/compose.sh stack_image_tag_for_branch):
-#   main (default branch) → us-safe-studio + us-safe-studio-main + sha-*
-#   development           → us-safe-studio-development + sha-*
+#   main (default branch) -> us-safe-studio + us-safe-studio-main + sha-*
+#   development           -> us-safe-studio-development + sha-*
 # Operators pull via manage.sh stack_default_image (branch-aligned).
 name: publish-image
 
@@ -31,7 +31,7 @@ concurrency:
 
 jobs:
   build-arm64:
-    # DGX Spark / GB10 — native arm64 (avoid qemu for multi-GB torch)
+    # DGX Spark / GB10 - native arm64 (avoid qemu for multi-GB torch)
     runs-on: ubuntu-24.04-arm
     timeout-minutes: 360
     steps:
@@ -69,20 +69,19 @@ jobs:
           labels: ${{ steps.meta.outputs.labels }}
           build-args: |
             EZ_COMFY_PREBUILD=${{ github.event.inputs.prebuild || '1' }}
-            CUDA_BASE_IMAGE=nvidia/cuda:13.0.0-runtime-ubuntu24.04
-            CUDA_RUNTIME_IMAGE=nvidia/cuda:13.0.0-runtime-ubuntu24.04
-            TORCH_VERSION=2.14.0
-            TORCH_INDEX_URL=https://download.pytorch.org/whl/cu130
-            COMFYUI_REF=v0.34.6
-            COMFYUI_MANAGER_REF=4.2.2
+            CUDA_BASE_IMAGE=nvidia/cuda:13.5.1-runtime-ubuntu24.04
+            CUDA_RUNTIME_IMAGE=nvidia/cuda:13.5.1-runtime-ubuntu24.04
+            TORCH_VERSION=2.16.0
+            TORCH_INDEX_URL=https://download.pytorch.org/whl/cu132
+            COMFYUI_REF=v0.50.0
+            COMFYUI_MANAGER_REF=4.8
             COMFYUI_NUNCHAKU_NODE_REF=v1.2.1
             COMFYUI_VHS_REF=
           # Do not pass HF_TOKEN or any host secrets as build-args
-          # Pins: torch 2.14.0 cu130 + ComfyUI v0.34.0 + Manager + VHS main
+          # Pins: torch 2.16.0 cu132 + ComfyUI v0.50.0 + Manager + VHS main
           provenance: false
           sbom: false
           cache-from: |
             type=registry,ref=ghcr.io/${{ github.repository_owner }}/ez-comfy:buildcache-arm64
             type=registry,ref=ghcr.io/${{ github.repository_owner }}/ez-comfy:us-safe-studio-development
-            type=gha,scope=ez-comfy-arm64
           cache-to: type=registry,ref=ghcr.io/${{ github.repository_owner }}/ez-comfy:buildcache-arm64,mode=max,image-manifest=true,oci-mediatypes=true,compression=zstd

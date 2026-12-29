@@ -1,0 +1,152 @@
+[
+  {
+    "id": "hello-lock",
+    "label": "Replace with HELLO",
+    "prompt": "HELLO"
+  },
+  {
+    "id": "neon-closed",
+    "label": "Neon CLOSED",
+    "prompt": "CLOSED"
+  },
+  {
+    "id": "mug-good-morning",
+    "label": "Mug GOOD MORNING",
+    "prompt": "GOOD MORNING"
+  },
+  {
+    "id": "poster-headline",
+    "label": "Poster OPEN TONIGHT",
+    "prompt": "OPEN TONIGHT"
+  },
+  {
+    "id": "book-spine",
+    "label": "Book spine FIELD NOTES",
+    "prompt": "FIELD NOTES"
+  },
+  {
+    "id": "awning-open",
+    "label": "Awning OPEN",
+    "prompt": "OPEN"
+  },
+  {
+    "id": "tee-print",
+    "label": "Tee KEEP GOING",
+    "prompt": "KEEP GOING"
+  },
+  {
+    "id": "thumb-title",
+    "label": "Thumb NEW EPISODE",
+    "prompt": "NEW EPISODE"
+  },
+  {
+    "id": "street-sign",
+    "label": "Street sign HARBOR WAY",
+    "prompt": "HARBOR WAY"
+  },
+  {
+    "id": "bakery-hours",
+    "label": "Hours 7AM-2PM",
+    "prompt": "7AM-2PM"
+  },
+  {
+    "id": "sale-to-open",
+    "label": "SALE to OPEN",
+    "prompt": "Replace SALE with OPEN"
+  },
+  {
+    "id": "chapter-card",
+    "label": "Chapter ONE",
+    "prompt": "ONE"
+  },
+  {
+    "id": "enamel-pin",
+    "label": "Pin HELLO",
+    "prompt": "HELLO"
+  },
+  {
+    "id": "vinyl-sticker",
+    "label": "Sticker WAVE",
+    "prompt": "WAVE"
+  },
+  {
+    "id": "cafe-chalkboard",
+    "label": "Board TODAY'S SOUP",
+    "prompt": "TODAY'S SOUP"
+  },
+  {
+    "id": "shipping-crate",
+    "label": "Crate FRAGILE",
+    "prompt": "FRAGILE"
+  },
+  {
+    "id": "stadium-banner",
+    "label": "Banner GO HOME",
+    "prompt": "GO HOME"
+  },
+  {
+    "id": "arcade-marquee",
+    "label": "Marquee INSERT COIN",
+    "prompt": "INSERT COIN"
+  },
+  {
+    "id": "luggage-tag",
+    "label": "Tag GATE B",
+    "prompt": "GATE B"
+  },
+  {
+    "id": "window-vinyl",
+    "label": "Window YES WE'RE OPEN",
+    "prompt": "YES WE'RE OPEN"
+  },
+  {
+    "id": "now-open",
+    "label": "NOW OPEN",
+    "prompt": "NOW OPEN"
+  },
+  {
+    "id": "lab-hours",
+    "label": "LAB HOURS",
+    "prompt": "LAB HOURS"
+  },
+  {
+    "id": "stage-door",
+    "label": "STAGE DOOR",
+    "prompt": "STAGE DOOR"
+  },
+  {
+    "id": "night-owl",
+    "label": "NIGHT OWL",
+    "prompt": "NIGHT OWL"
+  },
+  {
+    "id": "quiet-please",
+    "label": "QUIET PLEASE",
+    "prompt": "QUIET PLEASE"
+  },
+  {
+    "id": "on-air",
+    "label": "ON AIR",
+    "prompt": "ON AIR"
+  },
+  {
+    "id": "shift-change",
+    "label": "SHIFT CHANGE",
+    "prompt": "SHIFT CHANGE"
+  },
+  {
+    "id": "dock-c",
+    "label": "DOCK C",
+    "prompt": "DOCK C"
+  },
+  {
+    "id": "gate-four",
+    "label": "GATE FOUR",
+    "prompt": "GATE FOUR"
+  },
+  {
+    "id": "last-call",
+    "label": "LAST CALL",
+    "prompt": "LAST CALL"
+  }
+]

@@ -6,12 +6,12 @@
 # first+last at 1280x704, 120 frames @ 24 fps). Never in docker/Dockerfile.
 #
 # Usage:
-#   ./scripts/utilities/blender-guide.sh --film go-see --shot 12 [--blend FILE]
-#   ./scripts/utilities/blender-guide.sh --engine blender --film go-see --shot 12
+#   bazelisk run //scripts:run-utility -- blender-guide --film go-see --shot 12 [--blend FILE]
+#   bazelisk run //scripts:run-utility -- blender-guide --engine blender --film go-see --shot 12
 #
 # Safety:
 #   Host GPU job. Dies with exit 2 if compose is up. Does not start Comfy.
-#   Software ffmpeg mux (pack-frames.sh) — not NVENC.
+#   Software ffmpeg mux (pack-frames.sh) - not NVENC.
 #
 # Exit codes:
 #   0 success; 1 usage / missing blender / QC fail; 2 compose running
@@ -30,6 +30,8 @@ source "${REPO_ROOT}/scripts/lib/common.sh"
 source "${REPO_ROOT}/scripts/lib/compose.sh"
 # shellcheck source=../lib/occupancy.sh disable=SC1091
 source "${REPO_ROOT}/scripts/lib/occupancy.sh"
+# shellcheck source=../lib/blender_host.sh disable=SC1091
+source "${REPO_ROOT}/scripts/lib/blender_host.sh"
 
 ENGINE="blender"
 FILM=""
@@ -40,6 +42,8 @@ CAMERA=""
 FRAMES=120
 WIDTH=1280
 HEIGHT=704
+PRINT_MODE="ltx-iclora-depth"
+INCLUDE_NORMAL=0
 
 #######################################
 # Print usage.
@@ -52,7 +56,9 @@ HEIGHT=704
 #######################################
 cmd_help() {
   echo "Usage: blender-guide.sh --film SLUG --shot ID [--blend FILE] [--out DIR] [--camera NAME]" >&2
-  echo "  Host Blender dump of a 1280x704 / 120f / 24fps guide pack." >&2
+  echo "       [--print ltx-iclora-depth|ltx-iclora-canny|wan-flf] [--include-normal]" >&2
+  echo "  Host Blender dump of a 1280x704 (or 768x1280) / 120f / 24fps guide pack." >&2
+  echo "  Dumps Workbench clay, mist depth, and outline canny. Optional EEVEE normal." >&2
   echo "  Refuses if compose is up (exit 2). Never in docker/Dockerfile." >&2
   echo "  See docs/dcc-workflows.md" >&2
   return 0
@@ -61,7 +67,8 @@ cmd_help() {
 #######################################
 # Parse CLI into globals.
 # Globals:
-#   ENGINE, FILM, SHOT_ID, BLEND, OUT_DIR, CAMERA, FRAMES, WIDTH, HEIGHT
+#   ENGINE, FILM, SHOT_ID, BLEND, OUT_DIR, CAMERA, FRAMES, WIDTH, HEIGHT,
+#   PRINT_MODE, INCLUDE_NORMAL
 # Arguments:
 #   $@
 # Outputs:
@@ -107,6 +114,13 @@ parse_args() {
       --height)
         HEIGHT="${2:?}"
         shift
+        ;;
+      --print)
+        PRINT_MODE="${2:?}"
+        shift
+        ;;
+      --include-normal)
+        INCLUDE_NORMAL=1
         ;;
       -h | --help)
         cmd_help
@@ -164,26 +178,6 @@ default_out_dir() {
 }
 
 #######################################
-# Fail unless host blender is on PATH.
-# Globals:
-#   PATH
-# Arguments:
-#   None
-# Outputs:
-#   Install hint on stderr when missing
-# Returns:
-#   0 present; 1 missing
-#######################################
-require_blender() {
-  if ! command -v blender >/dev/null 2>&1; then
-    err "blender not on PATH. Host install only — never in docker/Dockerfile."
-    err "See docs/blender-gb10-sidecar.md"
-    return 1
-  fi
-  return 0
-}
-
-#######################################
 # Snap operator size to the LTX VAE grid (refuse 720/1080 as-is).
 # Globals:
 #   WIDTH, HEIGHT
@@ -228,9 +222,38 @@ validate_pack_dir() {
 }
 
 #######################################
+# Mux a PNG sequence to MP4 when ffmpeg is on PATH (software encode).
+# Globals:
+#   REPO_ROOT, WIDTH, HEIGHT
+# Arguments:
+#   $1  sequence directory
+#   $2  output mp4 path
+# Returns:
+#   0 always (mux is convenience; PNG seq already satisfies QC)
+#######################################
+mux_layer() {
+  local seq="${1}"
+  local mp4="${2}"
+  if [[ ! -d ${seq} ]]; then
+    return 0
+  fi
+  if ! compgen -G "${seq}/*.png" >/dev/null; then
+    return 0
+  fi
+  if ! command -v ffmpeg >/dev/null 2>&1; then
+    return 0
+  fi
+  bash "${REPO_ROOT}/scripts/utilities/pack-frames.sh" \
+    --in "${seq}" --out "${mp4}" --width "${WIDTH}" --height "${HEIGHT}" ||
+    warn "mux skipped for ${mp4}"
+  return 0
+}
+
+#######################################
 # Dump a pack with host Blender, then fail-closed QC.
 # Globals:
-#   ENGINE, FILM, SHOT_ID, BLEND, OUT_DIR, CAMERA, FRAMES, WIDTH, HEIGHT, REPO_ROOT
+#   ENGINE, FILM, SHOT_ID, BLEND, OUT_DIR, CAMERA, FRAMES, WIDTH, HEIGHT,
+#   PRINT_MODE, INCLUDE_NORMAL, REPO_ROOT
 # Arguments:
 #   None
 # Outputs:
@@ -239,7 +262,7 @@ validate_pack_dir() {
 #   0 ok; 1 usage/missing/QC; 2 occupancy
 #######################################
 cmd_run() {
-  refuse_if_comfy_running "guide pack dump (occupancy)" || return $?
+  refuse_if_heavy_gpu "guide pack dump (occupancy)" || return $?
   if [[ -z ${FILM} || -z ${SHOT_ID} ]]; then
     err "Usage: blender-guide.sh --film SLUG --shot ID [--blend FILE]"
     return 1
@@ -254,27 +277,36 @@ cmd_run() {
     return 1
   fi
   require_blender || return 1
-  local dest sid
+  local dest sid bin=""
   sid="$(normalize_shot_id "${SHOT_ID}")" || {
     err "shot id must be numeric (01-18)"
     return 1
   }
   dest="${OUT_DIR:-$(default_out_dir)}"
   mkdir -p "${dest}"
-  local -a bcmd=(blender)
+  bin="$(blender_host_bin)" || return 1
+  local -a bcmd=("${bin}")
   if [[ -n ${BLEND} ]]; then
     bcmd+=("${BLEND}")
   fi
   bcmd+=(--background --python "${REPO_ROOT}/tools/blender/export_guide_pack.py" --)
   bcmd+=(--out "${dest}" --film "${FILM}" --shot "${sid}" --frames "${FRAMES}" --width "${WIDTH}" --height "${HEIGHT}")
+  bcmd+=(--print "${PRINT_MODE}")
   if [[ -n ${CAMERA} ]]; then
     bcmd+=(--camera "${CAMERA}")
   fi
-  log "dumping guide pack → ${dest}"
-  "${bcmd[@]}" || {
+  if [[ ${INCLUDE_NORMAL} -eq 1 ]]; then
+    bcmd+=(--include-normal)
+  fi
+  log "dumping guide pack -> ${dest}"
+  run_with_heartbeat "Blender guide dump -> ${dest}" -- "${bcmd[@]}" || {
     err "Blender guide dump failed"
     return 1
   }
+  mux_layer "${dest}/rgb" "${dest}/clay.mp4"
+  mux_layer "${dest}/depth" "${dest}/depth.mp4"
+  mux_layer "${dest}/canny" "${dest}/canny.mp4"
+  mux_layer "${dest}/normal" "${dest}/normal.mp4"
   validate_pack_dir "${dest}" || {
     err "guide pack QC failed (size/frames/layers)"
     return 1

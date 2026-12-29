@@ -10,11 +10,19 @@ import copy
 import json
 import sys
 from pathlib import Path
+from typing import Any
 
-from _lab_layout import GROUP_TITLE_INSET, ensure_group_title_inset, group as _group
-from _lab_paths import lab_json
+from _lab_ids import PLATE_STEM as _PLATE_STEM
+from _lab_layout import GROUP_TITLE_INSET, finalize_layout, group as _group
+from _lab_paths import apply_lab_identity, lab_dest, lab_json, lab_rel_of
+from _long_film_bibles import ACT_TITLES, SPECS
 from _stamp_app_mode import stamp_suite_graph
-from _wire_prompt_enhance import normalize_enhance_widgets
+from _wire_prompt_enhance import (
+    _link_string,
+    enable_lab_graph,
+    remove_node,
+    repair_negative_sources,
+)
 
 ROOT = Path(__file__).resolve().parents[2]
 CUSTOM = ROOT / "custom_nodes"
@@ -30,25 +38,42 @@ LTX_CANVAS_LANDSCAPE = (
     "LTX canvas 1280x704 (width/height must be divisible by 32; 720 and 1080 are invalid)."
 )
 PREVIEW_BULLET = (
-    "The stitched MP4 is written automatically to `${COMFY_OUTPUT_DIR}/ez_*_90s.mp4` "
-    "(container `/outputs`) as a faststart H.264 master, plus `ez_*_90s.html`. After "
-    "Queue, a **90s film ready** overlay offers play and download. Per-shot VHS nodes "
+    "The stitched MP4 is written automatically to `${COMFY_OUTPUT_DIR}` "
+    "(container `/outputs`) as a faststart H.264 master, plus an HTML sidecar. After "
+    "Queue, a **Film ready** overlay offers play and download. Per-shot VHS nodes "
     "remain for inspection. Optional board: studio-ui `/watch/<slug>`."
 )
 KLEIN_NEG_PHOTO = (
     "plastic skin, melted geometry, duplicate limbs, watermarks, oversharpen halos, muddy blacks"
+)
+KLEIN_NEG_GOSEE = (
+    "plastic skin, melted geometry, duplicate limbs, watermarks, oversharpen halos, muddy blacks, "
+    "third-person figure, standing wizard, second person in frame, wearer's face, another runner ahead, "
+    "full body from behind, wingsuit control bar, handlebar grip, lettering on gloves, "
+    "circular vignette, decorative frame, costume chrome, staff, pole, wizard staff, carried object, "
+    "game-engine cutscene, CGI render, illustration"
 )
 LTX_NEGATIVE = (
     "morphing, identity drift, warping objects, face melting, flicker, jitter, "
     "frame stutter, rubbery motion, melting edges, texture crawl, sudden cuts, "
     "watermark, burned-in text"
 )
+LTX_NEGATIVE_GOSEE = (
+    "morphing, identity drift, warping objects, face melting, flicker, jitter, "
+    "frame stutter, rubbery motion, melting edges, texture crawl, sudden cuts, "
+    "watermark, burned-in text, third-person follow, full body from behind, "
+    "second person in frame, wearer's face, another runner ahead, "
+    "standing wizard, costume change, lettering on gloves, circular vignette, "
+    "decorative frame, repeating planter tiles, game-engine lighting, "
+    "wooden fishing pier, wingsuit handlebar, readable captions, "
+    "staff, pole, wizard staff, carried object, CGI render, illustration, cartoon shading"
+)
 
 FILMS = (
     (
         "go-see",
         "gosee",
-        "film-go-see-90s-run-lab-example",
+        "film/go-see",
         "go-see.shots.yaml",
         "first-person parkour",
         (
@@ -63,7 +88,7 @@ FILMS = (
     (
         "still-here",
         "stillhere",
-        "film-still-here-90s-lab-example",
+        "film/still-here",
         "still-here.shots.yaml",
         "household morning",
         (
@@ -78,7 +103,7 @@ FILMS = (
     (
         "switchyard",
         "switchyard",
-        "film-switchyard-90s-lab-example",
+        "film/switchyard",
         "switchyard.shots.yaml",
         "night freight yard",
         (
@@ -99,10 +124,25 @@ ID_LTX_CLIP = 102
 ID_LTX_AUDIO_VAE = 103
 ID_LTX_NEG = 104
 ID_LTX_EMPTY_AUDIO = 105
-ID_UNLOAD = 50
-ID_MARKDOWN = 12
+PLATE_ID_CEILING = 50
+PLATE_STEM = _PLATE_STEM
+# The plate is fed straight into the LTX print pass, which renders at a locked
+# 1280x704. A size or upscale picker on the plate would only desync the two.
+_LOCKED_PIXEL_NODES = frozenset({"EZImageFormat", "EZImageUpscale"})
+ID_LOAD = 51
+ID_MARKDOWN = 52
 ID_CONCAT = 900
 ID_DISCLOSURE = 901
+ID_IDENTITY = 905
+
+LONG_LABELS = {
+    "tide-table": "dawn skiff",
+    "night-oven": "overnight bakery",
+    "glasshouse": "storm glasshouse",
+    "last-lane": "night two-lane",
+    "breakwater": "storm-wall walk",
+}
+POV_FILMS = frozenset({"go-see", "last-lane", "breakwater"})
 SHOT_ID_BASE = 200
 SHOT_ID_STRIDE = 20
 
@@ -117,29 +157,17 @@ def _load(path: Path) -> dict:
 
 
 def _dump(path: Path, graph: dict) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    apply_lab_identity(graph, lab_rel_of(path))
     stamp_suite_graph(graph)
-    ensure_group_title_inset(graph)
-    _assert_no_overlap(graph)
+    finalize_layout(graph)
     path.write_text(json.dumps(graph, indent=2) + "\n", encoding="utf-8")
     print(f"wrote {path.relative_to(ROOT)}")
 
 
 def _assert_no_overlap(graph: dict, pad: float = 20) -> None:
-    boxes: list[tuple[int, str, float, float, float, float]] = []
-    for node in graph["nodes"]:
-        x, y = node["pos"]
-        size = node.get("size", [200, 100])
-        if isinstance(size, dict):
-            width, height = float(size.get("0", 200)), float(size.get("1", 100))
-        else:
-            width, height = float(size[0]), float(size[1])
-        boxes.append(
-            (node["id"], node["type"], x - pad, y - pad, x + width + pad, y + height + pad)
-        )
-    for i, a in enumerate(boxes):
-        for b in boxes[i + 1 :]:
-            if a[2] < b[4] and a[4] > b[2] and a[3] < b[5] and a[5] > b[3]:
-                raise SystemExit(f"overlap {a[0]}({a[1]}) vs {b[0]}({b[1]})")
+    del pad
+    finalize_layout(graph)
 
 
 def _inp(name: str, typ: str, link: int | None = None, *, shape: int | None = None, widget: str | None = None) -> dict:
@@ -166,7 +194,7 @@ def _mk(
     pos: list[float],
     size: list[float],
     title: str,
-    widgets,
+    widgets: list[Any] | dict[str, Any],
     inputs: list[dict],
     outputs: list[dict],
     *,
@@ -214,14 +242,14 @@ def _by_id(graph: dict, nid: int) -> dict:
 
 def build_shot_map_markdown(film: str, label: str, parsed: dict, beats: tuple) -> str:
     lines = [
-        f"## {film} 90s ({label})",
+        f"## {film} ({label})",
         "",
-        "Queue **once**. Klein identity still → 18 × 5.00s LTX AV prints (last-frame "
-        "continuity) → **Save 90s film (MP4)**. Do not Queue a 90s denoise (120 frames "
-        "per shot). Optional silent rehearsal: **wan-i2v-shot-lab-example**. Optional "
-        f"host stitch: `./scripts/utilities/concat-shots.sh --film {film} --yes`.",
+        "Queue **once**. Klein identity still -> 18 x 5.00s LTX AV prints (last-frame "
+        "continuity) -> **Save 90s film (MP4)**. Do not Queue a 90s denoise (121 frames "
+        "= 1+8n per shot). Optional silent rehearsal: **video/silent/still-to-shot**. Optional "
+        f"host stitch: `bazelisk run //scripts:run-utility -- concat-shots --film {film} --yes`.",
         "",
-        "18 × 120 frames @ 24 fps = 90.00s. US-safe local pack only. No score. "
+        "18 x 121 frames @ 24 fps (LTX 1+8n) stitch under a 90.00s cap. US-safe local pack only. No score. "
         "Play/download: overlay, `ez_*_90s.html`, or studio-ui `/watch/<slug>`.",
         "",
         f"**Identity look:** {parsed['identity']}",
@@ -235,36 +263,65 @@ def build_shot_map_markdown(film: str, label: str, parsed: dict, beats: tuple) -
     return "\n".join(lines)
 
 
-def build_film_operator_note(stem: str, film: str, slug: str, label: str) -> str:
+def build_film_operator_note(
+    stem: str,
+    film: str,
+    slug: str,
+    label: str,
+    *,
+    act: int = 0,
+) -> str:
     enhance_line = (
         "Prompt enhance is **off** so the pinned identity and each baked LTX I2V "
-        "paragraph are encoded as written. Turn Enhance on only if you want the "
-        "4B rewriter."
+        "paragraph are encoded as written. The identity STRING is wired into each "
+        "shot enhance as context (used only if you turn Enhance on)."
     )
     klein_line = (
-        "Models: Klein 4B distilled FP8 (identity still, 4-step, Enhance **off**, "
-        "t2i mode) · LTX-2.5 distilled INT8-convrot + gemma4 CLIP ltxv + "
-        "video/audio VAEs (print)."
+        "Models: LTX-2.5 distilled INT8-convrot + gemma4 CLIP ltxv + video/audio "
+        "VAEs. The Klein 4B identity plate is its own app (**00-plate** in this "
+        "series); Queue it first."
     )
-    return f"""## {stem}
+    queue_line = (
+        f"1. Queue **{stem.rsplit('/', 1)[0]}/{PLATE_STEM}** once (one Klein still), then "
+        "Queue this app once: 18 x 5.00s LTX prints chain last-frame -> next start."
+    )
+    note = f"""## {stem}
 
 {LTX_CANVAS_LANDSCAPE}
 
 {PREVIEW_BULLET}
 
-One-click 90s film ({label}): Klein identity still + 18 sequential LTX 5.00s AV prints + in-graph stitch.
+LTX print pass ({label}): 18 sequential LTX 5.00s AV prints + in-graph stitch.
 {klein_line}
-LTX Community License — not Apache. $10M company-revenue cap. Disclose AI-generated media; do not strip provenance; do not distill.
+LTX Community License - not Apache. $10M company-revenue cap. Disclose AI-generated media; do not strip provenance; do not distill.
 
-1. Queue **once**. Klein runs first; models unload; then 18 × 5.00s LTX prints chain last-frame → next start.
-2. Wall-clock is 18 sequential 5s prints (tens of minutes to a couple of hours on GB10) — expected, not a hang.
-3. The MP4 is already on disk at `${{COMFY_OUTPUT_DIR}}/ez_{slug}_90s.mp4`. A **90s film ready** overlay plays it; `ez_{slug}_90s.html` is a local player. Copy off the Spark with scp.
-4. Optional single-shot iterate: **ltx-i2v-shot-lab-example**. Optional silent rehearsal: **wan-i2v-shot-lab-example**.
-5. Spark-farm / host stitch fallback: `./scripts/utilities/concat-shots.sh --film {film} --yes`
+{queue_line}
+2. Wall-clock is 18 sequential 5s prints (tens of minutes to a couple of hours on GB10) - expected, not a hang.
+3. The MP4 is already on disk at `${{COMFY_OUTPUT_DIR}}/ez_{slug}_90s.mp4` (act graphs write `ez_{slug}_actN_90s.mp4`). A **Film ready** overlay plays it. Copy off the Spark with scp.
+4. Optional single-shot iterate: **video/av/still-to-shot**. Optional silent rehearsal: **video/silent/still-to-shot**.
+5. Spark-farm / host stitch fallback: `bazelisk run //scripts:run-utility -- concat-shots --film {film} --yes`
 
-Do not Queue a 90s denoise (keep 120-frame widgets). US-safe local pack only. No score.
+Do not Queue a 90s denoise (keep 121-frame / 1+8n widgets). US-safe local pack only. No score.
 {enhance_line}
 """
+    if act > 0:
+        prev = (
+            "Act 1 starts from the identity plate. "
+            if act == 1
+            else (
+                f"Act {act} LoadImage should be the previous act last frame "
+                f"(ez_{slug}_b{(act - 1) * 6}_s3_last_*.png). "
+            )
+        )
+        note = (
+            note
+            + f"\nThis graph is **act {act}/5** of a 7.5 min film (90 x 5.00s). "
+            + prev
+            + f"In-graph stitch writes `ez_{slug}_act{act}_90s.mp4`. "
+            + f"After all five acts: `concat-shots.sh --film {film} --yes` -> "
+            + f"`ez_{slug}_450s.mp4`.\n"
+        )
+    return note
 
 
 def _shot_origin(index: int) -> tuple[float, float]:
@@ -323,8 +380,8 @@ def _shot_nodes(
             "LTXVImgToVideo",
             [ox + 460, oy],
             [320, 200],
-            "LTX Img→Video condition",
-            [1280, 704, 120, 1],
+            "LTX Img->Video condition",
+            [1280, 704, 121, 1],
             [
                 _inp("positive", "CONDITIONING"),
                 _inp("negative", "CONDITIONING"),
@@ -407,7 +464,7 @@ def _shot_nodes(
             "VHS_VideoCombine",
             [ox + 1180, oy + 192],
             [320, 420],
-            "Save video (MP4) — open node for preview",
+            "Save video (MP4) - open node for preview",
             {
                 "frame_rate": 24,
                 "loop_count": 0,
@@ -434,7 +491,7 @@ def _shot_nodes(
             [ox + 820, oy + 430],
             [240, 80],
             "Last frame",
-            [119, 1],
+            [120, 1],
             [_inp("image", "IMAGE")],
             [_out("IMAGE", "IMAGE", 0)],
             extra_props={"cnr_id": "comfy-core"},
@@ -459,15 +516,19 @@ def build_one_click_film(
     yaml_name: str,
     label: str,
     beats: tuple,
+    *,
+    act: int = 0,
+    shot_offset: int = 0,
 ) -> dict:
     parsed = parse_shots_yaml((SHORTS / yaml_name).read_text(encoding="utf-8"))
     identity = parsed["identity"]
-    graph = copy.deepcopy(_load(lab_json("klein-still-draft-lab-example.json")))
+    plate_prefix = f"ez_{slug}_plate"
+    graph = copy.deepcopy(_load(lab_json("photos/still-draft.json")))
     graph["id"] = stem
     graph["revision"] = int(graph.get("revision", 1)) + 1
     graph["links"] = [list(link) for link in graph.get("links") or []]
 
-    op_note = build_film_operator_note(stem, film, slug, label)
+    op_note = build_film_operator_note(stem, film, slug, label, act=act)
     shot_md = build_shot_map_markdown(film, label, parsed, beats)
 
     for node in graph["nodes"]:
@@ -477,24 +538,28 @@ def build_one_click_film(
         if node.get("type") == "KSampler":
             node["widgets_values"] = [42, "fixed", 4, 1.0, "euler", "simple", 1.0]
         if node.get("type") == "SaveImage":
-            node["widgets_values"] = [f"ez_{slug}_identity"]
-            node["title"] = "Save identity PNG"
+            node["widgets_values"] = [plate_prefix]
+            node["title"] = "Save identity plate"
         if node.get("type") == "Note":
             node["widgets_values"] = [op_note]
-            node["title"] = "Operator note — one-click 90s film"
+            node["title"] = "Operator note - one-click film"
             node["size"] = [960, 280]
         if node.get("type") == "EZKleinPromptEnhance":
             node["widgets_values"] = [
                 identity,
                 False,
-                "t2i" if film == "go-see" else "identity",
+                "t2i" if film in POV_FILMS else "identity",
                 "YouTube 16:9 still",
                 "none",
             ]
+        if node.get("type") == "EZNegativePromptEnhance":
+            node["pos"] = [480.0, 400.0]
         if node.get("type") == "CLIPTextEncode" and node.get("title") == "Positive":
             node["widgets_values"] = [identity]
         if node.get("type") == "CLIPTextEncode" and node.get("title") == "Negative":
-            node["widgets_values"] = [KLEIN_NEG_PHOTO]
+            node["widgets_values"] = [
+                KLEIN_NEG_GOSEE if film in POV_FILMS else KLEIN_NEG_PHOTO
+            ]
 
     markdown = _mk(
         ID_MARKDOWN,
@@ -505,16 +570,6 @@ def build_one_click_film(
         [shot_md],
         [],
         [],
-    )
-    unload = _mk(
-        ID_UNLOAD,
-        "EZUnloadModels",
-        [1840, 500],
-        [320, 80],
-        "Unload models (pass IMAGE)",
-        [],
-        [_inp("image", "IMAGE")],
-        [_out("image", "IMAGE", 0)],
     )
     ltx_unet = _mk(
         ID_LTX_UNET,
@@ -562,7 +617,7 @@ def build_one_click_film(
         [40, 1660],
         [420, 120],
         "Negative",
-        [LTX_NEGATIVE],
+        [LTX_NEGATIVE_GOSEE if film in POV_FILMS else LTX_NEGATIVE],
         [_inp("clip", "CLIP")],
         [_out("CONDITIONING", "CONDITIONING", 0)],
     )
@@ -572,7 +627,7 @@ def build_one_click_film(
         [40, 1820],
         [300, 130],
         "Empty LTX audio latent",
-        [120, 24.0, 1],
+        [121, 24.0, 1],
         [_inp("audio_vae", "VAE")],
         [_out("Latent", "LATENT", 0)],
     )
@@ -580,14 +635,19 @@ def build_one_click_film(
         *(_inp(f"shot_{i:02d}", "VHS_FILENAMES") for i in range(1, 19)),
         _inp("disclosure", "STRING", widget="disclosure"),
     ]
-    xfade_cs = 8 if film == "go-see" else 0
+    xfade_cs = 8 if film in POV_FILMS else 0
+    concat_title = (
+        f"Save act {act} (90s MP4) - play / download"
+        if act > 0
+        else "Save 90s film (MP4) - play / download"
+    )
     concat = _mk(
         ID_CONCAT,
         "EZFilmConcat",
         [40, 2560],
-        [420, 180],
-        "Save 90s film (MP4) — play / download",
-        [film, 90.0, xfade_cs],
+        [420, 200],
+        concat_title,
+        [film, 90.0, xfade_cs, act],
         concat_inputs,
         [_out("path", "STRING", 0)],
     )
@@ -602,15 +662,20 @@ def build_one_click_film(
         [_out("text", "STRING", 0)],
     )
 
+    shot_rows = parsed["shots"][shot_offset : shot_offset + 18]
+    if len(shot_rows) != 18:
+        raise SystemExit(
+            f"{film} act={act} offset={shot_offset} need 18 shots, got {len(shot_rows)}"
+        )
     shot_nodes: list[dict] = []
-    for index, shot in enumerate(parsed["shots"]):
+    for index, shot in enumerate(shot_rows):
         shot_nodes.extend(
             _shot_nodes(
                 index,
                 slug,
                 shot["ltx_i2v"],
                 shot["prefix"],
-                42 + index,
+                42 + shot_offset + index,
                 enhance=False,
             )
         )
@@ -618,7 +683,6 @@ def build_one_click_film(
     graph["nodes"].extend(
         [
             markdown,
-            unload,
             ltx_unet,
             ltx_video_vae,
             ltx_clip,
@@ -631,8 +695,28 @@ def build_one_click_film(
         ]
     )
 
-    klein_decode = _by_id(graph, 8)
-    _add_link(graph, klein_decode, 0, unload, "image", "IMAGE")
+    if act >= 2:
+        prev_shot = parsed["shots"][shot_offset - 1]
+        start_frame = f"{prev_shot['prefix']}_last.png"
+        load_title = "Load previous act last frame"
+    else:
+        start_frame = f"{plate_prefix}.png"
+        load_title = "Load identity plate"
+    load = _mk(
+        ID_LOAD,
+        "LoadImage",
+        [1480.0, 1500.0],
+        [320.0, 314.0],
+        load_title,
+        [start_frame, "image"],
+        [],
+        [
+            _out("IMAGE", "IMAGE", 0),
+            _out("MASK", "MASK", 1),
+        ],
+        extra_props={"cnr_id": "comfy-core"},
+    )
+    graph["nodes"].append(load)
     _add_link(graph, ltx_clip, 0, ltx_neg, "clip", "CLIP")
     _add_link(graph, ltx_audio_vae, 0, ltx_empty, "audio_vae", "VAE")
 
@@ -658,7 +742,7 @@ def build_one_click_film(
         _add_link(graph, ltx_neg, 0, i2v, "negative", "CONDITIONING")
         _add_link(graph, ltx_video_vae, 0, i2v, "vae", "VAE")
         if index == 0:
-            _add_link(graph, unload, 0, i2v, "image", "IMAGE")
+            _add_link(graph, load, 0, i2v, "image", "IMAGE")
         else:
             assert prev_last is not None
             _add_link(graph, prev_last, 0, i2v, "image", "IMAGE")
@@ -692,7 +776,7 @@ def build_one_click_film(
         groups.append(
             _group(
                 3 + beat,
-                f"{3 + beat}. Beat {beat + 1} (3 × 5.00s LTX)",
+                f"{3 + beat}. Beat {beat + 1} (3 x 5.00s LTX)",
                 BEAT_X - 20,
                 BEAT_Y0 + beat * BEAT_DY - GROUP_TITLE_INSET,
                 3 * SHOT_DX + 40,
@@ -715,29 +799,307 @@ def build_one_click_film(
     graph["extra"] = {
         "lab_profile": stem,
         "lab_note": op_note,
-        "lab_description": f"One-click 90s {label}: Klein identity + 18 LTX 5.00s AV shots + stitch",
+        "lab_description": f"One-click {label}: 18 LTX 5.00s AV shots + stitch",
         "lab_film": film,
         "lab_slug": slug,
+        "lab_act": act,
         "lab_ltx_av": True,
         "lab_one_click": True,
         "lab_disclosure": FILM_DISCLOSURE,
         "lab_dfr": {
             "print": "ltx",
             "note": (
-                "Two-stage DFR lives in Comfy Templates → LTX-2.5 (not vendored). "
-                "YAML print: dfr selects that path. Lab printers stay 5.00s / 1280×704 / 1+8n."
+                "Two-stage DFR lives in Comfy Templates -> LTX-2.5 (not vendored). "
+                "YAML print: dfr selects that path. Lab printers stay 5.00s / 1280x704 / 1+8n."
             ),
         },
     }
     graph["version"] = 0.4
-    normalize_enhance_widgets(graph)
+    return graph
+
+
+def _act_beat_table(film: str, act: int) -> tuple:
+    spec = SPECS[film]
+    start = (act - 1) * 6
+    rows = []
+    for index in range(6):
+        beat = spec["beats"][start + index]
+        shots = beat["shots"]
+        rows.append(
+            (
+                str(index + 1),
+                beat["place"],
+                shots[0][0],
+                shots[1][0],
+                shots[2][0],
+            )
+        )
+    title = ACT_TITLES[film][act - 1]
+    return tuple(rows), title
+
+
+def build_plate_note(stem: str, film: str, slug: str, label: str, next_stem: str) -> str:
+    """Operator note for the Klein identity-plate app of one film or series.
+
+    Args:
+        stem: This plate graph's lane-relative id.
+        film: Film or series slug the note is written for.
+        slug: Short name used in the saved-plate prefix.
+        label: Human title for the film or series.
+        next_stem: Lane-relative id of the print pass the operator loads next.
+            It must be a graph that ships: series slugs have ``act-01`` and no
+            ``feature``, one-film slugs have ``feature`` and no acts.
+
+    Returns:
+        The note markdown for the plate graph.
+    """
+    return f"""## {stem}
+
+Identity plate ({label}): one Klein 4B still that every print in this series
+starts from.
+
+Models: Klein 4B distilled FP8 - 4-step, Enhance **off**, t2i mode. This app
+loads no LTX model, so the Detail ladder stays inside the Klein stack
+(draft nvfp4, standard writes nothing, final Klein 4B base fp8).
+
+1. Queue **once**. The still lands at `${{COMFY_OUTPUT_DIR}}/ez_{slug}_plate_00001_.png`.
+2. Check the face, the wardrobe, and the location read before you Queue a print
+   pass. Re-Queue here until the plate is right; it is 4 steps and cheap.
+3. Next: **{next_stem}**. Its LoadImage reads `ez_{slug}_plate.png`, so change
+   the seed here and re-Queue the plate before you re-Queue a print.
+4. Optional still-only iterate: **photos/still-draft**. Optional silent
+   rehearsal: **video/silent/still-to-shot**.
+
+US-safe local pack only. Klein 4B stills are the promoted image family.
+"""
+
+
+PLATE_GROUP_TITLE = "1. Identity (Klein)"
+
+
+def _image_producer(
+    graph: dict[str, Any],
+    links: dict[int, list[Any]],
+    node: dict[str, Any],
+    input_name: str,
+) -> dict[str, Any] | None:
+    """Return the node feeding ``node``'s named IMAGE input, skipping stripped pickers.
+
+    Args:
+        graph: Plate graph under construction.
+        links: Link-id to link-row map for ``graph``.
+        node: Consumer node whose input starts the walk.
+        input_name: Input name to follow (``images`` / ``image``).
+
+    Returns:
+        The nearest upstream node that survives the picker strip, or ``None``.
+    """
+    entry = next(
+        (item for item in node.get("inputs") or [] if item.get("name") == input_name),
+        None,
+    )
+    if entry is None or entry.get("link") is None:
+        return None
+    producer = _by_id(graph, int(links[int(entry["link"])][1]))
+    while producer.get("type") in _LOCKED_PIXEL_NODES:
+        found = next(
+            (
+                item
+                for item in producer.get("inputs") or []
+                if item.get("name") in {"image", "images"} and item.get("link") is not None
+            ),
+            None,
+        )
+        if found is None:
+            return None
+        producer = _by_id(graph, int(links[int(found["link"])][1]))
+    return producer
+
+
+def _plate_view(graph: dict[str, Any], *, stem: str, note: str, description: str) -> dict[str, Any]:
+    """Keep the Klein identity stack; the saved PNG is this app's whole output.
+
+    Args:
+        graph: Combined act graph (mutated; pass a copy).
+        stem: ``_lab``-relative id this app is written under.
+        note: Operator-note markdown for this app.
+        description: ``extra.lab_description`` for the Apps sidebar.
+
+    Returns:
+        The graph with every LTX-side node removed.
+    """
+    link_rows = {int(link[0]): link for link in graph.get("links") or []}
+    # Snapshot before the strip: the plate's saver hangs off EZImageUpscale, so
+    # its producer has to be resolved while the picker chain is still present.
+    savers = [
+        node
+        for node in graph["nodes"]
+        if node.get("type") == "SaveImage" and int(node["id"]) < PLATE_ID_CEILING
+    ]
+    plate_sources = {
+        int(saver["id"]): _image_producer(graph, link_rows, saver, "images")
+        for saver in savers
+    }
+    for node in list(graph["nodes"]):
+        if int(node["id"]) >= PLATE_ID_CEILING or node.get("type") in _LOCKED_PIXEL_NODES:
+            remove_node(graph, int(node["id"]))
+    for saver in savers:
+        source = plate_sources[int(saver["id"])]
+        if source is not None:
+            _add_link(graph, source, 0, saver, "images", "IMAGE")
+    graph["groups"] = [
+        group
+        for group in graph.get("groups") or []
+        if group.get("title") == PLATE_GROUP_TITLE
+    ]
+    for node in graph["nodes"]:
+        if node.get("type") == "Note":
+            node["widgets_values"] = [note]
+            node["title"] = "Operator note - identity plate"
+    graph["id"] = stem
+    graph["last_node_id"] = max(int(node["id"]) for node in graph["nodes"])
+    graph["mode"] = 0
+    extra = graph["extra"]
+    extra["lab_rel"] = stem
+    extra["lab_note"] = note
+    extra["lab_description"] = description
+    extra["lab_ltx_av"] = False
+    extra["lab_one_click"] = False
+    extra.pop("lab_dfr", None)
+    finalize_layout(graph)
+    enable_lab_graph(graph)
+    return graph
+
+
+def _shot_view(
+    graph: dict[str, Any], *, stem: str, identity: str, note: str, description: str
+) -> dict[str, Any]:
+    """Keep the LTX print stack; the plate arrives as a PNG on disk.
+
+    Args:
+        graph: Combined act graph (mutated; pass a copy).
+        stem: ``_lab``-relative id this app is written under.
+        identity: Parsed identity paragraph, authored into the context source.
+        note: Operator-note markdown for this app.
+        description: ``extra.lab_description`` for the Apps sidebar.
+
+    Returns:
+        The graph with every Klein-side node removed.
+    """
+    for node in list(graph["nodes"]):
+        if int(node["id"]) < PLATE_ID_CEILING and node.get("type") != "Note":
+            remove_node(graph, int(node["id"]))
+    context_src = _mk(
+        ID_IDENTITY,
+        "EZSamplePrompt",
+        [40.0, 1560.0],
+        [420.0, 200.0],
+        "Identity context",
+        ["custom", identity, stem],
+        [],
+        [_out("prompt", "STRING", 0)],
+    )
+    graph["nodes"].append(context_src)
+    for node in graph["nodes"]:
+        if node.get("type") == "EZLTXPromptEnhance":
+            _link_string(graph, context_src, node, "context")
+    graph["groups"] = [
+        group
+        for group in graph.get("groups") or []
+        if group.get("title") != PLATE_GROUP_TITLE
+    ]
+    for node in graph["nodes"]:
+        if node.get("type") == "Note":
+            node["widgets_values"] = [note]
+    graph["id"] = stem
+    graph["last_node_id"] = max(int(node["id"]) for node in graph["nodes"])
+    graph["mode"] = 0
+    extra = graph["extra"]
+    extra["lab_rel"] = stem
+    extra["lab_note"] = note
+    extra["lab_description"] = description
+    finalize_layout(graph)
+    enable_lab_graph(graph)
+    repair_negative_sources(graph)
     return graph
 
 
 def build_all_films() -> None:
     for film, slug, stem, yaml_name, label, beats in FILMS:
-        graph = build_one_click_film(film, slug, stem, yaml_name, label, beats)
-        _dump(lab_json(stem), graph)
+        combined = build_one_click_film(film, slug, stem, yaml_name, label, beats)
+        parsed = parse_shots_yaml((SHORTS / yaml_name).read_text(encoding="utf-8"))
+        _dump(
+            lab_dest(f"{stem}/{PLATE_STEM}"),
+            _plate_view(
+                copy.deepcopy(combined),
+                stem=f"{stem}/{PLATE_STEM}",
+                note=build_plate_note(
+                    f"{stem}/{PLATE_STEM}", film, slug, label, f"{stem}/feature"
+                ),
+                description=f"Klein identity plate for {label}",
+            ),
+        )
+        _dump(
+            lab_dest(f"{stem}/feature"),
+            _shot_view(
+                copy.deepcopy(combined),
+                stem=f"{stem}/feature",
+                identity=parsed["identity"],
+                note=build_film_operator_note(f"{stem}/feature", film, slug, label),
+                description="One-click 90s print pass: 18 LTX 5.00s AV shots + stitch",
+            ),
+        )
+    for film, spec in SPECS.items():
+        slug = spec["slug"]
+        yaml_name = f"{film}.shots.yaml"
+        parsed = parse_shots_yaml((SHORTS / yaml_name).read_text(encoding="utf-8"))
+        series_label = LONG_LABELS[film]
+        plate_stem = f"film/{film}/{PLATE_STEM}"
+        for act in range(1, 6):
+            beats, act_title = _act_beat_table(film, act)
+            label = f"{series_label} - {act_title}"
+            stem = f"film/{film}/act-0{act}"
+            combined = build_one_click_film(
+                film,
+                slug,
+                stem,
+                yaml_name,
+                label,
+                beats,
+                act=act,
+                shot_offset=(act - 1) * 18,
+            )
+            _dump(
+                lab_dest(stem),
+                _shot_view(
+                    combined,
+                    stem=stem,
+                    identity=parsed["identity"],
+                    note=build_film_operator_note(stem, film, slug, label, act=act),
+                    description=(
+                        f"Act {act} print pass: 18 LTX 5.00s AV shots + stitch"
+                    ),
+                ),
+            )
+        beats, _ = _act_beat_table(film, 1)
+        _dump(
+            lab_dest(plate_stem),
+            _plate_view(
+                build_one_click_film(
+                    film,
+                    slug,
+                    plate_stem,
+                    yaml_name,
+                    series_label,
+                    beats,
+                ),
+                stem=plate_stem,
+                note=build_plate_note(
+                    plate_stem, film, slug, series_label, f"film/{film}/act-01"
+                ),
+                description=f"Klein identity plate for {series_label}",
+            ),
+        )
 
 
 if __name__ == "__main__":

@@ -6,7 +6,7 @@
 # Not download-models. Unload LTX first.
 #
 # Usage:
-#   ./scripts/utilities/download-dreamx.sh status|run [--tier creator|all] [--json]
+#   bazelisk run //scripts:run-utility -- download-dreamx status|run [--tier creator|all] [--json]
 #
 # @command download-dreamx
 
@@ -201,10 +201,15 @@ cmd_status() {
 # Download.
 #######################################
 cmd_run() {
-  local tier repo dir
+  local tier repo dir i=0 n=0
+  local -a tiers=()
   check_hf_cli
   prepare_comfy_layout "${MODELS_DIR}" || exit 1
-  for tier in $(tiers_to_process); do
+  read -r -a tiers <<<"$(tiers_to_process)"
+  n="${#tiers[@]}"
+  for tier in "${tiers[@]}"; do
+    i=$((i + 1))
+    log_step "${i}" "${n}" "dreamx ${tier}"
     refuse_dreamx_world "${tier}" || exit 1
     repo=$(tier_repo "${tier}")
     dir="$(tier_dir "${tier}")"

@@ -5,15 +5,15 @@
 # Copy one live operator graph into the repo lab tree. Does not commit.
 #
 # Usage:
-#   ./scripts/utilities/promote-workflow.sh \
-#     --from PATH --lane LANE --id STEM-lab-example
+#   bazelisk run //scripts:run-utility -- promote-workflow \
+#     --from PATH --lane LANE --id STEM [--subdir REL]
 #
 # Environment:
 #   REPO_ROOT (optional)
 #
 # Safety:
 #   Never copies _lab into _user. Refuses banned model strings and a
-#   missing -lab-example suffix.
+#   missing id.
 #
 # Exit codes:
 #   0 success; 1 usage / refuse
@@ -29,14 +29,20 @@ REPO_ROOT="$(cd "${SCRIPT_DIR}/../.." && pwd)"
 # shellcheck source=../lib/common.sh disable=SC1091
 source "${REPO_ROOT}/scripts/lib/common.sh"
 
-readonly PROMOTE_LANES=(klein wan ltx shorts dcc optional audio inspire)
+readonly PROMOTE_LANES=(photos video social business film audio 3d guides labs)
 readonly PROMOTE_BANNED=(
   MiniMax
-  klein-9b
-  FLUX.2-dev
   Seedance
   Kling
   z_image_turbo
+)
+readonly PROMOTE_BANNED_UNET=(
+  klein-9b
+  flux-2-klein-9b
+  FLUX.2-dev
+  flux2_dev
+  flux2-dev
+  flux-2-dev
 )
 
 #######################################
@@ -51,7 +57,8 @@ readonly PROMOTE_BANNED=(
 #   0
 #######################################
 promote_usage() {
-  err "Usage: promote-workflow.sh --from PATH --lane LANE --id STEM-lab-example"
+  err "Usage: promote-workflow.sh --from PATH --lane LANE --id STEM [--subdir REL]"
+  err "       LANE is one of: photos video social business film audio 3d guides labs"
 }
 
 #######################################
@@ -96,6 +103,30 @@ promote_refuse_banned() {
       return 1
     fi
   done
+  python3 - "${src}" "${PROMOTE_BANNED_UNET[@]}" <<'PY'
+import json
+import sys
+
+path = sys.argv[1]
+needles = [n.lower() for n in sys.argv[2:]]
+try:
+    data = json.loads(open(path, encoding="utf-8").read())
+except (OSError, json.JSONDecodeError):
+    raise SystemExit(0)
+for node in data.get("nodes") or []:
+    if str(node.get("type") or "") != "UNETLoader":
+        continue
+    blob = " ".join(str(v) for v in (node.get("widgets_values") or [])).lower()
+    for needle in needles:
+        if needle in blob:
+            raise SystemExit(f"pinned banned UNET {needle}")
+raise SystemExit(0)
+PY
+  local pin_rc=$?
+  if [[ ${pin_rc} -ne 0 ]]; then
+    err "refusing banned UNET pin in ${src}"
+    return 1
+  fi
   return 0
 }
 
@@ -111,7 +142,7 @@ promote_refuse_banned() {
 #   0 on copy; 1 on refuse
 #######################################
 promote_run() {
-  local from="" lane="" id="" dest
+  local from="" lane="" id="" subdir="" dest dest_dir
   while [[ $# -gt 0 ]]; do
     case "${1}" in
       --from)
@@ -124,6 +155,10 @@ promote_run() {
         ;;
       --id)
         id="${2:-}"
+        shift 2
+        ;;
+      --subdir)
+        subdir="${2:-}"
         shift 2
         ;;
       -h | --help)
@@ -142,12 +177,13 @@ promote_run() {
     return 1
   fi
   id="${id%.json}"
-  if [[ ${id} != *-lab-example ]]; then
-    err "id must end in -lab-example (got ${id})"
+  id="${id##*/}"
+  if [[ -z ${id} || ${id} == *..* ]]; then
+    err "id must be a filename stem (got ${id})"
     return 1
   fi
   promote_lane_ok "${lane}" || {
-    err "unknown lane ${lane} (klein|wan|ltx|shorts|dcc|optional|audio|inspire)"
+    err "unknown lane ${lane} (photos|video|social|business|film|audio|3d|guides|labs)"
     return 1
   }
   if [[ ! -f ${from} ]]; then
@@ -155,14 +191,22 @@ promote_run() {
     return 1
   fi
   if [[ ${from} == *"/_lab/"* || ${from} == *"/workflows/_lab/"* ]]; then
-    err "never copy _lab into the lab tree from _lab (promote is user → lab only)"
+    err "never copy _lab into the lab tree from _lab (promote is user -> lab only)"
     return 1
   fi
   promote_refuse_banned "${from}" || return 1
-  dest="${REPO_ROOT}/workflows/_lab/${lane}/${id}.json"
+  dest_dir="${REPO_ROOT}/workflows/_lab/${lane}"
+  if [[ -n ${subdir} ]]; then
+    if [[ ${subdir} == /* || ${subdir} == *..* ]]; then
+      err "invalid --subdir ${subdir}"
+      return 1
+    fi
+    dest_dir="${dest_dir}/${subdir}"
+  fi
+  dest="${dest_dir}/${id}.json"
   mkdir -p "$(dirname "${dest}")"
   cp -a "${from}" "${dest}"
-  log "copied ${from} → ${dest}"
+  log "copied ${from} -> ${dest}"
   log "next: stamp App Mode, add/adjust tests/python/_build_*.py, run make test"
   log "do not copy _lab graphs into _user"
 }

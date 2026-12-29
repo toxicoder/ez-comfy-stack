@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
+from _docs_paths import docs_file
 from _lab_paths import lab_json
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -19,9 +20,10 @@ def test_dockerfile_has_no_nvdiffrast_blender_or_supersplat() -> None:
 
 
 def test_vace_join_graph_is_17_frames_magcache_off() -> None:
-    path = lab_json("wan-vace-join-lab-example.json")
+    path = lab_json("video/silent/vace-join.json")
     graph = json.loads(path.read_text(encoding="utf-8"))
-    assert graph["id"] == "wan-vace-join-lab-example"
+    assert graph["id"] == "vace-join"
+    assert graph["extra"].get("lab_rel") == "video/silent/vace-join"
     extra = graph["extra"]
     assert extra["lab_vace"]["frames"] == 17
     assert extra["lab_vace"]["rule"] == "1+8n"
@@ -32,7 +34,12 @@ def test_vace_join_graph_is_17_frames_magcache_off() -> None:
     assert int(latent["widgets_values"][2]) == 17
     titles = [n.get("title") for n in graph["nodes"]]
     assert "Shot A last frame" in titles
-    assert "Shot B first frame (join)" in titles
+    # The Shot B picker was deleted rather than wired: the join needs
+    # WanVaceToVideo, which this Comfy pin does not expose, so the box fed
+    # nothing while the graph left it live. The note now says so.
+    assert "Shot B first frame (join)" not in titles
+    note = next(n for n in graph["nodes"] if n.get("type") == "Note")
+    assert "WanVaceToVideo" in str(note["widgets_values"][0])
     assert "diffusion_pytorch_model.safetensors" in json.dumps(graph)
     assert "vace" in extra["lab_note"].lower()
 
@@ -44,7 +51,7 @@ def test_sidecar_docs_exist() -> None:
         "splat-sidecar.md",
         "dcc-workflows.md",
     ):
-        path = ROOT / "docs" / name
+        path = docs_file(ROOT / "docs" / name)
         text = path.read_text(encoding="utf-8")
         assert "What's on this page" in text
         assert "What this enables" in text

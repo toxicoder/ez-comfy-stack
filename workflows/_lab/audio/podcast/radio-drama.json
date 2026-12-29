@@ -1,0 +1,1549 @@
+{
+  "id": "radio-drama",
+  "revision": 2,
+  "last_node_id": 23,
+  "last_link_id": 30,
+  "nodes": [
+    {
+      "id": 1,
+      "type": "CheckpointLoaderSimple",
+      "pos": [
+        40,
+        664
+      ],
+      "size": [
+        360,
+        100
+      ],
+      "flags": {},
+      "order": 0,
+      "mode": 0,
+      "inputs": [],
+      "outputs": [
+        {
+          "name": "MODEL",
+          "type": "MODEL",
+          "links": [
+            6,
+            10
+          ],
+          "slot_index": 0
+        },
+        {
+          "name": "CLIP",
+          "type": "CLIP",
+          "links": [
+            3,
+            4,
+            5
+          ],
+          "slot_index": 0
+        },
+        {
+          "name": "VAE",
+          "type": "VAE",
+          "links": [
+            15,
+            17
+          ],
+          "slot_index": 0
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "CheckpointLoaderSimple"
+      },
+      "widgets_values": [
+        "ace_step_1.5_turbo_aio.safetensors"
+      ],
+      "title": "ACE-Step 1.5 turbo AIO"
+    },
+    {
+      "id": 2,
+      "type": "EZPodcastScript",
+      "pos": [
+        500,
+        664
+      ],
+      "size": [
+        420,
+        300
+      ],
+      "flags": {},
+      "order": 1,
+      "mode": 0,
+      "inputs": [],
+      "outputs": [
+        {
+          "name": "script",
+          "type": "STRING",
+          "links": [
+            1,
+            29,
+            30
+          ],
+          "slot_index": 0
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "EZPodcastScript"
+      },
+      "widgets_values": [
+        "custom",
+        "Announcer: Tonight on the machine-only hour: a story that never left the rack.\nSpeaker A: The transmitter light is steady. We do not borrow a voice from the wire.\nSpeaker B: If the card goes dark, the play ends. That is the bargain.\nSpeaker A: Then say the line like you mean the cut, not the cloud.\nSpeaker B: Cue the bed. Keep it instrumental. We own the silence between words.\nAnnouncer: End of scene. The hosts are invented. The mix is local.",
+        false,
+        "radio_drama",
+        "audio/podcast/radio-drama"
+      ],
+      "title": "Radio script"
+    },
+    {
+      "id": 3,
+      "type": "EZPodcastDisclosure",
+      "pos": [
+        500,
+        1290
+      ],
+      "size": [
+        420,
+        80
+      ],
+      "flags": {},
+      "order": 2,
+      "mode": 0,
+      "inputs": [
+        {
+          "name": "script",
+          "type": "STRING",
+          "link": 1
+        }
+      ],
+      "outputs": [
+        {
+          "name": "script",
+          "type": "STRING",
+          "links": [
+            2
+          ],
+          "slot_index": 0
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "EZPodcastDisclosure"
+      },
+      "widgets_values": [],
+      "title": "Disclosure bumper"
+    },
+    {
+      "id": 4,
+      "type": "EZKokoroTTS",
+      "pos": [
+        500,
+        1442
+      ],
+      "size": [
+        420,
+        320
+      ],
+      "flags": {},
+      "order": 3,
+      "mode": 0,
+      "inputs": [
+        {
+          "name": "script",
+          "type": "STRING",
+          "link": 2
+        }
+      ],
+      "outputs": [
+        {
+          "name": "audio",
+          "type": "AUDIO",
+          "links": [
+            21
+          ],
+          "slot_index": 0
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "EZKokoroTTS"
+      },
+      "widgets_values": [
+        "af_bella",
+        "am_michael",
+        "bm_george",
+        true,
+        "kokoro",
+        "",
+        "",
+        1.0
+      ],
+      "title": "Radio voice"
+    },
+    {
+      "id": 5,
+      "type": "TextEncodeAceStepAudio1.5",
+      "pos": [
+        40,
+        1026
+      ],
+      "size": [
+        400,
+        340
+      ],
+      "flags": {},
+      "order": 4,
+      "mode": 0,
+      "inputs": [
+        {
+          "name": "clip",
+          "type": "CLIP",
+          "link": 3
+        },
+        {
+          "name": "tags",
+          "type": "STRING",
+          "link": 25,
+          "widget": {
+            "name": "tags"
+          }
+        },
+        {
+          "name": "lyrics",
+          "type": "STRING",
+          "link": 26,
+          "widget": {
+            "name": "lyrics"
+          }
+        }
+      ],
+      "outputs": [
+        {
+          "name": "CONDITIONING",
+          "type": "CONDITIONING",
+          "links": [
+            7
+          ],
+          "slot_index": 0
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "TextEncodeAceStepAudio1.5"
+      },
+      "widgets_values": [
+        "short instrumental sting, analog keys hit, no vocals, instrumental",
+        "",
+        11,
+        "fixed",
+        90,
+        4.0,
+        "4",
+        "unknown",
+        "C major",
+        false,
+        2.0,
+        0.85,
+        0.9,
+        0,
+        0.0
+      ],
+      "title": "Radio sting"
+    },
+    {
+      "id": 6,
+      "type": "TextEncodeAceStepAudio1.5",
+      "pos": [
+        40,
+        1452
+      ],
+      "size": [
+        400,
+        340
+      ],
+      "flags": {},
+      "order": 5,
+      "mode": 0,
+      "inputs": [
+        {
+          "name": "clip",
+          "type": "CLIP",
+          "link": 4
+        },
+        {
+          "name": "tags",
+          "type": "STRING",
+          "link": 27,
+          "widget": {
+            "name": "tags"
+          }
+        },
+        {
+          "name": "lyrics",
+          "type": "STRING",
+          "link": 28,
+          "widget": {
+            "name": "lyrics"
+          }
+        }
+      ],
+      "outputs": [
+        {
+          "name": "CONDITIONING",
+          "type": "CONDITIONING",
+          "links": [
+            11
+          ],
+          "slot_index": 0
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "TextEncodeAceStepAudio1.5"
+      },
+      "widgets_values": [
+        "instrumental lo-fi bed, warm analog keys, light drums, no vocals, instrumental",
+        "",
+        13,
+        "fixed",
+        90,
+        40.0,
+        "4",
+        "unknown",
+        "C major",
+        false,
+        2.0,
+        0.85,
+        0.9,
+        0,
+        0.0
+      ],
+      "title": "Radio bed"
+    },
+    {
+      "id": 7,
+      "type": "TextEncodeAceStepAudio1.5",
+      "pos": [
+        40,
+        1864
+      ],
+      "size": [
+        400,
+        260
+      ],
+      "flags": {},
+      "order": 6,
+      "mode": 0,
+      "inputs": [
+        {
+          "name": "clip",
+          "type": "CLIP",
+          "link": 5
+        }
+      ],
+      "outputs": [
+        {
+          "name": "CONDITIONING",
+          "type": "CONDITIONING",
+          "links": [
+            8,
+            12
+          ],
+          "slot_index": 0
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "TextEncodeAceStepAudio1.5"
+      },
+      "widgets_values": [
+        "vocals, singing, choir, rap",
+        "",
+        7,
+        "fixed",
+        90,
+        40.0,
+        "4",
+        "en",
+        "C major",
+        false,
+        2.0,
+        0.85,
+        0.9,
+        0,
+        0.0
+      ],
+      "title": "ACE negative"
+    },
+    {
+      "id": 8,
+      "type": "EmptyAceStep1.5LatentAudio",
+      "pos": [
+        1440,
+        664
+      ],
+      "size": [
+        320,
+        80
+      ],
+      "flags": {},
+      "order": 7,
+      "mode": 0,
+      "inputs": [],
+      "outputs": [
+        {
+          "name": "LATENT",
+          "type": "LATENT",
+          "links": [
+            9
+          ],
+          "slot_index": 0
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "EmptyAceStep1.5LatentAudio"
+      },
+      "widgets_values": [
+        4.0,
+        1
+      ],
+      "title": "Sting length"
+    },
+    {
+      "id": 9,
+      "type": "EmptyAceStep1.5LatentAudio",
+      "pos": [
+        1440,
+        1006
+      ],
+      "size": [
+        320,
+        80
+      ],
+      "flags": {},
+      "order": 8,
+      "mode": 0,
+      "inputs": [],
+      "outputs": [
+        {
+          "name": "LATENT",
+          "type": "LATENT",
+          "links": [
+            13
+          ],
+          "slot_index": 0
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "EmptyAceStep1.5LatentAudio"
+      },
+      "widgets_values": [
+        40.0,
+        1
+      ],
+      "title": "Bed length"
+    },
+    {
+      "id": 10,
+      "type": "KSampler",
+      "pos": [
+        1440,
+        1158
+      ],
+      "size": [
+        320,
+        262
+      ],
+      "flags": {},
+      "order": 9,
+      "mode": 0,
+      "inputs": [
+        {
+          "name": "model",
+          "type": "MODEL",
+          "link": 6
+        },
+        {
+          "name": "positive",
+          "type": "CONDITIONING",
+          "link": 7
+        },
+        {
+          "name": "negative",
+          "type": "CONDITIONING",
+          "link": 8
+        },
+        {
+          "name": "latent_image",
+          "type": "LATENT",
+          "link": 9
+        }
+      ],
+      "outputs": [
+        {
+          "name": "LATENT",
+          "type": "LATENT",
+          "links": [
+            14
+          ],
+          "slot_index": 0
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "KSampler"
+      },
+      "widgets_values": [
+        42,
+        "fixed",
+        8,
+        1.0,
+        "euler",
+        "simple",
+        1.0
+      ],
+      "title": "Sting sampler"
+    },
+    {
+      "id": 11,
+      "type": "KSampler",
+      "pos": [
+        1440,
+        1492
+      ],
+      "size": [
+        320,
+        262
+      ],
+      "flags": {},
+      "order": 10,
+      "mode": 0,
+      "inputs": [
+        {
+          "name": "model",
+          "type": "MODEL",
+          "link": 10
+        },
+        {
+          "name": "positive",
+          "type": "CONDITIONING",
+          "link": 11
+        },
+        {
+          "name": "negative",
+          "type": "CONDITIONING",
+          "link": 12
+        },
+        {
+          "name": "latent_image",
+          "type": "LATENT",
+          "link": 13
+        }
+      ],
+      "outputs": [
+        {
+          "name": "LATENT",
+          "type": "LATENT",
+          "links": [
+            16
+          ],
+          "slot_index": 0
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "KSampler"
+      },
+      "widgets_values": [
+        43,
+        "fixed",
+        8,
+        1.0,
+        "euler",
+        "simple",
+        1.0
+      ],
+      "title": "Bed sampler"
+    },
+    {
+      "id": 12,
+      "type": "VAEDecodeAudio",
+      "pos": [
+        1860,
+        664
+      ],
+      "size": [
+        280,
+        60
+      ],
+      "flags": {},
+      "order": 11,
+      "mode": 0,
+      "inputs": [
+        {
+          "name": "samples",
+          "type": "LATENT",
+          "link": 14
+        },
+        {
+          "name": "vae",
+          "type": "VAE",
+          "link": 15
+        }
+      ],
+      "outputs": [
+        {
+          "name": "AUDIO",
+          "type": "AUDIO",
+          "links": [
+            18
+          ],
+          "slot_index": 0
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "VAEDecodeAudio"
+      },
+      "widgets_values": [],
+      "title": "Sting decode"
+    },
+    {
+      "id": 13,
+      "type": "VAEDecodeAudio",
+      "pos": [
+        1860,
+        986
+      ],
+      "size": [
+        280,
+        60
+      ],
+      "flags": {},
+      "order": 12,
+      "mode": 0,
+      "inputs": [
+        {
+          "name": "samples",
+          "type": "LATENT",
+          "link": 16
+        },
+        {
+          "name": "vae",
+          "type": "VAE",
+          "link": 17
+        }
+      ],
+      "outputs": [
+        {
+          "name": "AUDIO",
+          "type": "AUDIO",
+          "links": [
+            19
+          ],
+          "slot_index": 0
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "VAEDecodeAudio"
+      },
+      "widgets_values": [],
+      "title": "Bed decode"
+    },
+    {
+      "id": 14,
+      "type": "AudioConcat",
+      "pos": [
+        1860,
+        1118
+      ],
+      "size": [
+        300,
+        100
+      ],
+      "flags": {},
+      "order": 13,
+      "mode": 0,
+      "inputs": [
+        {
+          "name": "audio1",
+          "type": "AUDIO",
+          "link": 18
+        },
+        {
+          "name": "audio2",
+          "type": "AUDIO",
+          "link": 19
+        }
+      ],
+      "outputs": [
+        {
+          "name": "AUDIO",
+          "type": "AUDIO",
+          "links": [
+            20
+          ],
+          "slot_index": 0
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "AudioConcat"
+      },
+      "widgets_values": [
+        "after"
+      ],
+      "title": "Sting then bed"
+    },
+    {
+      "id": 15,
+      "type": "AudioAdjustVolume",
+      "pos": [
+        1860,
+        1290
+      ],
+      "size": [
+        300,
+        80
+      ],
+      "flags": {},
+      "order": 14,
+      "mode": 0,
+      "inputs": [
+        {
+          "name": "audio",
+          "type": "AUDIO",
+          "link": 20
+        }
+      ],
+      "outputs": [
+        {
+          "name": "AUDIO",
+          "type": "AUDIO",
+          "links": [
+            22
+          ],
+          "slot_index": 0
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "AudioAdjustVolume"
+      },
+      "widgets_values": [
+        -15
+      ],
+      "title": "Duck -15 dB"
+    },
+    {
+      "id": 16,
+      "type": "AudioMerge",
+      "pos": [
+        1860,
+        1442
+      ],
+      "size": [
+        300,
+        120
+      ],
+      "flags": {},
+      "order": 15,
+      "mode": 0,
+      "inputs": [
+        {
+          "name": "audio1",
+          "type": "AUDIO",
+          "link": 21
+        },
+        {
+          "name": "audio2",
+          "type": "AUDIO",
+          "link": 22
+        }
+      ],
+      "outputs": [
+        {
+          "name": "AUDIO",
+          "type": "AUDIO",
+          "links": [
+            23,
+            24
+          ],
+          "slot_index": 0
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "AudioMerge"
+      },
+      "widgets_values": [
+        "overlay"
+      ],
+      "title": "48 kHz-class mix"
+    },
+    {
+      "id": 17,
+      "type": "SaveAudio",
+      "pos": [
+        2220,
+        664
+      ],
+      "size": [
+        320,
+        80
+      ],
+      "flags": {},
+      "order": 16,
+      "mode": 0,
+      "inputs": [
+        {
+          "name": "audio",
+          "type": "AUDIO",
+          "link": 23
+        }
+      ],
+      "outputs": [],
+      "properties": {
+        "Node name for S&R": "SaveAudio"
+      },
+      "widgets_values": [
+        "ez_radio_ep"
+      ],
+      "title": "FLAC master"
+    },
+    {
+      "id": 18,
+      "type": "SaveAudioMP3",
+      "pos": [
+        2220,
+        1006
+      ],
+      "size": [
+        320,
+        100
+      ],
+      "flags": {},
+      "order": 17,
+      "mode": 0,
+      "inputs": [
+        {
+          "name": "audio",
+          "type": "AUDIO",
+          "link": 24
+        }
+      ],
+      "outputs": [],
+      "properties": {
+        "Node name for S&R": "SaveAudioMP3"
+      },
+      "widgets_values": [
+        "ez_radio_mix",
+        "320k"
+      ],
+      "title": "MP3 320k"
+    },
+    {
+      "id": 19,
+      "type": "Note",
+      "pos": [
+        40,
+        80
+      ],
+      "size": [
+        400,
+        420
+      ],
+      "flags": {},
+      "order": 18,
+      "mode": 0,
+      "inputs": [],
+      "outputs": [],
+      "properties": {
+        "Node name for S&R": "Note"
+      },
+      "widgets_values": [
+        "## audio/podcast/radio-drama\n\nUS-safe one-graph radio drama (Option B). Lab-original fiction. Same legal engines as Option A.\n\n- Writer flavor `radio_drama` (enhance **off** so Speaker A/B / Announcer labels stay parser input). Announcer + two Kokoro stock voices.\n- ACE-Step sting + bed, instrumental only, empty lyrics. Script STRING is wired into both ACE enhance nodes as context. One 48 kHz-class master (`ez_radio_ep` / `ez_radio_mix`).\n- Wan silent bumper and LTX 5s hook are **separate apps** - Queue **video/loops/bumper-loop** / **video/av/hook-av** in a later session - not a one-graph film. They load Wan and LTX UNETs, which this audio graph's Detail ladder cannot drive, so they are not parked on this canvas.\n- Cover: Queue **photos/podcast-cover.json** separately.\n\nVoices and music on this show are synthesized. The hosts are original characters, not recordings of real people.\nPrompt enhance is **off** so authored text (recipe, script labels, ACE tags, or film shots) is encoded as written. Turn Enhance on only if you want the 4B rewriter.\n\nOccupancy: audio - stop Klein / Wan / LTX session. One GB10 job.\n"
+      ],
+      "title": "Operator note"
+    },
+    {
+      "id": 20,
+      "type": "EZAceStepPromptEnhance",
+      "pos": [
+        500,
+        1834
+      ],
+      "size": [
+        400,
+        320
+      ],
+      "flags": {},
+      "order": 3,
+      "mode": 0,
+      "inputs": [
+        {
+          "name": "context",
+          "type": "STRING",
+          "link": 29
+        }
+      ],
+      "outputs": [
+        {
+          "name": "tags",
+          "type": "STRING",
+          "links": [
+            25
+          ],
+          "slot_index": 0
+        },
+        {
+          "name": "lyrics",
+          "type": "STRING",
+          "links": [
+            26
+          ],
+          "slot_index": 1
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "EZAceStepPromptEnhance"
+      },
+      "widgets_values": [
+        "custom",
+        "short instrumental sting, analog keys hit, no vocals, instrumental",
+        "",
+        false,
+        "instrumental",
+        "audio/podcast/radio-drama"
+      ],
+      "title": "Radio sting enhance"
+    },
+    {
+      "id": 21,
+      "type": "EZAceStepPromptEnhance",
+      "pos": [
+        500,
+        2326
+      ],
+      "size": [
+        400,
+        320
+      ],
+      "flags": {},
+      "order": 4,
+      "mode": 0,
+      "inputs": [
+        {
+          "name": "context",
+          "type": "STRING",
+          "link": 30
+        }
+      ],
+      "outputs": [
+        {
+          "name": "tags",
+          "type": "STRING",
+          "links": [
+            27
+          ],
+          "slot_index": 0
+        },
+        {
+          "name": "lyrics",
+          "type": "STRING",
+          "links": [
+            28
+          ],
+          "slot_index": 1
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "EZAceStepPromptEnhance"
+      },
+      "widgets_values": [
+        "custom",
+        "instrumental lo-fi bed, warm analog keys, light drums, no vocals, instrumental",
+        "",
+        false,
+        "instrumental",
+        "audio/podcast/radio-drama"
+      ],
+      "title": "Radio bed enhance"
+    },
+    {
+      "id": 22,
+      "type": "EZQuality",
+      "pos": [
+        856,
+        80
+      ],
+      "size": [
+        320.0,
+        82.0
+      ],
+      "flags": {},
+      "order": 0,
+      "mode": 0,
+      "inputs": [],
+      "outputs": [
+        {
+          "name": "quality",
+          "type": "STRING",
+          "links": null,
+          "slot_index": 0
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "EZQuality"
+      },
+      "widgets_values": [
+        "standard"
+      ],
+      "title": "Detail"
+    },
+    {
+      "id": 23,
+      "type": "EZModelCheck",
+      "pos": [
+        488,
+        80
+      ],
+      "size": [
+        320.0,
+        140.0
+      ],
+      "flags": {},
+      "order": 0,
+      "mode": 0,
+      "inputs": [],
+      "outputs": [],
+      "properties": {
+        "Node name for S&R": "EZModelCheck"
+      },
+      "widgets_values": [
+        "Click Check models. Queue does not run this node."
+      ],
+      "title": "Check models"
+    }
+  ],
+  "links": [
+    [
+      1,
+      2,
+      0,
+      3,
+      0,
+      "STRING"
+    ],
+    [
+      2,
+      3,
+      0,
+      4,
+      0,
+      "STRING"
+    ],
+    [
+      3,
+      1,
+      1,
+      5,
+      0,
+      "CLIP"
+    ],
+    [
+      4,
+      1,
+      1,
+      6,
+      0,
+      "CLIP"
+    ],
+    [
+      5,
+      1,
+      1,
+      7,
+      0,
+      "CLIP"
+    ],
+    [
+      6,
+      1,
+      0,
+      10,
+      0,
+      "MODEL"
+    ],
+    [
+      7,
+      5,
+      0,
+      10,
+      1,
+      "CONDITIONING"
+    ],
+    [
+      8,
+      7,
+      0,
+      10,
+      2,
+      "CONDITIONING"
+    ],
+    [
+      9,
+      8,
+      0,
+      10,
+      3,
+      "LATENT"
+    ],
+    [
+      10,
+      1,
+      0,
+      11,
+      0,
+      "MODEL"
+    ],
+    [
+      11,
+      6,
+      0,
+      11,
+      1,
+      "CONDITIONING"
+    ],
+    [
+      12,
+      7,
+      0,
+      11,
+      2,
+      "CONDITIONING"
+    ],
+    [
+      13,
+      9,
+      0,
+      11,
+      3,
+      "LATENT"
+    ],
+    [
+      14,
+      10,
+      0,
+      12,
+      0,
+      "LATENT"
+    ],
+    [
+      15,
+      1,
+      2,
+      12,
+      1,
+      "VAE"
+    ],
+    [
+      16,
+      11,
+      0,
+      13,
+      0,
+      "LATENT"
+    ],
+    [
+      17,
+      1,
+      2,
+      13,
+      1,
+      "VAE"
+    ],
+    [
+      18,
+      12,
+      0,
+      14,
+      0,
+      "AUDIO"
+    ],
+    [
+      19,
+      13,
+      0,
+      14,
+      1,
+      "AUDIO"
+    ],
+    [
+      20,
+      14,
+      0,
+      15,
+      0,
+      "AUDIO"
+    ],
+    [
+      21,
+      4,
+      0,
+      16,
+      0,
+      "AUDIO"
+    ],
+    [
+      22,
+      15,
+      0,
+      16,
+      1,
+      "AUDIO"
+    ],
+    [
+      23,
+      16,
+      0,
+      17,
+      0,
+      "AUDIO"
+    ],
+    [
+      24,
+      16,
+      0,
+      18,
+      0,
+      "AUDIO"
+    ],
+    [
+      25,
+      20,
+      0,
+      5,
+      1,
+      "STRING"
+    ],
+    [
+      26,
+      20,
+      1,
+      5,
+      2,
+      "STRING"
+    ],
+    [
+      27,
+      21,
+      0,
+      6,
+      1,
+      "STRING"
+    ],
+    [
+      28,
+      21,
+      1,
+      6,
+      2,
+      "STRING"
+    ],
+    [
+      29,
+      2,
+      0,
+      20,
+      0,
+      "STRING"
+    ],
+    [
+      30,
+      2,
+      0,
+      21,
+      0,
+      "STRING"
+    ]
+  ],
+  "groups": [
+    {
+      "id": 1,
+      "title": "NOTE",
+      "bounding": [
+        20,
+        8,
+        440,
+        536
+      ],
+      "color": "#3f789e",
+      "font_size": 24,
+      "flags": {}
+    },
+    {
+      "id": 2,
+      "title": "QUALITY",
+      "bounding": [
+        468,
+        8,
+        728,
+        256
+      ],
+      "color": "#a1309b",
+      "font_size": 24,
+      "flags": {}
+    },
+    {
+      "id": 3,
+      "title": "MODEL",
+      "bounding": [
+        20,
+        592,
+        440,
+        1576
+      ],
+      "color": "#3f789e",
+      "font_size": 24,
+      "flags": {}
+    },
+    {
+      "id": 4,
+      "title": "PROMPT",
+      "bounding": [
+        480,
+        592,
+        460,
+        2198
+      ],
+      "color": "#3f789e",
+      "font_size": 24,
+      "flags": {}
+    },
+    {
+      "id": 5,
+      "title": "SETTINGS",
+      "bounding": [
+        1420,
+        592,
+        360,
+        1206
+      ],
+      "color": "#a1309b",
+      "font_size": 24,
+      "flags": {}
+    },
+    {
+      "id": 6,
+      "title": "OUTPUT",
+      "bounding": [
+        1840,
+        592,
+        720,
+        1014
+      ],
+      "color": "#3f789e",
+      "font_size": 24,
+      "flags": {}
+    }
+  ],
+  "config": {},
+  "extra": {
+    "lab_profile": "us-safe-radio",
+    "lab_note": "## audio/podcast/radio-drama\n\nUS-safe one-graph radio drama (Option B). Lab-original fiction. Same legal engines as Option A.\n\n- Writer flavor `radio_drama` (enhance **off** so Speaker A/B / Announcer labels stay parser input). Announcer + two Kokoro stock voices.\n- ACE-Step sting + bed, instrumental only, empty lyrics. Script STRING is wired into both ACE enhance nodes as context. One 48 kHz-class master (`ez_radio_ep` / `ez_radio_mix`).\n- Wan silent bumper and LTX 5s hook are **separate apps** - Queue **video/loops/bumper-loop** / **video/av/hook-av** in a later session - not a one-graph film. They load Wan and LTX UNETs, which this audio graph's Detail ladder cannot drive, so they are not parked on this canvas.\n- Cover: Queue **photos/podcast-cover.json** separately.\n\nVoices and music on this show are synthesized. The hosts are original characters, not recordings of real people.\nPrompt enhance is **off** so authored text (recipe, script labels, ACE tags, or film shots) is encoded as written. Turn Enhance on only if you want the 4B rewriter.\n\nOccupancy: audio - stop Klein / Wan / LTX session. One GB10 job.\n",
+    "lab_description": "US-safe radio drama: Kokoro cast + ACE-Step sting/bed; bumpers are separate apps\nPrompt enhance is **off** so authored text (recipe, script labels, ACE tags, or film shots) is encoded as written. Turn Enhance on only if you want the 4B rewriter.\n",
+    "ds": {
+      "scale": 1,
+      "offset": [
+        0,
+        0
+      ]
+    },
+    "lab_rel": "audio/podcast/radio-drama",
+    "workflowRendererVersion": "Vue-corrected",
+    "lab_quality": {
+      "default": "standard"
+    },
+    "lab_app_mode": {
+      "enabled": true,
+      "default_view": "app",
+      "frontend_min": "1.41.13",
+      "lane": "audio",
+      "occupancy": "audio",
+      "enhance_off_identity": false,
+      "handoff": []
+    },
+    "linearData": {
+      "inputs": [
+        [
+          22,
+          "quality",
+          {
+            "label": "Detail",
+            "description": "draft is a quick look. standard is what this App ships tuned for. final is the best this App's own stack can do. A rung never changes size and never leaves this App's model stack. The caption names the steps, CFG, weights, and license Queue actually sends."
+          }
+        ],
+        [
+          2,
+          "sample",
+          {
+            "description": "Pick a lab recipe, or Custom to type your own.",
+            "label": "Script sample"
+          }
+        ],
+        [
+          20,
+          "sample",
+          {
+            "description": "Pick a lab recipe, or Custom to type your own.",
+            "label": "Sting sample"
+          }
+        ],
+        [
+          21,
+          "sample",
+          {
+            "description": "Pick a lab recipe, or Custom to type your own.",
+            "label": "Bed sample"
+          }
+        ],
+        [
+          2,
+          "prompt",
+          {
+            "description": "Speaker A/B lines. Disclosure prepends the spoken bumper.",
+            "label": "Script",
+            "height": 140
+          }
+        ],
+        [
+          20,
+          "tags",
+          {
+            "description": "Genre-first ACE-Step tags.",
+            "label": "Sting tags",
+            "height": 80
+          }
+        ],
+        [
+          21,
+          "tags",
+          {
+            "description": "Genre-first ACE-Step tags.",
+            "label": "Bed tags",
+            "height": 80
+          }
+        ],
+        [
+          2,
+          "enhance",
+          {
+            "description": "On: on-box Qwen3-4B rewrites for this model. Off: use your text as-is.",
+            "label": "Rewrite script"
+          }
+        ],
+        [
+          20,
+          "enhance",
+          {
+            "description": "On: on-box Qwen3-4B rewrites for this model. Off: use your text as-is.",
+            "label": "Rewrite sting"
+          }
+        ],
+        [
+          21,
+          "enhance",
+          {
+            "description": "On: on-box Qwen3-4B rewrites for this model. Off: use your text as-is.",
+            "label": "Rewrite bed"
+          }
+        ],
+        [
+          8,
+          "seconds",
+          {
+            "description": "Bed or sting length in seconds.",
+            "label": "Sting length"
+          }
+        ],
+        [
+          9,
+          "seconds",
+          {
+            "description": "Bed or sting length in seconds.",
+            "label": "Bed length"
+          }
+        ],
+        [
+          4,
+          "speaker_a_voice",
+          {
+            "description": "Kokoro built-in for Speaker A. Voice-clone refs stay graph-only.",
+            "label": "Speaker A"
+          }
+        ],
+        [
+          4,
+          "speaker_b_voice",
+          {
+            "description": "Kokoro built-in for Speaker B.",
+            "label": "Speaker B"
+          }
+        ],
+        [
+          4,
+          "announcer_voice",
+          {
+            "description": "Kokoro built-in for Announcer: lines.",
+            "label": "Announcer"
+          }
+        ],
+        [
+          4,
+          "include_announcer",
+          {
+            "description": "On: speak Announcer: lines. Off: skip them.",
+            "label": "Include announcer"
+          }
+        ],
+        [
+          4,
+          "speed",
+          {
+            "description": "TTS speed. 1.0 is the Kokoro default.",
+            "label": "Speaking speed"
+          }
+        ],
+        [
+          10,
+          "seed",
+          {
+            "description": "Fix to iterate; randomize to explore.",
+            "label": "Seed"
+          }
+        ],
+        [
+          10,
+          "sampler_name",
+          {
+            "description": "Sampling algorithm the Run walks with. The Detail ladder moves steps and CFG only, so this stays what the graph was tuned on.",
+            "label": "Sampler"
+          }
+        ],
+        [
+          10,
+          "scheduler",
+          {
+            "description": "Noise schedule under the sampler. The Detail ladder does not change it.",
+            "label": "Scheduler"
+          }
+        ],
+        [
+          10,
+          "denoise",
+          {
+            "description": "How far the Run moves from the latent it is given. 1.0 redraws it from noise; lower keeps more of the image that feeds it.",
+            "label": "Denoise"
+          }
+        ]
+      ],
+      "outputs": [
+        17,
+        18
+      ]
+    },
+    "linearMode": true
+  },
+  "version": 0.4
+}

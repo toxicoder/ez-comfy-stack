@@ -1,0 +1,29 @@
+# Directories that must never be Bazel packages or glob roots.
+.git
+site/
+.venv-docs/
+.venv/
+venv/
+__pycache__/
+**/__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+coverage/
+htmlcov/
+kcov-output/
+tests/bats/tmp
+docs-site/tests/visual/actuals/
+**/.DS_Store
+**/*~
+node_modules/
+docs-site/node_modules/
+docs-site/out/
+docs-site/out-linux/
+docs-site/.next/
+docs-site/.source/
+docs-site/.deps-linux-stamp
+docs-site/public/assets/
+
+# Operator-private Comfy dumps (never inputs)
+workflows/_user/

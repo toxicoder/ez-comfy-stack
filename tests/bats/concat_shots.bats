@@ -63,6 +63,8 @@ teardown() {
   [ "${output}" = "stillhere" ]
   run film_slug switchyard
   [ "${output}" = "switchyard" ]
+  run film_slug tide-table
+  [ "${output}" = "tidetable" ]
   run film_slug nope
   [ "${status}" -ne 0 ]
   local b s
@@ -87,7 +89,7 @@ teardown() {
   run cmd_run
   [ "${status}" -eq 0 ]
   [[ "${output}" == *"ez_gosee_90s.mp4"* ]]
-  [[ "${output}" == *"cap 90s"* ]]
+  [[ "${output}" == *"cap 90.00s"* ]]
   DRY_RUN=0
   SKIP_ACCEPT=1
   OUT_MP4="${COMFY_OUTPUT_DIR}/cap.mp4"
@@ -163,6 +165,34 @@ teardown() {
   local n
   n="$(printf '%s\n' "${output}" | grep -c '_wan_video')"
   [ "${n}" -eq 18 ]
+}
+
+@test "concat-shots pads 113-frame LTX stems to 5.00s" {
+  local b s
+  for b in 1 2 3 4 5 6; do
+    for s in 1 2 3; do
+      : >"${COMFY_OUTPUT_DIR}/ez_gosee_b${b}_s${s}_ltx_video_00001-audio.mp4"
+    done
+  done
+  run type maybe_pad_ltx_neighbor
+  [ "${status}" -eq 0 ]
+  run is_ltx_120_floor_s 4.708333
+  [ "${status}" -eq 0 ]
+  run is_ltx_120_floor_s 5.00
+  [ "${status}" -ne 0 ]
+  install_mock_bin ffmpeg 'echo "ffmpeg $*" >>"${TEST_TMP_DIR}/ffmpeg.log"; touch "${@: -1}"; exit 0'
+  install_mock_bin ffprobe 'echo 4.708333'
+  FILM=go-see
+  FILE_CSV=""
+  SHOT_DIR="${COMFY_OUTPUT_DIR}"
+  DRY_RUN=0
+  SKIP_ACCEPT=1
+  OUT_MP4="${COMFY_OUTPUT_DIR}/cap.mp4"
+  : >"${TEST_TMP_DIR}/ffmpeg.log"
+  run cmd_run
+  [ "${status}" -eq 0 ]
+  grep -q -- 'tpad=stop_mode=clone:stop=7' "${TEST_TMP_DIR}/ffmpeg.log"
+  [[ "${output}" == *"padded"* ]]
 }
 
 @test "concat-shots film duration over cap fails" {
@@ -251,7 +281,7 @@ teardown() {
   DRY_RUN=0
   run cmd_run
   [ "${status}" -ne 0 ]
-  [[ "${output}" == *"0–50"* || "${output}" == *"0-50"* ]]
+  [[ "${output}" == *"0-50"* || "${output}" == *"0-50"* ]]
 }
 
 @test "concat-shots xfade three-step ffmpeg when audio present" {
@@ -281,10 +311,16 @@ teardown() {
   [ "${status}" -ne 0 ]
   run audio_acrossfade_filter 2 0.10
   [ "${status}" -eq 0 ]
-  [[ "${output}" == *"acrossfade=d=0.10"* ]]
+  [[ "${output}" == *"acrossfade=d=0.10:o=0"* ]]
+  [[ "${output}" == *"atrim=duration=5.00"* ]]
+  [[ "${output}" == *"atrim=duration=90.00"* ]]
   run audio_acrossfade_filter 18 0.10
   [ "${status}" -eq 0 ]
   local n
   n="$(printf '%s' "${output}" | grep -o 'acrossfade=' | wc -l | tr -d ' ')"
   [ "${n}" -eq 17 ]
+  [[ "${output}" == *"acrossfade=d=0.10:o=0"* ]]
+  [[ "${output}" == *",apad,atrim=duration=90.00"* ]]
+  n="$(printf '%s' "${output}" | grep -o 'atrim=duration=5.00' | wc -l | tr -d ' ')"
+  [ "${n}" -eq 18 ]
 }

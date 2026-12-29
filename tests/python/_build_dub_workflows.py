@@ -12,9 +12,9 @@ import json
 import sys
 from pathlib import Path
 
-from _lab_layout import LAB_GROUP_Y0, ensure_group_title_inset, group as _group
+from _lab_graph import Graph
+from _lab_layout import LAB_GROUP_Y0, finalize_layout, group as _group
 from _lab_paths import lab_dest
-from _stamp_app_mode import stamp_suite_graph
 
 ROOT = Path(__file__).resolve().parents[2]
 CUSTOM = ROOT / "custom_nodes"
@@ -23,125 +23,38 @@ if str(CUSTOM) not in sys.path:
 
 from ez_dub.nodes import DISCLOSURE_TEXT, SEED_SCRIPT, SOURCE_NONE  # noqa: E402
 
-DUB_NOTE = f"""## dub-localize-lab-example
+DUB_NOTE = f"""## audio/dub/clone-translate
 
-US-safe multi-speaker clone-and-translate (YouTube / podcast localization). Occupancy **audio** — stop Klein / Wan / LTX first.
+US-safe multi-speaker clone-and-translate (YouTube / podcast localization). Occupancy **audio** - stop Klein / Wan / LTX first.
 
 1. **I have rights** must be on. Queue refuses otherwise. Clone only recordings you own or have speaker consent to translate.
-2. **Source file**: pick wav/mp4/mkv already in `${{COMFY_OUTPUT_DIR}}/input` (container `/inputs`), or **Upload media**. Optional **Source URL** for http(s) (`yt-dlp`). Host helper: `./scripts/utilities/dub-fetch.sh run --url URL` then reload the App so the file appears in the dropdown.
-3. Stage **all** (default): faster-whisper segments become turns, speakers cluster with Chatterbox `ve.pt`, per-speaker clone refs write under `dubs/<slug>/speakers/` (6–12 s), then per-turn GGUF translate + cached Chatterbox V3 clone. After Queue, **Dub status** lists speaker/turn counts. `text_target` must be the target language (status lists passthrough counts if the 4B copied a turn). Stage **analyze** writes JSON to edit; then Queue with Rewrite translation **off** and Stage **render**.
-4. Chatterbox Multilingual V3 (MIT, PerTh on) — ISO `language_id` (`es`, not `Spanish`). Needs the complete snapshot (`ve.pt`, `s3gen.pt`, T3 V3, tokenizer JSON, `conds.pt`), not t3-only `comfy/tts`. Qwen3-TTS is the Apache alt (`download-podcast --tier qwen3tts`). Missing ASR/clone: empty mix + **Dub status** (never the original recording). Clone lines longer than 300 characters are split.
-5. Saves: `ez_dub_mix` FLAC + `ez_dub_yt` 320 kbps MP3 (duration-locked). Job dir also has WAV, SRT, speaker refs, and disclosure.txt.
-6. YouTube Studio: Languages → Add language → upload `ez_dub_yt` (audio-only, same length). Flip the synthetic/altered-content toggle. MLA eligibility varies by channel.
-7. Loudness: `./scripts/utilities/podcast-loudnorm.sh run --in FILE --target youtube` (−14 LUFS).
-8. No lip-sync. No celebrity refs. Spoken bumper (optional) overlays the first ~3 s.
+2. **Source file**: pick wav/mp4/mkv already in `${{COMFY_OUTPUT_DIR}}/input` (container `/inputs`), or **Upload media**. Optional **Source URL** for http(s) (`yt-dlp`). Host helper: `bazelisk run //scripts:run-utility -- dub-fetch run --url URL` then reload the App so the file appears in the dropdown.
+3. First Queue is **Stage all** (default): analyze then clone in one pass. Faster-whisper segments become turns, speakers cluster with Chatterbox `ve.pt`, same-speaker turns closer than 0.35 s merge, per-speaker clone refs write under `dubs/<slug>/speakers/` (scored 4-10 s window, target 9.5 s; `spkNN.ref.json` records the score), then per-turn GGUF translate and Chatterbox clone. After Queue, **Dub status** lists speaker/turn counts and `translated N/M`. To edit translations first: set Stage **analyze**, Queue, edit `text_target`, turn Rewrite translation **off**, set Stage **render**, Queue again. Missing llama.cpp / GGUF with Rewrite translation **on** is blocking (empty mix, empty `text_target`) - Queue does not clone English as the target.
+4. Chatterbox Multilingual V3 (MIT, PerTh on) - ISO `language_id` (`es`, not `Spanish`). **Clone CFG** auto is 0.3 on EN->ES (CFG 0 often vocodes a moan with no words; retries once at 0.5 if that take is not speech-like); 0.5 same-language. TTS is onset-cropped (leading hush / PerTh floor) per chunk and T3 is capped per line (floor 200 tokens) before fit. **Speaking speed** 1.0 uses the 1.25x pitch-preserving lock (ffmpeg `atempo`), then spill, then fade-trim the **end** - it does not crush a long clone into the original window. Failed rewrite leaves `text_target` empty so Queue does not clone English as the target. Raw clones: `dubs/<slug>/render/turn_NNNN.raw.wav` (post-crop). A drone / hush leftover on a cross-language job is a blocking miss: **empty mix**, not a duration-locked YT wav of the bed. Needs the complete snapshot (`ve.pt`, `s3gen.pt`, T3 V3, tokenizer JSON, `conds.pt`), not t3-only `comfy/tts`, and a wheel whose `from_local` accepts `t3_model=v3` (GitHub pin, not PyPI 0.1.7). Qwen3-TTS Base clones from the same refs (`download-podcast --tier qwen3tts`). Missing ASR/clone/llama.cpp: empty mix + **Dub status** (never the original recording). Clone lines longer than 300 characters are split. **Job slug** is a string; Upload media does not occupy a widget slot.
+5. MLA master is the duration-locked job-dir WAV `${{COMFY_OUTPUT_DIR}}/dubs/<slug>/ez_dub_yt.wav`. Optional `ez_dub_yt_48k.mp3` (48 kHz / 320k) is fail-soft in the job dir. Comfy `ez_dub_yt_*.mp3` is a 24 kHz preview - not the 320k master. Job dir also has mix WAV, SRT, speaker refs, `qc.json`, and disclosure sidecars.
+6. YouTube Studio: Languages -> Add language -> upload `ez_dub_yt.wav` (audio-only, same length). Flip the synthetic/altered-content toggle. MLA eligibility varies by channel. Spoken bumper default **off**; sidecar is always written (localized `ez_dub.disclosure.txt` + English `ez_dub.disclosure.en.txt`). If you turn the bumper on, it overlays `ez_dub_mix.wav` only - it does not eat t=0 speech on the YT wav. If you leave it off, `ez_dub_mix` starts on speech (leading hush stripped); the YT wav stays source-timed.
+7. Loudness is in-graph raise-to-peak plus optional ffmpeg -14 LUFS (`loudnorm`). `bazelisk run //scripts:run-utility -- podcast-loudnorm run --in FILE --target youtube` remains an operator fallback, not required.
+8. No lip-sync. No celebrity refs.
 
 Disclosure sidecar: {DISCLOSURE_TEXT}
 
-Weights: `./scripts/manage.sh download-dub --tier asr` then `--tier clone` (pip-installs faster-whisper, then chatterbox-tts --no-deps so torch 2.14 stays). Restart also heals missing wheels. Missing pack is not a doctor failure. On DGX Spark, faster-whisper uses the CPU CTranslate2 wheel.
+Weights: `bazelisk run //:manage -- download-dub --tier asr` then `--tier clone` (pip-installs faster-whisper, the llama-cpp-python CPU wheel, then the Chatterbox V3 GitHub zip --no-deps --force-reinstall so torch 2.14 stays). Queue self-heals a missing llama.cpp wheel (needed for `text_target`). Missing pack is not a doctor failure. On DGX Spark, faster-whisper uses the CPU CTranslate2 wheel.
 """
 
 
 def _assert_no_overlap(graph: dict, pad: float = 20) -> None:
-    boxes: list[tuple[int, str, float, float, float, float]] = []
-    for n in graph["nodes"]:
-        x, y = n["pos"]
-        s = n.get("size", [200, 100])
-        if isinstance(s, dict):
-            w, h = float(s.get("0", 200)), float(s.get("1", 100))
-        else:
-            w, h = float(s[0]), float(s[1])
-        boxes.append((n["id"], n["type"], x - pad, y - pad, x + w + pad, y + h + pad))
-    for i, a in enumerate(boxes):
-        for b in boxes[i + 1 :]:
-            if a[2] < b[4] and a[4] > b[2] and a[3] < b[5] and a[5] > b[3]:
-                raise SystemExit(f"overlap {a[0]}({a[1]}) vs {b[0]}({b[1]})")
-
-
-class Graph:
-    def __init__(self, graph_id: str) -> None:
-        self.graph_id = graph_id
-        self.nodes: list[dict] = []
-        self.links: list[list] = []
-        self._lid = 0
-
-    def add(
-        self,
-        nid: int,
-        ntype: str,
-        pos: list[float],
-        size: list[float],
-        title: str,
-        widgets: list | dict,
-        *,
-        inputs: list | None = None,
-        outputs: list | None = None,
-        mode: int = 0,
-    ) -> dict:
-        node = {
-            "id": nid,
-            "type": ntype,
-            "pos": pos,
-            "size": size,
-            "flags": {},
-            "order": len(self.nodes),
-            "mode": mode,
-            "inputs": inputs or [],
-            "outputs": outputs or [],
-            "properties": {"Node name for S&R": ntype},
-            "widgets_values": widgets,
-            "title": title,
-        }
-        self.nodes.append(node)
-        return node
-
-    def out(self, name: str, ltype: str, links: list[int] | None = None, slot: int = 0) -> dict:
-        return {
-            "name": name,
-            "type": ltype,
-            "links": links if links is not None else [],
-            "slot_index": slot,
-        }
-
-    def inp(self, name: str, ltype: str, link: int | None = None) -> dict:
-        return {"name": name, "type": ltype, "link": link}
-
-    def link(self, src: int, src_slot: int, dst: int, dst_slot: int, ltype: str) -> int:
-        self._lid += 1
-        self.links.append([self._lid, src, src_slot, dst, dst_slot, ltype])
-        dst_node = next(n for n in self.nodes if n["id"] == dst)
-        dst_node["inputs"][dst_slot]["link"] = self._lid
-        src_node = next(n for n in self.nodes if n["id"] == src)
-        src_node["outputs"][src_slot]["links"].append(self._lid)
-        return self._lid
-
-    def dump(self, extra: dict) -> dict:
-        graph = {
-            "id": self.graph_id,
-            "revision": 1,
-            "last_node_id": max(n["id"] for n in self.nodes),
-            "last_link_id": self._lid,
-            "nodes": self.nodes,
-            "links": self.links,
-            "groups": extra.pop("groups"),
-            "config": {},
-            "extra": extra,
-            "version": 0.4,
-        }
-        stamp_suite_graph(graph)
-        ensure_group_title_inset(graph)
-        _assert_no_overlap(graph)
-        return graph
+    del pad
+    finalize_layout(graph)
 
 
 def build_dub_localize() -> dict:
-    g = Graph("dub-localize-lab-example")
+    g = Graph("audio/dub/clone-translate")
     g.add(
         1,
         "EZDubIngest",
         [40, 80],
         [420, 260],
-        "ez_dub_ingest",
+        "Dub ingest",
         [SOURCE_NONE, False, "episode", ""],
         outputs=[
             g.out("job_id", "STRING", [], slot=0),
@@ -153,7 +66,7 @@ def build_dub_localize() -> dict:
         "EZDubScript",
         [500, 80],
         [440, 360],
-        "ez_dub_script",
+        "Dub script",
         [SEED_SCRIPT, True, "es", "auto", 0, "all"],
         inputs=[g.inp("job_id", "STRING")],
         outputs=[g.out("script", "STRING", [])],
@@ -162,9 +75,9 @@ def build_dub_localize() -> dict:
         3,
         "EZDubRender",
         [500, 480],
-        [440, 220],
-        "ez_dub_voice",
-        ["chatterbox-ml", True, True, 1.0],
+        [440, 300],
+        "Dub voice",
+        ["chatterbox-ml", True, False, 1.0, -1.0, 0.5],
         inputs=[g.inp("script", "STRING"), g.inp("job_id", "STRING")],
         outputs=[g.out("audio", "AUDIO", [])],
     )
@@ -182,7 +95,7 @@ def build_dub_localize() -> dict:
         "SaveAudioMP3",
         [1000, 200],
         [320, 100],
-        "YouTube MP3 320k",
+        "YouTube preview MP3",
         ["ez_dub_yt", "320k"],
         inputs=[g.inp("audio", "AUDIO")],
     )
@@ -210,7 +123,7 @@ def build_dub_localize() -> dict:
             "ds": {"scale": 1, "offset": [0, 0]},
             "groups": [
                 _group(1, "INPUT", 20, LAB_GROUP_Y0, 460, 380, "#3f789e"),
-                _group(2, "PROMPT", 480, LAB_GROUP_Y0, 480, 700, "#3f789e"),
+                _group(2, "PROMPT", 480, LAB_GROUP_Y0, 480, 780, "#3f789e"),
                 _group(3, "OUTPUT", 980, LAB_GROUP_Y0, 460, 860, "#3f789e"),
             ],
         }
@@ -219,7 +132,7 @@ def build_dub_localize() -> dict:
 
 def main() -> None:
     graph = build_dub_localize()
-    path = lab_dest("dub-localize-lab-example", lane="audio")
+    path = lab_dest("audio/dub/clone-translate", lane="audio")
     path.write_text(json.dumps(graph, indent=2) + "\n", encoding="utf-8")
     print(f"wrote {path.relative_to(ROOT)}")
 

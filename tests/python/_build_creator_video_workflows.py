@@ -17,10 +17,11 @@ import sys
 from _wire_prompt_enhance import _rewrite_enhance_blurb, enable_lab_graph, normalize_enhance_widgets
 from _lab_paths import lab_json
 from _stamp_app_mode import stamp_suite_graph
+from _wire_format import wire_lab_graph
 from _lab_layout import (
     GROUP_TITLE_INSET,
     LAB_GROUP_Y0,
-    ensure_group_title_inset,
+    finalize_layout,
     group as _group,
 )
 from _lab_theme import (
@@ -59,7 +60,7 @@ WF = ROOT / "workflows"
 SHORTS = WF / "shorts"
 
 PREVIEW_BULLET = (
-    "After Queue, click **Save video (MP4) — open node for preview** for an inline "
+    "After Queue, click **Save video (MP4) - open node for preview** for an inline "
     "preview. File lands on the host at `${COMFY_OUTPUT_DIR}/ez_*_*.mp4` "
     "(container `/outputs`). Save frames PNG is secondary."
 )
@@ -70,65 +71,65 @@ LTX_CANVAS_PORTRAIT = (
     "LTX canvas 768x1280 (width/height must be divisible by 32; 720 and 1080 are invalid)."
 )
 GIF_PREVIEW_BULLET = (
-    "After Queue, click **Infinite loop (ping-pong) — open for preview** for an "
+    "After Queue, click **Infinite loop (ping-pong) - open for preview** for an "
     "inline preview. File lands on the host at `${COMFY_OUTPUT_DIR}/ez_gif_loop_*.gif`."
 )
 
 CREATOR_STEMS = (
-    "klein-shorts-still-lab-example",
-    "wan-shorts-i2v-lab-example",
-    "ltx-shorts-i2v-lab-example",
-    "klein-thumbnail-lab-example",
-    "klein-product-packshot-lab-example",
-    "klein-before-after-lab-example",
-    "klein-style-lock-lab-example",
-    "wan-bumper-loop-lab-example",
-    "ltx-broll-ambient-lab-example",
-    "klein-storyboard-6up-lab-example",
+    "photos/shorts-still",
+    "video/silent/shorts-still-5s",
+    "video/av/shorts-still-8s",
+    "photos/thumbnail",
+    "photos/product-packshot",
+    "photos/before-after",
+    "photos/style-lock",
+    "video/loops/bumper-loop",
+    "video/av/broll-ambient",
+    "photos/storyboard-6up",
 )
 
 CREATOR_STEMS_V2 = (
-    "klein-endcard-cta-lab-example",
-    "klein-quote-bg-lab-example",
-    "klein-og-blog-lab-example",
-    "klein-podcast-cover-lab-example",
-    "klein-banner-wide-lab-example",
-    "klein-ig-square-lab-example",
-    "klein-hook-still-lab-example",
-    "klein-lower-third-bg-lab-example",
-    "klein-food-tabletop-lab-example",
-    "klein-lighting-trio-lab-example",
-    "klein-time-of-day-lab-example",
-    "klein-camera-angles-lab-example",
-    "klein-color-moods-lab-example",
-    "wan-orbit-i2v-lab-example",
-    "wan-push-in-i2v-lab-example",
-    "wan-parallax-i2v-lab-example",
-    "wan-sticker-loop-lab-example",
-    "ltx-weather-broll-lab-example",
-    "ltx-interior-ambience-lab-example",
-    "ltx-hook-av-lab-example",
+    "photos/endcard-cta",
+    "photos/quote-bg",
+    "photos/open-graph",
+    "photos/podcast-cover",
+    "photos/banner-wide",
+    "photos/instagram-square",
+    "photos/hook-still",
+    "photos/lower-third-bg",
+    "photos/food-tabletop",
+    "photos/lighting-trio",
+    "photos/time-of-day",
+    "photos/camera-angles",
+    "photos/color-moods",
+    "video/silent/orbit-still-5s",
+    "video/silent/push-in-still-5s",
+    "video/silent/parallax-still-5s",
+    "video/loops/sticker-loop",
+    "video/av/weather-broll",
+    "video/av/interior-ambience",
+    "video/av/hook-av",
 )
 
 FILMS = (
     (
         "go-see",
         "gosee",
-        "film-go-see-90s-run-lab-example",
+        "film/go-see",
         "go-see.shots.yaml",
         "first-person parkour",
     ),
     (
         "still-here",
         "stillhere",
-        "film-still-here-90s-lab-example",
+        "film/still-here",
         "still-here.shots.yaml",
         "household morning",
     ),
     (
         "switchyard",
         "switchyard",
-        "film-switchyard-90s-lab-example",
+        "film/switchyard",
         "switchyard.shots.yaml",
         "night freight yard",
     ),
@@ -140,27 +141,16 @@ def _load(path: Path) -> dict:
 
 
 def _dump(path: Path, graph: dict) -> None:
+    wire_lab_graph(graph)
     stamp_suite_graph(graph)
-    ensure_group_title_inset(graph)
-    _assert_no_overlap(graph)
+    finalize_layout(graph)
     path.write_text(json.dumps(graph, indent=2) + "\n", encoding="utf-8")
     print(f"wrote {path.relative_to(ROOT)}")
 
 
 def _assert_no_overlap(graph: dict, pad: float = 20) -> None:
-    boxes: list[tuple[int, str, float, float, float, float]] = []
-    for n in graph["nodes"]:
-        x, y = n["pos"]
-        s = n.get("size", [200, 100])
-        if isinstance(s, dict):
-            w, h = float(s.get("0", 200)), float(s.get("1", 100))
-        else:
-            w, h = float(s[0]), float(s[1])
-        boxes.append((n["id"], n["type"], x - pad, y - pad, x + w + pad, y + h + pad))
-    for i, a in enumerate(boxes):
-        for b in boxes[i + 1 :]:
-            if a[2] < b[4] and a[4] > b[2] and a[3] < b[5] and a[5] > b[3]:
-                raise SystemExit(f"overlap {a[0]}({a[1]}) vs {b[0]}({b[1]})")
+    del pad
+    finalize_layout(graph)
 
 
 def _nodes_by_type(graph: dict, ntype: str) -> list[dict]:
@@ -188,7 +178,7 @@ def _ensure_preview_line(text: str, *, gif: bool = False) -> str:
 
 
 def wire_ltx_audio(graph: dict) -> dict:
-    """Attach LTXVAudioVAEDecode → VHS.audio if missing."""
+    """Attach LTXVAudioVAEDecode -> VHS.audio if missing."""
     if any(n.get("type") == "LTXVAudioVAEDecode" for n in graph["nodes"]):
         # Still ensure VHS.audio is linked
         vhs = _node(graph, "VHS_VideoCombine")
@@ -278,9 +268,9 @@ def polish_video_graph(graph: dict, *, gif: bool = False) -> dict:
             if isinstance(wv, dict):
                 wv["save_output"] = True
             if gif:
-                n["title"] = "Infinite loop (ping-pong) — open for preview"
+                n["title"] = "Infinite loop (ping-pong) - open for preview"
             else:
-                n["title"] = "Save video (MP4) — open node for preview"
+                n["title"] = "Save video (MP4) - open node for preview"
         if n.get("type") == "SaveImage":
             title = n.get("title") or ""
             if "last" in title.lower():
@@ -309,38 +299,79 @@ def polish_video_graph(graph: dict, *, gif: bool = False) -> dict:
     return graph
 
 
+POINTER_PREFIX = "90s films: prefer the one-click"
+TIP_PREFIX = "90s films: Queue **film/"
+
+
+def set_film_shot_tip(text: str) -> str:
+    """Rewrite the 90s-films pointer in a shot printer's operator note.
+
+    Drops every legacy copy of the pointer first so the note converges on one
+    sentence no matter how many times the builder runs.
+
+    Args:
+        text: Existing operator-note markdown.
+
+    Returns:
+        The note with exactly one current pointer line appended.
+    """
+    kept = [
+        line
+        for line in text.split("\n")
+        if not line.startswith((POINTER_PREFIX, TIP_PREFIX))
+    ]
+    body = "\n".join(kept).replace(
+        "Prefer the one-click **film-*-90s** LTX path for the deliverable.",
+        "Prefer the split film apps below for the deliverable.",
+    )
+    tip = (
+        "90s films: Queue **film/<slug>/00-plate** once (Klein identity still), "
+        "then **film/<slug>/act-01** or **film/<slug>/feature** - that pair prints "
+        "the 18 beats and stitches them. To iterate one beat here, paste its "
+        "`ltx_i2v` / `wan_i2v` paragraph from `{film}.shots.yaml`, keep the VHS "
+        "prefix ez_<slug>_bN_sM_<engine>_video, and stitch on the host with "
+        "bazelisk run //scripts:run-utility -- concat-shots --film <slug> --yes."
+    )
+    return body.rstrip() + "\n" + tip + "\n"
+
+
 def patch_existing_video_graphs() -> None:
     video_files = [
-        lab_json("wan-i2v-5s-lab-example.json"),
-        lab_json("wan-t2v-5s-lab-example.json"),
-        lab_json("wan-i2v-shot-lab-example.json"),
-        lab_json("ltx-i2v-5s-lab-example.json"),
-        lab_json("ltx-t2v-5s-lab-example.json"),
-        lab_json("ltx-i2v-shot-lab-example.json"),
-        lab_json("wan-gif-loop-lab-example.json"),
+        lab_json("video/silent/still-to-video-5s.json"),
+        lab_json("video/silent/text-to-video-5s.json"),
+        lab_json("video/silent/still-to-shot.json"),
+        lab_json("video/av/still-to-video-8s.json"),
+        lab_json("video/av/text-to-video-8s.json"),
+        lab_json("video/av/still-to-shot.json"),
+        lab_json("video/loops/gif-loop.json"),
     ]
     for path in video_files:
         graph = _load(path)
         gif = path.name.startswith("wan-gif")
         if path.name.startswith("ltx-"):
             wire_ltx_audio(graph)
+        if path.name == "video/av/still-to-shot.json":
+            for node in graph["nodes"]:
+                ntype = node.get("type")
+                vals = node.get("widgets_values")
+                if ntype == "LTXVImgToVideo" and isinstance(vals, list) and len(vals) >= 3:
+                    vals[2] = 121
+                if ntype == "LTXVEmptyLatentAudio" and isinstance(vals, list) and vals:
+                    vals[0] = 121
+                if ntype == "ImageFromBatch" and node.get("title") == "Last frame":
+                    if isinstance(vals, list) and vals:
+                        vals[0] = 120
         polish_video_graph(graph, gif=gif)
         normalize_enhance_widgets(graph)
-        # Point shot notes at unified films
-        if path.name in (
-            "wan-i2v-shot-lab-example.json",
-            "ltx-i2v-shot-lab-example.json",
+        # Point shot notes at the split film apps (plate, then print pass).
+        if path.relative_to(WF / "_lab").as_posix() in (
+            "video/silent/still-to-shot.json",
+            "video/av/still-to-shot.json",
         ):
             note = next(n for n in graph["nodes"] if n.get("type") == "Note")
-            text = note["widgets_values"][0]
-            tip = (
-                "\n90s films: prefer the one-click **film-*-90s-*-lab-example** graphs "
-                "(Queue once: identity + 18 LTX prints + stitch). This graph remains the "
-                "generic 5.00s printer / spark-farm shot / Wan rehearsal.\n"
-            )
-            if "unified" not in text:
-                note["widgets_values"][0] = text.rstrip() + tip
-                graph["extra"]["lab_note"] = note["widgets_values"][0]
+            text = set_film_shot_tip(note["widgets_values"][0])
+            note["widgets_values"][0] = text
+            graph["extra"]["lab_note"] = text
         _dump(path, graph)
 
 
@@ -421,10 +452,10 @@ def build_shot_map_markdown(film: str, label: str, parsed: dict) -> str:
         "Unified graph: Queue **Identity (Klein)** once (LTX group starts bypassed).",
         "Then Ctrl+B to bypass Identity and enable **Shot print (LTX)**. Retarget LoadImage,",
         "Motion+Audio, and prefixes for each of 18 shots. Optional Wan rehearsal:",
-        "**wan-i2v-shot-lab-example**.",
+        "**video/silent/still-to-shot**.",
         "",
-        "18 × 120 frames @ 24 fps = 90.00s. Last frame of shot N is LoadImage of shot N+1.",
-        f"Concat: `./scripts/utilities/concat-shots.sh --film {film} --yes`",
+        "18 x 121 frames @ 24 fps (LTX 1+8n) stitch under a 90.00s cap. Last frame of shot N is LoadImage of shot N+1.",
+        f"Concat: `bazelisk run //scripts:run-utility -- concat-shots --film {film} --yes`",
         "",
         "Do not Queue a 90s denoise in one graph. US-safe local pack only. No score "
         "(breath and world only).",
@@ -438,7 +469,7 @@ def build_shot_map_markdown(film: str, label: str, parsed: dict) -> str:
             [
                 f"### b{s['beat']} s{s['shot']} `{p}`",
                 f"- LoadImage: `{s['load_from']}`",
-                f"- VHS LTX: `{p}_ltx_video` · last: `{p}_last` · optional Wan: `{p}_wan_video`",
+                f"- VHS LTX: `{p}_ltx_video` - last: `{p}_last` - optional Wan: `{p}_wan_video`",
                 f"- Motion: {s['motion']}",
                 f"- Audio: {s['audio']}",
                 "",
@@ -453,16 +484,16 @@ def build_film_operator_note(stem: str, film: str, slug: str, label: str) -> str
 {LTX_CANVAS_LANDSCAPE}
 
 Unified 90s film graph ({label}): Klein identity still + LTX 5.00s AV shot printer + shot map.
-Models: Klein 4B distilled FP8 (identity) · LTX-2.5 distilled INT8-convrot + gemma4 CLIP ltxv + video/audio VAEs (print).
-LTX Community License — not Apache. $10M company-revenue cap. Disclose AI-generated media; do not strip provenance; do not distill.
+Models: Klein 4B distilled FP8 (identity) - LTX-2.5 distilled INT8-convrot + gemma4 CLIP ltxv + video/audio VAEs (print).
+LTX Community License - not Apache. $10M company-revenue cap. Disclose AI-generated media; do not strip provenance; do not distill.
 
 {PREVIEW_BULLET}
 
-1. Leave **Shot print (LTX)** bypassed (Ctrl+B). Queue **Identity (Klein)** → `ez_{slug}_identity_*.png`.
+1. Leave **Shot print (LTX)** bypassed (Ctrl+B). Queue **Identity (Klein)** -> `ez_{slug}_identity_*.png`.
 2. Bypass Identity; enable Shot print. Set LoadImage to the identity PNG (shot 1) or previous `*_last`.
 3. Paste Motion + Audio from the on-canvas shot map. Set VHS prefix `ez_{slug}_bN_sM_ltx_video` and last-frame `ez_{slug}_bN_sM_last`. Queue **5.00s** AV.
-4. Repeat 18 times. Optional silent rehearsal: **wan-i2v-shot-lab-example**.
-5. `./scripts/utilities/concat-shots.sh --film {film} --yes`
+4. Repeat 18 times. Optional silent rehearsal: **video/silent/still-to-shot**.
+5. `bazelisk run //scripts:run-utility -- concat-shots --film {film} --yes`
 
 Do not Queue a 90s denoise. US-safe local pack only. No score.
 Prompt enhance is on by default (on-box Qwen3-4B-Instruct-2507). After Queue, the Enhance node shows the prompt CLIP used. Turn Enhance off to pin canned identity.
@@ -508,7 +539,7 @@ def _refresh_film_notes(graph: dict, film: str, slug: str, stem: str, label: str
     for n in graph["nodes"]:
         if n.get("type") == "Note":
             n["widgets_values"] = [op_note]
-            n["title"] = "Operator note — unified 90s film"
+            n["title"] = "Operator note - unified 90s film"
         if n.get("type") == "MarkdownNote":
             n["widgets_values"] = [shot_md]
             n["title"] = f"{film} 90s shot map"
@@ -525,7 +556,7 @@ def _refresh_film_notes(graph: dict, film: str, slug: str, stem: str, label: str
             wire_ltx_audio(graph)
     for n in graph["nodes"]:
         if n.get("type") == "VHS_VideoCombine":
-            n["title"] = "Save video (MP4) — open node for preview"
+            n["title"] = "Save video (MP4) - open node for preview"
             n["widgets_values"]["save_output"] = True
         if n.get("type") == "SaveImage" and "last" not in (n.get("title") or "").lower():
             if "identity" in str(n.get("widgets_values", [""])[0]):
@@ -587,8 +618,8 @@ def _set_note(graph: dict, note: str, description: str) -> None:
 
 def build_creator_toolkit() -> None:
     # 1. Vertical Shorts still
-    g = _load(lab_json("klein-still-draft-lab-example.json"))
-    g["id"] = "klein-shorts-still-lab-example"
+    g = _load(lab_json("photos/still-draft.json"))
+    g["id"] = "photos/shorts-still"
     g["revision"] = 1
     latent = _node(g, "EmptyFlux2LatentImage")
     latent["widgets_values"] = [432, 768, 1]
@@ -601,10 +632,10 @@ def build_creator_toolkit() -> None:
     enh["widgets_values"][0] = prompt
     enh["widgets_values"][1] = True
     _node(g, "CLIPTextEncode", "Positive")["widgets_values"] = [prompt]
-    note = f"""## klein-shorts-still-lab-example
+    note = f"""## photos/shorts-still
 
-Vertical Shorts/Reels still (Klein 4B distilled FP8). Default **432×768** (9:16).
-Save prefix: `ez_shorts_still`. Feed into **wan-shorts-i2v-lab-example** or **ltx-shorts-i2v-lab-example**.
+Vertical Shorts/Reels still (Klein 4B distilled FP8). Default **432x768** (9:16).
+Save prefix: `ez_shorts_still`. Feed into **video/silent/shorts-still-5s** or **video/av/shorts-still-8s**.
 Widgets: seed / steps / CFG / size on canvas. Prompt enhance is on by default; read the rewrite on the node after Queue.
 """
     _set_note(g, note, "Klein 4B vertical 9:16 Shorts still")
@@ -614,16 +645,16 @@ Widgets: seed / steps / CFG / size on canvas. Prompt enhance is on by default; r
         _group(3, "SETTINGS", 1420, LAB_GROUP_Y0, 380, 500, "#a1309b"),
         _group(4, "OUTPUT", 1820, LAB_GROUP_Y0, 340, 430, "#3f789e"),
     ]
-    _dump(lab_json("klein-shorts-still-lab-example.json"), g)
+    _dump(lab_json("photos/shorts-still.json"), g)
 
     # 2. Vertical Wan I2V
-    g = _load(lab_json("wan-i2v-5s-lab-example.json"))
-    g["id"] = "wan-shorts-i2v-lab-example"
+    g = _load(lab_json("video/silent/still-to-video-5s.json"))
+    g["id"] = "video/silent/shorts-still-5s"
     g["revision"] = 1
     lat = _node(g, "Wan22ImageToVideoLatent")
-    # width, height, length — keep 121 smoke length; vertical size
+    # width, height, length - keep 121 smoke length; vertical size
     vals = list(lat["widgets_values"])
-    # Typical order: width, height, length, batch… inspect
+    # Typical order: width, height, length, batch... inspect
     # Wan22ImageToVideoLatent widgets: [width, height, length, batch]
     if len(vals) >= 3:
         vals[0], vals[1] = 480, 832
@@ -637,7 +668,7 @@ Widgets: seed / steps / CFG / size on canvas. Prompt enhance is on by default; r
     enh = _node(g, "EZWanPromptEnhance")
     enh["widgets_values"] = [motion, True, "i2v", "5 seconds, 24 fps, 9:16", "none"]
     _node(g, "CLIPTextEncode", "Motion / prompt")["widgets_values"] = [motion]
-    note = f"""## wan-shorts-i2v-lab-example
+    note = f"""## video/silent/shorts-still-5s
 
 Vertical silent Wan 5B I2V for Shorts (~5 s @ 24 fps). Apache 2.0.
 LoadImage: `ez_shorts_still_*.png` (or example.png to smoke-test).
@@ -646,11 +677,11 @@ PRIMARY OUTPUT: MP4 via VHS. Prefix `ez_shorts_wan_video`.
 {PREVIEW_BULLET}
 """
     _set_note(g, note, "Wan 5B vertical 9:16 silent I2V ~5s")
-    _dump(lab_json("wan-shorts-i2v-lab-example.json"), g)
+    _dump(lab_json("video/silent/shorts-still-5s.json"), g)
 
     # 3. Vertical LTX I2V AV
-    g = _load(lab_json("ltx-i2v-5s-lab-example.json"))
-    g["id"] = "ltx-shorts-i2v-lab-example"
+    g = _load(lab_json("video/av/still-to-video-8s.json"))
+    g["id"] = "video/av/shorts-still-8s"
     g["revision"] = 1
     wire_ltx_audio(g)
     # LTXVImgToVideo widgets include width/height/length
@@ -658,17 +689,17 @@ PRIMARY OUTPUT: MP4 via VHS. Prefix `ez_shorts_wan_video`.
     wvals = list(img2v["widgets_values"])
     # common: [width, height, length, ...]
     if len(wvals) >= 3:
-        wvals[0], wvals[1], wvals[2] = 768, 1280, 121
+        wvals[0], wvals[1], wvals[2] = 768, 1280, 193
         img2v["widgets_values"] = wvals
     img2v["title"] = "Vertical I2V (9:16)"
     audio = _node(g, "LTXVEmptyLatentAudio")
-    audio["widgets_values"][0] = 121
+    audio["widgets_values"][0] = 193
     vhs = _node(g, "VHS_VideoCombine")
     vhs["widgets_values"]["filename_prefix"] = "ez_shorts_ltx_video"
     polish_video_graph(g)
     prompt = LTX_SHORTS_I2V
     enh = _node(g, "EZLTXPromptEnhance")
-    enh["widgets_values"] = [prompt, True, "i2v", "5 seconds, 24 fps, 9:16", LTX_SHORTS_AUDIO, "none"]
+    enh["widgets_values"] = [prompt, True, "i2v", "8 seconds, 24 fps, 9:16", LTX_SHORTS_AUDIO, "none"]
     for n in g["nodes"]:
         if n.get("type") == "CLIPTextEncode" and n.get("title") in (
             "Positive",
@@ -676,22 +707,22 @@ PRIMARY OUTPUT: MP4 via VHS. Prefix `ez_shorts_wan_video`.
             "Motion + audio",
         ):
             n["widgets_values"] = [prompt]
-    note = f"""## ltx-shorts-i2v-lab-example
+    note = f"""## video/av/shorts-still-8s
 
 {LTX_CANVAS_PORTRAIT}
 
-Vertical AV Shorts I2V (~5 s). LTX-2.5 distilled. Community License — not Apache. $10M cap.
+Vertical AV Shorts I2V (~8 s). LTX-2.5 distilled. Community License - not Apache. $10M cap.
 LoadImage: `ez_shorts_still_*.png`. Prefix `ez_shorts_ltx_video`. World audio muxed into MP4.
 
 {PREVIEW_BULLET}
 Disclose AI-generated media; do not strip provenance; do not distill. No score.
 """
-    _set_note(g, note, "LTX-2.5 vertical 9:16 AV I2V ~5s")
-    _dump(lab_json("ltx-shorts-i2v-lab-example.json"), g)
+    _set_note(g, note, "LTX-2.5 vertical 9:16 AV I2V ~12s")
+    _dump(lab_json("video/av/shorts-still-8s.json"), g)
 
     # 4. Thumbnail
-    g = _load(lab_json("klein-still-hero-lab-example.json"))
-    g["id"] = "klein-thumbnail-lab-example"
+    g = _load(lab_json("photos/still-hero.json"))
+    g["id"] = "photos/thumbnail"
     g["revision"] = 1
     save = _node(g, "SaveImage")
     save["widgets_values"] = ["ez_thumbnail"]
@@ -699,17 +730,17 @@ Disclose AI-generated media; do not strip provenance; do not distill. No score.
     enh = _node(g, "EZKleinPromptEnhance")
     enh["widgets_values"][0] = prompt
     _node(g, "CLIPTextEncode", "Positive")["widgets_values"] = [prompt]
-    note = """## klein-thumbnail-lab-example
+    note = """## photos/thumbnail
 
-YouTube thumbnail still (Klein 4B). Default 1280×720. Prefix `ez_thumbnail`.
-Keep the subject large and readable at small sizes. Do not burn in titles — add text in your editor.
+YouTube thumbnail still (Klein 4B). Default 1280x720. Prefix `ez_thumbnail`.
+Keep the subject large and readable at small sizes. Do not burn in titles - add text in your editor.
 """
     _set_note(g, note, "Klein 4B YouTube thumbnail 1280x720")
-    _dump(lab_json("klein-thumbnail-lab-example.json"), g)
+    _dump(lab_json("photos/thumbnail.json"), g)
 
     # 5. Product packshot
-    g = _load(lab_json("klein-still-hero-lab-example.json"))
-    g["id"] = "klein-product-packshot-lab-example"
+    g = _load(lab_json("photos/still-hero.json"))
+    g["id"] = "photos/product-packshot"
     g["revision"] = 1
     save = _node(g, "SaveImage")
     save["widgets_values"] = ["ez_packshot"]
@@ -724,13 +755,13 @@ Keep the subject large and readable at small sizes. Do not burn in titles — ad
     enh["widgets_values"][0] = prompt
     _node(g, "CLIPTextEncode", "Positive")["widgets_values"] = [prompt]
     _set_neg(g, KLEIN_NEG_PHOTO)
-    note = """## klein-product-packshot-lab-example
+    note = """## photos/product-packshot
 
-Clean product / packshot still (Klein 4B). Default 1024×1024. Prefix `ez_packshot`.
+Clean product / packshot still (Klein 4B). Default 1024x1024. Prefix `ez_packshot`.
 Swap the subject in the prompt; keep seamless background and soft studio light.
 """
     _set_note(g, note, "Klein 4B product packshot 1:1")
-    _dump(lab_json("klein-product-packshot-lab-example.json"), g)
+    _dump(lab_json("photos/product-packshot.json"), g)
 
     mug_identity = (
         "A photoreal still of a small kitchen table at first light. One cream ceramic mug "
@@ -738,7 +769,7 @@ Swap the subject in the prompt; keep seamless background and soft studio light.
         "White subway tile, one linen curtain. Cool blue shadows, unmarked surfaces."
     )
     _klein_pack(
-        stem="klein-before-after-lab-example",
+        stem="photos/before-after",
         size=(768, 432),
         identity=mug_identity,
         inventory="cream ceramic mug with a hairline chip, honey-oak table, white subway tile, linen curtain",
@@ -755,7 +786,7 @@ Swap the subject in the prompt; keep seamless background and soft studio light.
             ),
         ],
         neg=KLEIN_NEG_PHOTO,
-        note=f"""## klein-before-after-lab-example
+        note=f"""## photos/before-after
 
 Two Klein 4B stills of one mug. SHOT BEFORE is the identity plate; AFTER Klein-edits from it. Prefixes `ez_before` and `ez_after`. Do not bypass BEFORE on a cold canvas.
 
@@ -766,7 +797,7 @@ Two Klein 4B stills of one mug. SHOT BEFORE is the identity plate; AFTER Klein-e
 
     style_cards = load_view_pack("place_4")
     _klein_pack(
-        stem="klein-style-lock-lab-example",
+        stem="photos/style-lock",
         size=(768, 960),
         identity=HOUSE_IDENTITY,
         inventory="",
@@ -777,9 +808,9 @@ Two Klein 4B stills of one mug. SHOT BEFORE is the identity plate; AFTER Klein-e
         ],
         hint="Instagram 4:5 still",
         neg=KLEIN_NEG_STILL,
-        note=f"""## klein-style-lock-lab-example
+        note=f"""## photos/style-lock
 
-Four Klein 4B stills of **one place** from new cameras (Prompt Join lock=view). Type any place in IDENTITY — default placeholder is the lab penthouse. Hidden cards are camera roles. Prefixes `ez_style_01`…`04`. Independent T2I, same seed.
+Four Klein 4B stills of **one place** from new cameras (Prompt Join lock=view). Type any place in IDENTITY - default placeholder is the lab penthouse. Hidden cards are camera roles. Prefixes `ez_style_01`...`04`. Independent T2I, same seed.
 
 Identity-mode enhance is on for the bible (camera-free). Shot cards are not Klein-t2i-enhanced.
 """,
@@ -787,8 +818,8 @@ Identity-mode enhance is on for the bible (camera-free). Shot cards are not Klei
     )
 
     # 8. Wan bumper loop MP4
-    g = _load(lab_json("wan-gif-loop-lab-example.json"))
-    g["id"] = "wan-bumper-loop-lab-example"
+    g = _load(lab_json("video/loops/gif-loop.json"))
+    g["id"] = "video/loops/bumper-loop"
     g["revision"] = 1
     lat = _node(g, "Wan22ImageToVideoLatent")
     vals = list(lat["widgets_values"])
@@ -801,7 +832,7 @@ Identity-mode enhance is on for the bible (camera-free). Shot cards are not Klei
     vhs["widgets_values"]["frame_rate"] = 12
     vhs["widgets_values"]["filename_prefix"] = "ez_bumper"
     vhs["widgets_values"]["save_output"] = True
-    vhs["title"] = "Save video (MP4) — open node for preview"
+    vhs["title"] = "Save video (MP4) - open node for preview"
     for n in g["nodes"]:
         if n.get("type") == "SaveImage":
             n["widgets_values"] = ["ez_bumper_frames"]
@@ -815,7 +846,7 @@ Identity-mode enhance is on for the bible (camera-free). Shot cards are not Klei
         motion = f"{motion.rstrip()} {I2V_LOCK}"
     enh["widgets_values"] = [motion, False, "i2v", "looping bumper, 12 fps", "none"]
     _node(g, "CLIPTextEncode", "Motion / prompt")["widgets_values"] = [motion]
-    note = f"""## wan-bumper-loop-lab-example
+    note = f"""## video/loops/bumper-loop
 
 Short loopable MP4 bumper (Wan 5B, 49 frames @ 12 fps, ping-pong ON). Prefix `ez_bumper`.
 LoadImage: a still or logo plate. Leave ping-pong on for seamless loops.
@@ -824,11 +855,11 @@ LoadImage: a still or logo plate. Leave ping-pong on for seamless loops.
 """
     _set_note(g, note, "Wan 5B loopable MP4 bumper")
     polish_video_graph(g)
-    _dump(lab_json("wan-bumper-loop-lab-example.json"), g)
+    _dump(lab_json("video/loops/bumper-loop.json"), g)
 
     # 9. LTX ambient B-roll
-    g = _load(lab_json("ltx-t2v-5s-lab-example.json"))
-    g["id"] = "ltx-broll-ambient-lab-example"
+    g = _load(lab_json("video/av/text-to-video-8s.json"))
+    g["id"] = "video/av/broll-ambient"
     g["revision"] = 1
     wire_ltx_audio(g)
     vhs = _node(g, "VHS_VideoCombine")
@@ -846,18 +877,18 @@ LoadImage: a still or logo plate. Leave ping-pong on for seamless loops.
     for n in g["nodes"]:
         if n.get("type") == "CLIPTextEncode" and n.get("title") in ("Positive", "Motion / prompt"):
             n["widgets_values"] = [prompt]
-    note = f"""## ltx-broll-ambient-lab-example
+    note = f"""## video/av/broll-ambient
 
 {LTX_CANVAS_LANDSCAPE}
 
-Ambient B-roll AV plate (~5 s T2V). LTX-2.5 distilled. Community License — not Apache.
+Ambient B-roll AV plate (~5 s T2V). LTX-2.5 distilled. Community License - not Apache.
 Locked camera, world audio muxed into MP4. Prefix `ez_broll_video`.
 
 {PREVIEW_BULLET}
 Disclose AI-generated media. No score.
 """
     _set_note(g, note, "LTX-2.5 ambient B-roll AV ~5s")
-    _dump(lab_json("ltx-broll-ambient-lab-example.json"), g)
+    _dump(lab_json("video/av/broll-ambient.json"), g)
 
     board_cards = load_view_pack("storyboard_6")
     board_shots = [
@@ -865,15 +896,15 @@ Disclose AI-generated media. No score.
         for i, card in enumerate(board_cards, start=1)
     ]
     _klein_pack(
-        stem="klein-storyboard-6up-lab-example",
+        stem="photos/storyboard-6up",
         size=(768, 432),
         identity=CREATOR_IDENTITY,
         inventory="",
         persist="view",
         shots=board_shots,
-        note=f"""## klein-storyboard-6up-lab-example
+        note=f"""## photos/storyboard-6up
 
-Six Klein 4B storyboard frames of **one scene** from new cameras (lock=view). Type any scene in IDENTITY. Prefixes `ez_board_01`…`06`. Independent T2I, same seed. Identity-mode enhance is on for the bible.
+Six Klein 4B storyboard frames of **one scene** from new cameras (lock=view). Type any scene in IDENTITY. Prefixes `ez_board_01`...`06`. Independent T2I, same seed. Identity-mode enhance is on for the bible.
 """,
         description="Klein 4B six-frame storyboard pack, new cameras",
     )
@@ -891,7 +922,7 @@ def _klein_single(
     size_title: str | None = None,
     neg: str | None = None,
 ) -> None:
-    src = lab_json("klein-still-hero-lab-example.json") if template == "hero" else lab_json("klein-still-draft-lab-example.json")
+    src = lab_json("photos/still-hero.json") if template == "hero" else lab_json("photos/still-draft.json")
     g = _load(src)
     g["id"] = stem
     g["revision"] = 1
@@ -960,7 +991,7 @@ def _klein_pack(
 ) -> None:
     """Multi-shot Klein pack.
 
-    persist=state: shot 01 T2I, 02–N ReferenceLatent of 01 (same camera).
+    persist=state: shot 01 T2I, 02-N ReferenceLatent of 01 (same camera).
     persist=view: every shot independent T2I with a locked world bible (new camera).
     """
     del cols  # layout is a vertical shot stack, shared loaders
@@ -1322,7 +1353,7 @@ def _wan_i2v(
     length: int = 121,
     enhance: bool = True,
 ) -> None:
-    g = _load(lab_json("wan-i2v-5s-lab-example.json"))
+    g = _load(lab_json("video/silent/still-to-video-5s.json"))
     g["id"] = stem
     g["revision"] = 1
     lat = _node(g, "Wan22ImageToVideoLatent")
@@ -1355,7 +1386,7 @@ def _wan_loop(
     note: str,
     description: str,
 ) -> None:
-    g = _load(lab_json("wan-gif-loop-lab-example.json"))
+    g = _load(lab_json("video/loops/gif-loop.json"))
     g["id"] = stem
     g["revision"] = 1
     vhs = _node(g, "VHS_VideoCombine")
@@ -1387,7 +1418,7 @@ def _ltx_av(
     mode: str,
     audio_hint: str,
 ) -> None:
-    src = lab_json("ltx-i2v-5s-lab-example.json") if mode == "i2v" else lab_json("ltx-t2v-5s-lab-example.json")
+    src = lab_json("video/av/still-to-video-8s.json") if mode == "i2v" else lab_json("video/av/text-to-video-8s.json")
     g = _load(src)
     g["id"] = stem
     g["revision"] = 1
@@ -1398,7 +1429,7 @@ def _ltx_av(
     enh = _node(g, "EZLTXPromptEnhance")
     if mode == "i2v" and I2V_LOCK.lower() not in prompt.lower():
         prompt = f"{prompt.rstrip()} {I2V_LOCK}"
-    enh["widgets_values"] = [prompt, True, mode, "5 seconds, 24 fps", audio_hint, "none"]
+    enh["widgets_values"] = [prompt, True, mode, "8 seconds, 24 fps", audio_hint, "none"]
     for n in g["nodes"]:
         if n.get("type") == "CLIPTextEncode" and n.get("title") in (
             "Positive",
@@ -1414,7 +1445,7 @@ def build_creator_toolkit_v2() -> None:
     identity = CREATOR_IDENTITY
 
     _klein_single(
-        stem="klein-endcard-cta-lab-example",
+        stem="photos/endcard-cta",
         template="hero",
         size=(1280, 720),
         prefix="ez_endcard",
@@ -1423,16 +1454,16 @@ def build_creator_toolkit_v2() -> None:
             "for a subscribe button later. Clean of burned-in text, logos, or UI chrome. "
             "Photoreal still 16:9."
         ),
-        note="""## klein-endcard-cta-lab-example
+        note="""## photos/endcard-cta
 
-YouTube/end-card still (Klein 4B). Default 1280×720. Prefix `ez_endcard`.
-Keep the lower-right quiet — add CTA text in your editor, not in the prompt.
+YouTube/end-card still (Klein 4B). Default 1280x720. Prefix `ez_endcard`.
+Keep the lower-right quiet - add CTA text in your editor, not in the prompt.
 """,
         description="Klein 4B end-card / CTA plate 1280x720",
         size_title="Size 16:9 end card",
     )
     _klein_single(
-        stem="klein-quote-bg-lab-example",
+        stem="photos/quote-bg",
         template="hero",
         size=(1024, 1024),
         prefix="ez_quote_bg",
@@ -1440,16 +1471,16 @@ Keep the lower-right quiet — add CTA text in your editor, not in the prompt.
             f"{identity} Square 1:1. Soft bokeh, quiet center so overlay text can sit later. "
             "Empty of lettering. Photoreal still quote-card background."
         ),
-        note="""## klein-quote-bg-lab-example
+        note="""## photos/quote-bg
 
-Quote-card background (Klein 4B). Default 1024×1024. Prefix `ez_quote_bg`.
+Quote-card background (Klein 4B). Default 1024x1024. Prefix `ez_quote_bg`.
 Keep the center empty of detail; add the quote in your editor.
 """,
         description="Klein 4B quote-card background 1:1",
         size_title="Size 1:1 quote background",
     )
     _klein_single(
-        stem="klein-og-blog-lab-example",
+        stem="photos/open-graph",
         template="hero",
         size=(1216, 640),
         prefix="ez_og",
@@ -1457,16 +1488,16 @@ Keep the center empty of detail; add the quote in your editor.
             f"{identity} Wide blog / Open Graph hero. Subject left-weighted, quiet right third "
             "for a headline later. Clean of burned-in text. Photoreal still ~1.9:1."
         ),
-        note="""## klein-og-blog-lab-example
+        note="""## photos/open-graph
 
-Blog / Open Graph hero (Klein 4B). Default 1216×640. Prefix `ez_og`.
+Blog / Open Graph hero (Klein 4B). Default 1216x640. Prefix `ez_og`.
 Leave space for a title overlay. No burned-in words.
 """,
         description="Klein 4B blog / OG hero ~1.9:1",
         size_title="Size OG / blog hero",
     )
     _klein_single(
-        stem="klein-podcast-cover-lab-example",
+        stem="photos/podcast-cover",
         template="hero",
         size=(1024, 1024),
         prefix="ez_podcast",
@@ -1474,9 +1505,9 @@ Leave space for a title overlay. No burned-in words.
             "A photoreal square podcast-cover still. A ceramic mug and a simple analog recorder "
             "sit on a wooden table in warm sidelight. Unmarked, empty of logos and lettering. 1:1."
         ),
-        note="""## klein-podcast-cover-lab-example
+        note="""## photos/podcast-cover
 
-Podcast / playlist cover (Klein 4B). Default 1024×1024. Prefix `ez_podcast`.
+Podcast / playlist cover (Klein 4B). Default 1024x1024. Prefix `ez_podcast`.
 Swap the props in the prompt. Add show title in your editor.
 """,
         description="Klein 4B podcast cover 1:1",
@@ -1484,7 +1515,7 @@ Swap the props in the prompt. Add show title in your editor.
         neg=KLEIN_NEG_PHOTO,
     )
     _klein_single(
-        stem="klein-banner-wide-lab-example",
+        stem="photos/banner-wide",
         template="hero",
         size=(1536, 512),
         prefix="ez_banner",
@@ -1492,46 +1523,46 @@ Swap the props in the prompt. Add show title in your editor.
             f"{identity} Ultra-wide channel / LinkedIn banner. Horizon low, empty sky band "
             "for a name overlay. Empty of lettering. Photoreal still ~3:1."
         ),
-        note="""## klein-banner-wide-lab-example
+        note="""## photos/banner-wide
 
-Channel / LinkedIn banner (Klein 4B). Default 1536×512. Prefix `ez_banner`.
+Channel / LinkedIn banner (Klein 4B). Default 1536x512. Prefix `ez_banner`.
 Keep the upper band simple for a name overlay.
 """,
         description="Klein 4B wide banner ~3:1",
         size_title="Size wide banner 3:1",
     )
     _klein_single(
-        stem="klein-ig-square-lab-example",
+        stem="photos/instagram-square",
         template="hero",
         size=(1024, 1024),
         prefix="ez_ig_square",
         prompt=(
             f"{identity} Instagram 1:1 square. Subject centered, warm key, unmarked surfaces."
         ),
-        note="""## klein-ig-square-lab-example
+        note="""## photos/instagram-square
 
-Generic Instagram 1:1 still (Klein 4B). Default 1024×1024. Prefix `ez_ig_square`.
+Generic Instagram 1:1 still (Klein 4B). Default 1024x1024. Prefix `ez_ig_square`.
 Edit the prompt for any feed post.
 """,
         description="Klein 4B Instagram 1:1 still",
         size_title="Size 1:1 Instagram",
     )
     _klein_single(
-        stem="klein-hook-still-lab-example",
+        stem="photos/hook-still",
         template="draft",
         size=(432, 768),
         prefix="ez_hook_still",
         prompt=KLEIN_HOOK,
-        note="""## klein-hook-still-lab-example
+        note="""## photos/hook-still
 
-First-frame Shorts hook still (Klein 4B). Default 432×768 (9:16). Prefix `ez_hook_still`.
-Feed into **wan-shorts-i2v-lab-example** or **ltx-hook-av-lab-example**.
+First-frame Shorts hook still (Klein 4B). Default 432x768 (9:16). Prefix `ez_hook_still`.
+Feed into **video/silent/shorts-still-5s** or **video/av/hook-av**.
 """,
         description="Klein 4B 9:16 Shorts hook still",
         size_title="Size 9:16 hook still",
     )
     _klein_single(
-        stem="klein-lower-third-bg-lab-example",
+        stem="photos/lower-third-bg",
         template="hero",
         size=(1280, 720),
         prefix="ez_lowerthird",
@@ -1539,16 +1570,16 @@ Feed into **wan-shorts-i2v-lab-example** or **ltx-hook-av-lab-example**.
             f"{identity} 16:9 plate with a clean, empty lower fifth for a lower-third graphic. "
             "Subject sits in the upper two-thirds. Empty of lettering."
         ),
-        note="""## klein-lower-third-bg-lab-example
+        note="""## photos/lower-third-bg
 
-Lower-third-safe 16:9 plate (Klein 4B). Default 1280×720. Prefix `ez_lowerthird`.
+Lower-third-safe 16:9 plate (Klein 4B). Default 1280x720. Prefix `ez_lowerthird`.
 Keep the bottom band empty; composite titles later.
 """,
         description="Klein 4B lower-third-safe 16:9 plate",
         size_title="Size 16:9 lower-third plate",
     )
     _klein_single(
-        stem="klein-food-tabletop-lab-example",
+        stem="photos/food-tabletop",
         template="hero",
         size=(1024, 1280),
         prefix="ez_tabletop",
@@ -1556,9 +1587,9 @@ Keep the bottom band empty; composite titles later.
             "A photoreal food tabletop still, Instagram 4:5. A ceramic bowl of soup and a linen "
             "napkin on oak, soft window sidelight. Unmarked crockery, no logos, no lettering."
         ),
-        note="""## klein-food-tabletop-lab-example
+        note="""## photos/food-tabletop
 
-Food / tabletop still (Klein 4B). Default 1024×1280 (4:5). Prefix `ez_tabletop`.
+Food / tabletop still (Klein 4B). Default 1024x1280 (4:5). Prefix `ez_tabletop`.
 Swap the dish in the prompt; keep unmarked surfaces.
 """,
         description="Klein 4B food tabletop 4:5",
@@ -1568,7 +1599,7 @@ Swap the dish in the prompt; keep unmarked surfaces.
 
     light_cards = load_view_pack("lighting_3")
     _klein_pack(
-        stem="klein-lighting-trio-lab-example",
+        stem="photos/lighting-trio",
         size=(768, 432),
         identity=identity,
         inventory="",
@@ -1576,10 +1607,10 @@ Swap the dish in the prompt; keep unmarked surfaces.
             (f"ez_light_{i:02d}", card["label"], card["shot"])
             for i, card in enumerate(light_cards, start=1)
         ],
-        note=f"""## klein-lighting-trio-lab-example
+        note=f"""## photos/lighting-trio
 
-Same subject under three lights (Klein 4B). Type any subject in IDENTITY. SHOT KEY is the identity plate. Queue the whole graph; 02–03 Klein-edit from 01 (VAEEncode + ReferenceLatent). Do not bypass KEY on a cold canvas.
-Prefixes `ez_light_01`…`03` (key / window / night lamp). Change only the light.
+Same subject under three lights (Klein 4B). Type any subject in IDENTITY. SHOT KEY is the identity plate. Queue the whole graph; 02-03 Klein-edit from 01 (VAEEncode + ReferenceLatent). Do not bypass KEY on a cold canvas.
+Prefixes `ez_light_01`...`03` (key / window / night lamp). Change only the light.
 
 {ENHANCE_NOTE}
 """,
@@ -1592,7 +1623,7 @@ Prefixes `ez_light_01`…`03` (key / window / night lamp). Change only the light
         "ez_identity_profile",
     )
     _klein_pack(
-        stem="klein-identity-sheet-lab-example",
+        stem="photos/identity-sheet",
         size=(1280, 704),
         identity=identity,
         inventory="",
@@ -1601,25 +1632,25 @@ Prefixes `ez_light_01`…`03` (key / window / night lamp). Change only the light
             (prefix, card["label"], card["shot"])
             for prefix, card in zip(sheet_prefixes, sheet_cards, strict=True)
         ],
-        note=f"""## klein-identity-sheet-lab-example
+        note=f"""## photos/identity-sheet
 
 Three-angle Klein identity sheet. Type any character in IDENTITY. Frozen seed 42. Identity-mode enhance is on. Optional style dropdown applies to the bible.
 Prints ez_identity_front / ez_identity_threequarter / ez_identity_profile.
-I2V feeders stay 1280×704. Unload before LTX prints.
+I2V feeders stay 1280x704. Unload before LTX prints.
 
-Occupancy: klein — stop Wan, LTX, podcast, music. One GB10 job.
+Occupancy: klein - stop Wan, LTX, podcast, music. One GB10 job.
 
 {ENHANCE_NOTE}
 """,
         description="Klein 4B three-angle identity sheet 1280x704",
     )
-    ident_path = lab_json("klein-identity-sheet-lab-example.json")
+    ident_path = lab_json("photos/identity-sheet.json")
     ident_graph = _load(ident_path)
     ident_graph.setdefault("extra", {})["lab_identity"] = {"seed": 42, "enhance": True}
     _dump(ident_path, ident_graph)
     tod_cards = load_view_pack("time_of_day_4")
     _klein_pack(
-        stem="klein-time-of-day-lab-example",
+        stem="photos/time-of-day",
         size=(768, 432),
         identity=identity,
         inventory="",
@@ -1627,10 +1658,10 @@ Occupancy: klein — stop Wan, LTX, podcast, music. One GB10 job.
             (f"ez_tod_{i:02d}", card["label"], card["shot"])
             for i, card in enumerate(tod_cards, start=1)
         ],
-        note=f"""## klein-time-of-day-lab-example
+        note=f"""## photos/time-of-day
 
-Same place at golden hour / dawn / noon / night (Klein 4B). Type any place in IDENTITY. SHOT GOLDEN is the identity plate. Queue the whole graph; 02–04 Klein-edit from 01. Do not bypass GOLDEN on a cold canvas.
-Prefixes `ez_tod_01`…`04`. Change only time of day.
+Same place at golden hour / dawn / noon / night (Klein 4B). Type any place in IDENTITY. SHOT GOLDEN is the identity plate. Queue the whole graph; 02-04 Klein-edit from 01. Do not bypass GOLDEN on a cold canvas.
+Prefixes `ez_tod_01`...`04`. Change only time of day.
 
 {ENHANCE_NOTE}
 """,
@@ -1639,7 +1670,7 @@ Prefixes `ez_tod_01`…`04`. Change only time of day.
     angle_cards = load_view_pack("camera_angles")
     angle_prefixes = ("ez_angle_med", "ez_angle_wide", "ez_angle_close")
     _klein_pack(
-        stem="klein-camera-angles-lab-example",
+        stem="photos/camera-angles",
         size=(768, 432),
         identity=identity,
         inventory="",
@@ -1648,9 +1679,9 @@ Prefixes `ez_tod_01`…`04`. Change only time of day.
             (prefix, card["label"], card["shot"])
             for prefix, card in zip(angle_prefixes, angle_cards, strict=True)
         ],
-        note=f"""## klein-camera-angles-lab-example
+        note=f"""## photos/camera-angles
 
-Wide / medium / close of one subject (Klein 4B, lock=view). Type any subject in IDENTITY. Prefixes `ez_angle_wide`, `ez_angle_med`, `ez_angle_close`. Independent T2I, same seed — new lens and framing, not copies of MEDIUM.
+Wide / medium / close of one subject (Klein 4B, lock=view). Type any subject in IDENTITY. Prefixes `ez_angle_wide`, `ez_angle_med`, `ez_angle_close`. Independent T2I, same seed - new lens and framing, not copies of MEDIUM.
 
 Identity-mode enhance is on for the bible (camera-free).
 """,
@@ -1658,7 +1689,7 @@ Identity-mode enhance is on for the bible (camera-free).
     )
     mood_cards = load_view_pack("color_moods_4")
     _klein_pack(
-        stem="klein-color-moods-lab-example",
+        stem="photos/color-moods",
         size=(768, 432),
         identity=identity,
         inventory="",
@@ -1666,10 +1697,10 @@ Identity-mode enhance is on for the bible (camera-free).
             (f"ez_mood_{i:02d}", card["label"], card["shot"])
             for i, card in enumerate(mood_cards, start=1)
         ],
-        note=f"""## klein-color-moods-lab-example
+        note=f"""## photos/color-moods
 
-Four color moods, shared identity (Klein 4B). Type any subject in IDENTITY. SHOT WARM is the identity plate. Queue the whole graph; 02–04 Klein-edit from 01. Do not bypass WARM on a cold canvas.
-Prefixes `ez_mood_01`…`04`. Change only grade / mood.
+Four color moods, shared identity (Klein 4B). Type any subject in IDENTITY. SHOT WARM is the identity plate. Queue the whole graph; 02-04 Klein-edit from 01. Do not bypass WARM on a cold canvas.
+Prefixes `ez_mood_01`...`04`. Change only grade / mood.
 
 {ENHANCE_NOTE}
 """,
@@ -1677,10 +1708,10 @@ Prefixes `ez_mood_01`…`04`. Change only grade / mood.
     )
 
     _wan_i2v(
-        stem="wan-orbit-i2v-lab-example",
+        stem="video/silent/orbit-still-5s",
         prefix="ez_orbit_video",
         motion=WAN_ORBIT,
-        note=f"""## wan-orbit-i2v-lab-example
+        note=f"""## video/silent/orbit-still-5s
 
 Silent Wan 5B I2V slow orbit (~5 s). LoadImage: packshot or still (`ez_packshot_*.png`).
 Prefix `ez_orbit_video`.
@@ -1691,13 +1722,13 @@ Prefix `ez_orbit_video`.
         enhance=False,
     )
     _wan_i2v(
-        stem="wan-push-in-i2v-lab-example",
+        stem="video/silent/push-in-still-5s",
         prefix="ez_pushin_video",
         motion=(
             "Slow cinematic push-in toward the start-image subject. Keep identity locked. "
             "One continuous ~5 s take at 24 fps. No orbit, no cut."
         ),
-        note=f"""## wan-push-in-i2v-lab-example
+        note=f"""## video/silent/push-in-still-5s
 
 Silent Wan 5B I2V hero push-in (~5 s). LoadImage: a still or thumbnail.
 Prefix `ez_pushin_video`.
@@ -1708,13 +1739,13 @@ Prefix `ez_pushin_video`.
         enhance=False,
     )
     _wan_i2v(
-        stem="wan-parallax-i2v-lab-example",
+        stem="video/silent/parallax-still-5s",
         prefix="ez_parallax_video",
         motion=(
             "Subtle parallax from the start still. Foreground drifts a hair left, background holds. "
             "Locked framing, Ken Burns-like depth, identity locked. One continuous ~5 s take."
         ),
-        note=f"""## wan-parallax-i2v-lab-example
+        note=f"""## video/silent/parallax-still-5s
 
 Silent Wan 5B I2V subtle parallax (~5 s). LoadImage: a still.
 Prefix `ez_parallax_video`.
@@ -1725,13 +1756,13 @@ Prefix `ez_parallax_video`.
         enhance=False,
     )
     _wan_loop(
-        stem="wan-sticker-loop-lab-example",
+        stem="video/loops/sticker-loop",
         prefix="ez_sticker",
         motion=(
             "Tight looping sticker motion. A small cyclic bounce or shimmer on the subject. "
             "Ping-pong friendly. Keep start-image identity locked. No walk, no dolly."
         ),
-        note=f"""## wan-sticker-loop-lab-example
+        note=f"""## video/loops/sticker-loop
 
 Loopable sticker MP4 (Wan 5B, 49 frames @ 12 fps, ping-pong ON). Prefix `ez_sticker`.
 LoadImage: a cutout-friendly still.
@@ -1742,16 +1773,16 @@ LoadImage: a cutout-friendly still.
     )
 
     _ltx_av(
-        stem="ltx-weather-broll-lab-example",
+        stem="video/av/weather-broll",
         prefix="ez_weather_video",
         prompt=LTX_WEATHER,
         audio_hint=LTX_WEATHER_AUDIO,
         mode="t2v",
-        note=f"""## ltx-weather-broll-lab-example
+        note=f"""## video/av/weather-broll
 
 {LTX_CANVAS_LANDSCAPE}
 
-Weather B-roll AV (~5 s T2V). LTX-2.5 distilled. Community License — not Apache.
+Weather B-roll AV (~5 s T2V). LTX-2.5 distilled. Community License - not Apache.
 Prefix `ez_weather_video`. World audio muxed into MP4.
 
 {PREVIEW_BULLET}
@@ -1760,7 +1791,7 @@ Disclose AI-generated media. No score.
         description="LTX-2.5 weather B-roll AV ~5s",
     )
     _ltx_av(
-        stem="ltx-interior-ambience-lab-example",
+        stem="video/av/interior-ambience",
         prefix="ez_interior_video",
         prompt=(
             "Locked-camera interior B-roll. A quiet unmarked kitchen at first light. Steam from a "
@@ -1769,11 +1800,11 @@ Disclose AI-generated media. No score.
         ),
         audio_hint="kettle, house creak, no score",
         mode="t2v",
-        note=f"""## ltx-interior-ambience-lab-example
+        note=f"""## video/av/interior-ambience
 
 {LTX_CANVAS_LANDSCAPE}
 
-Interior room-tone AV (~5 s T2V). LTX-2.5 distilled. Community License — not Apache.
+Interior room-tone AV (~5 s T2V). LTX-2.5 distilled. Community License - not Apache.
 Prefix `ez_interior_video`.
 
 {PREVIEW_BULLET}
@@ -1782,17 +1813,17 @@ Disclose AI-generated media. No score.
         description="LTX-2.5 interior ambience AV ~5s",
     )
     _ltx_av(
-        stem="ltx-hook-av-lab-example",
+        stem="video/av/hook-av",
         prefix="ez_hook_video",
         prompt=LTX_HOOK_AV,
         audio_hint=LTX_HOOK_AUDIO,
         mode="t2v",
-        note=f"""## ltx-hook-av-lab-example
+        note=f"""## video/av/hook-av
 
 {LTX_CANVAS_LANDSCAPE}
 
-~5 s AV cold-open / hook (LTX-2.5 T2V). Community License — not Apache.
-Prefix `ez_hook_video`. Pair with **klein-hook-still-lab-example** if you want I2V instead.
+~5 s AV cold-open / hook (LTX-2.5 T2V). Community License - not Apache.
+Prefix `ez_hook_video`. Pair with **photos/hook-still** if you want I2V instead.
 
 {PREVIEW_BULLET}
 Disclose AI-generated media. No score.
@@ -1806,12 +1837,12 @@ def main() -> None:
     build_all_films()
     build_creator_toolkit()
     build_creator_toolkit_v2()
-    for path in sorted(WF.rglob("*-lab-example.json")):
+    for path in sorted((WF / "_lab").rglob("*.json")):
         graph = _load(path)
         enable_lab_graph(graph)
         normalize_enhance_widgets(graph)
         stamp_suite_graph(graph)
-        ensure_group_title_inset(graph)
+        finalize_layout(graph)
         path.write_text(json.dumps(graph, indent=2) + "\n", encoding="utf-8")
         print(f"wrote {path.relative_to(ROOT)}")
     print("done")

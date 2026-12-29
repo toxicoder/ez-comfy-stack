@@ -6,10 +6,10 @@
 # COMFY_OUTPUT_DIR/assets. Does not download, Queue, or write.
 #
 # Usage:
-#   ./scripts/utilities/asset-ls.sh [--json] [--output-dir DIR]
+#   bazelisk run //scripts:run-utility -- asset-ls [--json] [--output-dir DIR]
 #
 # Environment:
-#   COMFY_OUTPUT_DIR — default catalog is ${COMFY_OUTPUT_DIR}/assets
+#   COMFY_OUTPUT_DIR - default catalog is ${COMFY_OUTPUT_DIR}/assets
 #
 # Safety:
 #   Assets are outputs, never MODELS_DIR. Occupancy unchanged.

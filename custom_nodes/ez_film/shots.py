@@ -5,14 +5,26 @@ from __future__ import annotations
 import re
 from typing import Any
 
-FILM_SLUGS = {
-    "go-see": "gosee",
-    "still-here": "stillhere",
-    "switchyard": "switchyard",
-}
-FILM_CHOICES = tuple(FILM_SLUGS)
-SHOT_COUNT = 18
-DEFAULT_CAP_SECONDS = 90.0
+from .catalog import (  # noqa: F401 - re-export for existing importers
+    DEFAULT_CAP_SECONDS,
+    FILM_CHOICES,
+    FILM_SLUGS,
+    LONG_FILMS,
+    NINETY_S_FILMS,
+    ONE_CLICK_SHOT_COUNT,
+    film_acts,
+    film_beats,
+    film_id_for_slug,
+    film_publish_cap,
+    film_row,
+    film_slug,
+    film_total_shots,
+    known_films,
+    master_filename,
+)
+
+# One-click / EZFilmConcat contract: 18 VHS inputs, 90s cap.
+SHOT_COUNT = ONE_CLICK_SHOT_COUNT
 META_KEYS = (
     "film",
     "slug",
@@ -29,10 +41,10 @@ META_KEYS = (
 )
 PRINT_MODES = ("ltx", "dfr", "ltx-iclora-depth", "wan-flf", "dcc-final")
 IDENTITY_SEED = "42"
-LTX_PRINT_TEMPLATE = "ltx-i2v-5s-lab-example.json"
+LTX_PRINT_TEMPLATE = "video/av/still-to-shot.json"
 DFR_TEMPLATE = "templates/ltx-2.5/t2v-i2v-two-stage-distilled"
-ICLORA_TEMPLATE = "ltx-iclora-depth-5s-lab-example.json"
-WAN_FLF_TEMPLATE = "wan-flf-5s-lab-example.json"
+ICLORA_TEMPLATE = "guides/depth-control-8s.json"
+WAN_FLF_TEMPLATE = "video/silent/first-last-5s.json"
 DCC_FINAL_TEMPLATE = "dcc-final"
 AUDIO_POLICIES = ("world-only", "stems", "a2v-lock")
 SCORE_MODES = ("none", "acestep-instrumental")
@@ -62,6 +74,12 @@ def print_template(mode: str) -> str:
     ``dfr`` is not a vendored JSON blob (UUID subgraphs). The stub records
     the Templates SoT path from ``workflows/quality/ltx-2.5/NOTICE.md``.
     ``dcc-final`` is Path A (engine beauty) and is not a lab printer yet.
+
+    Args:
+        mode: YAML ``print:`` value.
+
+    Returns:
+        Lab graph path or Templates SoT stub.
     """
     if mode == "dfr":
         return DFR_TEMPLATE
@@ -79,23 +97,16 @@ def print_template(mode: str) -> str:
     )
 
 
-def film_slug(film: str) -> str:
-    """Map film id to output prefix slug.
-
-    Arguments:
-        film: go-see, still-here, or switchyard.
-    Returns:
-        Slug string (gosee, stillhere, switchyard).
-    Raises:
-        ValueError: unknown film id.
-    """
-    slug = FILM_SLUGS.get(film)
-    if slug is None:
-        raise ValueError(f"unknown film: {film} (go-see|still-here|switchyard)")
-    return slug
-
-
 def _block_field(body: str, name: str) -> str:
+    """Join a folded YAML ``name: |`` block into one line.
+
+    Args:
+        body: Shot list item text.
+        name: Block key (``ltx_i2v`` or ``wan_i2v``).
+
+    Returns:
+        Collapsed prompt text.
+    """
     match = re.search(rf"^[ \t]*{name}:[ \t]*\|[ \t]*\n", body, re.M)
     if not match:
         raise ValueError(f"missing block {name}")
@@ -115,6 +126,14 @@ def _block_field(body: str, name: str) -> str:
 
 
 def _unquote(value: str) -> str:
+    """Strip matching single or double quotes.
+
+    Args:
+        value: Raw YAML scalar.
+
+    Returns:
+        Unquoted text.
+    """
     text = value.strip()
     if len(text) >= 2 and text[0] == text[-1] and text[0] in {'"', "'"}:
         return text[1:-1]
@@ -122,6 +141,15 @@ def _unquote(value: str) -> str:
 
 
 def _scalar(body: str, name: str) -> str:
+    """Require a YAML scalar ``name:`` in ``body``.
+
+    Args:
+        body: Shot list item text.
+        name: Key to read.
+
+    Returns:
+        Unquoted scalar.
+    """
     match = re.search(rf"^\s*{name}:\s*(.+)$", body, re.M)
     if not match:
         raise ValueError(f"missing {name}")
@@ -129,6 +157,16 @@ def _scalar(body: str, name: str) -> str:
 
 
 def _optional_scalar(body: str, name: str, default: str = "") -> str:
+    """Read an optional YAML scalar, or ``default``.
+
+    Args:
+        body: Shot list item text.
+        name: Key to read.
+        default: Value when the key is missing.
+
+    Returns:
+        Unquoted scalar or ``default``.
+    """
     match = re.search(rf"^\s*{name}:\s*(.*)$", body, re.M)
     if not match:
         return default
@@ -136,6 +174,16 @@ def _optional_scalar(body: str, name: str, default: str = "") -> str:
 
 
 def _optional_meta(text: str, name: str, default: str) -> str:
+    """Read an optional top-level YAML scalar, or ``default``.
+
+    Args:
+        text: Full YAML file contents.
+        name: Meta key.
+        default: Value when the key is missing.
+
+    Returns:
+        Unquoted scalar or ``default``.
+    """
     match = re.search(rf"^{name}:\s*(.*)$", text, re.M)
     if not match:
         return default
@@ -143,10 +191,28 @@ def _optional_meta(text: str, name: str, default: str) -> str:
 
 
 def _norm_token(token: str) -> str:
+    """Collapse whitespace and lowercase a choice token.
+
+    Args:
+        token: Raw YAML value.
+
+    Returns:
+        Normalized token.
+    """
     return " ".join(str(token).strip().lower().split())
 
 
 def _validate_choice(name: str, value: str, allowed: tuple[str, ...]) -> str:
+    """Return the canonical enum value or raise.
+
+    Args:
+        name: Field name for the error message.
+        value: Raw token.
+        allowed: Closed set of canonical values.
+
+    Returns:
+        Matching canonical token.
+    """
     key = _norm_token(value)
     for item in allowed:
         if key == item:
@@ -158,6 +224,12 @@ def normalize_camera(token: str) -> str:
     """Return a canonical camera verb, or empty when unset.
 
     ``fixed`` is accepted as ``fixed camera`` (enum in prompt_enums).
+
+    Args:
+        token: Camera widget or YAML value.
+
+    Returns:
+        Canonical camera token, or empty when unset.
     """
     if not token.strip():
         return ""
@@ -173,7 +245,14 @@ def normalize_camera(token: str) -> str:
 
 
 def apply_shot_card_defaults(parsed: dict[str, Any]) -> dict[str, Any]:
-    """Fill fail-closed defaults for optional shot-card keys (mutates parsed)."""
+    """Fill fail-closed defaults for optional shot-card keys (mutates parsed).
+
+    Args:
+        parsed: Dict with ``meta`` and ``shots``.
+
+    Returns:
+        The same ``parsed`` dict.
+    """
     meta = parsed["meta"]
     meta["audio_policy"] = _validate_choice(
         "audio_policy",
@@ -210,12 +289,14 @@ def apply_shot_card_defaults(parsed: dict[str, Any]) -> dict[str, Any]:
 def parse_shots_yaml(text: str) -> dict[str, Any]:
     """Parse a film bible YAML subset.
 
-    Arguments:
+    Args:
         text: File contents of ``{film}.shots.yaml``.
     Returns:
-        Dict with ``meta``, ``identity``, and ``shots`` (18 dicts).
+        Dict with ``meta``, ``identity``, and ``shots`` (length =
+        ``total_shots``).
     Raises:
-        ValueError: missing required keys or empty prompt blocks.
+        ValueError: missing required keys, empty prompt blocks, or a
+            shot-count / catalog mismatch.
     """
     meta: dict[str, str] = {}
     for key in META_KEYS:
@@ -268,10 +349,57 @@ def parse_shots_yaml(text: str) -> dict[str, Any]:
         }
         shots.append(shot)
     parsed = {"meta": meta, "identity": identity, "shots": shots}
-    return apply_shot_card_defaults(parsed)
+    apply_shot_card_defaults(parsed)
+    _validate_meta_counts(parsed)
+    return parsed
+
+
+def _validate_meta_counts(parsed: dict[str, Any]) -> None:
+    """Refuse bibles whose shot list disagrees with meta or the catalog.
+
+    Args:
+        parsed: Dict with ``meta`` and ``shots``.
+
+    Raises:
+        ValueError: count mismatch or unknown film / slug.
+    """
+    meta = parsed["meta"]
+    film = str(meta["film"])
+    slug = str(meta["slug"])
+    row = film_row(film)
+    if row["slug"] != slug:
+        raise ValueError(f"slug mismatch for {film}: {slug} (catalog {row['slug']})")
+    try:
+        total = int(str(meta["total_shots"]).split(".")[0])
+        beats = int(str(meta["beats"]).split(".")[0])
+        per = int(str(meta["shots_per_beat"]).split(".")[0])
+        cap = float(meta["publish_cap_s"])
+    except ValueError as exc:
+        raise ValueError(f"invalid shot-count meta: {exc}") from exc
+    shots = parsed["shots"]
+    if total != len(shots) or beats * per != total:
+        raise ValueError(
+            f"shot count mismatch: total_shots={total} beats={beats} "
+            f"per={per} rows={len(shots)}"
+        )
+    if (
+        total != row["total_shots"]
+        or beats != row["beats"]
+        or per != row["shots_per_beat"]
+        or abs(cap - float(row["publish_cap_s"])) > 0.001
+    ):
+        raise ValueError(f"{film} meta does not match catalog")
 
 
 def _yaml_quote(value: str) -> str:
+    """Quote a YAML scalar when it contains special characters.
+
+    Args:
+        value: Unquoted text.
+
+    Returns:
+        YAML scalar token.
+    """
     if value == "":
         return '""'
     if any(ch in value for ch in (":", "#", "{", "}", "[", "]", ",", "&", "*")):
@@ -281,6 +409,16 @@ def _yaml_quote(value: str) -> str:
 
 
 def _emit_block(name: str, text: str, indent: str) -> str:
+    """Emit a folded YAML ``name: |`` block wrapped near 88 columns.
+
+    Args:
+        name: Block key.
+        text: Prompt body.
+        indent: Leading whitespace for the key line.
+
+    Returns:
+        YAML fragment without a trailing newline on the last line.
+    """
     lines = [f"{indent}{name}: |"]
     words = text.split()
     if not words:
@@ -300,7 +438,14 @@ def _emit_block(name: str, text: str, indent: str) -> str:
 
 
 def write_shots_yaml(parsed: dict[str, Any]) -> str:
-    """Serialize a parsed film bible including shot-card defaults."""
+    """Serialize a parsed film bible including shot-card defaults.
+
+    Args:
+        parsed: Dict with ``meta``, ``identity``, and ``shots``.
+
+    Returns:
+        YAML document text.
+    """
     apply_shot_card_defaults(parsed)
     meta = parsed["meta"]
     lines = [
@@ -346,5 +491,12 @@ def write_shots_yaml(parsed: dict[str, Any]) -> str:
 
 
 def scaffold_shot_sheet(src_text: str) -> str:
-    """Parse a lab bible and emit a shot-card YAML with defaults filled."""
+    """Parse a lab bible and emit a shot-card YAML with defaults filled.
+
+    Args:
+        src_text: Existing ``*.shots.yaml`` contents.
+
+    Returns:
+        YAML with shot-card defaults filled.
+    """
     return write_shots_yaml(parse_shots_yaml(src_text))

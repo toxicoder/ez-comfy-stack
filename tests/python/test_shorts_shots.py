@@ -9,7 +9,9 @@ import json
 import re
 import sys
 from pathlib import Path
+from typing import Any
 
+from _lab_layout import node_overlap_hits
 from _lab_paths import lab_json
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -17,6 +19,7 @@ CUSTOM = ROOT / "custom_nodes"
 if str(CUSTOM) not in sys.path:
     sys.path.insert(0, str(CUSTOM))
 
+from ez_film.catalog import LONG_FILMS, NINETY_S_FILMS, film_slug  # noqa: E402
 from ez_film.shots import (  # noqa: E402
     DFR_TEMPLATE,
     ICLORA_TEMPLATE,
@@ -29,11 +32,8 @@ from ez_film.shots import (  # noqa: E402
 
 SHORTS = ROOT / "workflows" / "shorts"
 
-FILMS = (
-    ("go-see", "gosee"),
-    ("still-here", "stillhere"),
-    ("switchyard", "switchyard"),
-)
+FILMS = tuple((film, film_slug(film)) for film in NINETY_S_FILMS)
+LONG = tuple((film, film_slug(film)) for film in LONG_FILMS)
 
 BANNED = ("MiniMax", "MiniMaxH3", "minimax_h3", "klein-9b", "FLUX.2-dev")
 LONG_LATENT_TYPES = (
@@ -46,11 +46,19 @@ KLEIN_NEGATION = ("no logos", "no violence", "without text", "no people")
 SHOT_INDEX_RE = re.compile(r"Shot \d+ of 18")
 WAN_AUDIO_WORDS = ("score", "music", "audio", "sound", "breath")
 LTX_CLOSE = "No music and no score."
+# One-click film print pass (LTX only); the Klein still is its own graph.
 BIBLES = {
-    "go-see": "film-go-see-90s-run-lab-example.json",
-    "still-here": "film-still-here-90s-lab-example.json",
-    "switchyard": "film-switchyard-90s-lab-example.json",
+    "go-see": "film/go-see/feature",
+    "still-here": "film/still-here/feature",
+    "switchyard": "film/switchyard/feature",
 }
+PLATES = {
+    "go-see": "film/go-see/00-plate",
+    "still-here": "film/still-here/00-plate",
+    "switchyard": "film/switchyard/00-plate",
+}
+# Cut tools share the film lane but are not one-click shorts.
+CUT_TOOLS = frozenset({"film/generate-cutaway"})
 
 
 def _path(film: str) -> Path:
@@ -61,7 +69,7 @@ def test_print_template_ltx_and_dfr() -> None:
     assert print_template("ltx") == LTX_PRINT_TEMPLATE
     assert print_template("dfr") == DFR_TEMPLATE
     assert print_template("ltx-iclora-depth") == ICLORA_TEMPLATE
-    assert print_template("wan-flf") == "wan-flf-5s-lab-example.json"
+    assert print_template("wan-flf") == "video/silent/first-last-5s.json"
     assert print_template("dcc-final") == "dcc-final"
     assert DFR_TEMPLATE.startswith("templates/ltx-2.5/")
     try:
@@ -75,6 +83,8 @@ def test_print_template_ltx_and_dfr() -> None:
 def test_three_shot_bibles_exist() -> None:
     for film, _slug in FILMS:
         assert _path(film).is_file(), film
+    for film, _slug in LONG:
+        assert _path(film).is_file(), film
 
 
 def test_eighteen_shots_and_chain() -> None:
@@ -84,7 +94,7 @@ def test_eighteen_shots_and_chain() -> None:
         meta = parsed["meta"]
         assert meta["film"] == film
         assert meta["slug"] == slug
-        assert meta["frames"] == "120"
+        assert meta["frames"] == "121"
         assert meta["fps"] == "24"
         assert meta["duration_s"] == "5.00"
         assert meta["beats"] == "6"
@@ -116,8 +126,47 @@ def test_eighteen_shots_and_chain() -> None:
             assert shot["dialogue"] == ""
 
 
+def test_long_film_bibles_and_chain() -> None:
+    for film, slug in LONG:
+        text = _path(film).read_text(encoding="utf-8")
+        parsed = parse_shots_yaml(text)
+        meta = parsed["meta"]
+        assert meta["film"] == film
+        assert meta["slug"] == slug
+        assert meta["frames"] == "121"
+        assert meta["fps"] == "24"
+        assert meta["duration_s"] == "5.00"
+        assert meta["beats"] == "30"
+        assert meta["shots_per_beat"] == "3"
+        assert meta["total_shots"] == "90"
+        assert meta["publish_cap_s"] == "450.00"
+        assert meta["print"] == "ltx"
+        assert meta["identity_seed"] == "42"
+        if film in ("last-lane", "breakwater"):
+            assert meta["identity_enhance"] == "false"
+        else:
+            assert meta["identity_enhance"] == "true"
+        shots = parsed["shots"]
+        assert len(shots) == 90, (film, len(shots))
+        prefixes = [s["prefix"] for s in shots]
+        assert len(set(prefixes)) == 90
+        assert shots[0]["load_from"] == "identity"
+        for i, shot in enumerate(shots):
+            assert shot["prefix"] == f"ez_{slug}_b{shot['beat']}_s{shot['shot']}"
+            if i:
+                assert shot["load_from"] == f"{shots[i - 1]['prefix']}_last"
+        assert parsed["identity"].strip()
+        assert LTX_CLOSE in text
+        assert parsed["meta"]["audio_policy"] == "world-only"
+        assert parsed["meta"]["score"] == "none"
+        for shot in shots:
+            assert shot["clay"] == "skip"
+            assert shot["audio_lock"] == "none"
+            assert shot["dialogue"] == ""
+
+
 def test_klein_identity_is_model_native() -> None:
-    for film, _slug in FILMS:
+    for film, _slug in (*FILMS, *LONG):
         identity = parse_shots_yaml(_path(film).read_text(encoding="utf-8"))["identity"]
         lower = identity.lower()
         assert "YouTube 16:9" in identity or "youtube 16:9" in lower
@@ -130,7 +179,7 @@ def test_klein_identity_is_model_native() -> None:
 
 
 def test_ltx_i2v_prompts_are_model_native() -> None:
-    for film, _slug in FILMS:
+    for film, _slug in (*FILMS, *LONG):
         parsed = parse_shots_yaml(_path(film).read_text(encoding="utf-8"))
         for shot in parsed["shots"]:
             ltx = shot["ltx_i2v"]
@@ -206,7 +255,7 @@ def test_shot_card_roundtrip_defaults() -> None:
 
 
 def test_shorts_yaml_has_no_banned_models() -> None:
-    for film, _slug in FILMS:
+    for film, _slug in (*FILMS, *LONG):
         text = _path(film).read_text(encoding="utf-8")
         for needle in BANNED:
             assert needle not in text, (film, needle)
@@ -217,7 +266,8 @@ def test_creative_locks() -> None:
     assert "storm-cloak" in go
     assert "ink-black" in go
     assert "warm-gold" in go
-    assert "techno wizard" in go.lower()
+    assert "techno wizard" not in go.lower()
+    assert "occupies" not in go.lower()
     assert "teal" not in go.lower()
     assert "cyan" not in go.lower()
     assert "jumpsuit" not in go.lower()
@@ -259,10 +309,43 @@ def test_creative_locks() -> None:
         "hold",
         "burst",
     )
+    ident = parsed["identity"].lower()
+    assert "blank matte-black gloves" in ident
+    assert "empty palms" in ident
+    assert "hands free" in ident
+    assert "palm trees" in ident
+    assert "fills the center" in ident
+    assert "motes" in ident
+    assert "chest-mounted" in ident or "body-cam" in ident
+    assert "bottom edge" in ident
+    assert "wearer's own" in ident
+    assert "occupies" not in ident
+    assert "standing" not in ident
+    assert "full body" not in ident
+    assert "another person" not in ident
+    assert "no printed glyphs" not in ident
+    assert "handlebar" not in ident
+    assert "wingsuit" not in ident
+    assert "staff" not in ident
+    assert "data-staff" not in ident
+    assert "data-staff" not in go.lower()
+    assert "standing wizard" not in go.lower()
     for shot in parsed["shots"]:
-        blob = shot["ltx_i2v"].lower()
-        assert "no speech" in blob, shot["prefix"]
-        assert any(token in blob for token in stunts), shot["prefix"]
+        blob = shot["ltx_i2v"]
+        lower = blob.lower()
+        assert "no speech" in lower, shot["prefix"]
+        assert "Wordless mix:" in blob, shot["prefix"]
+        assert "silent mouth" in lower, shot["prefix"]
+        assert "blank matte-black gloves" in lower, shot["prefix"]
+        assert "Last frames hold" in blob, shot["prefix"]
+        assert "bottom edge" in lower or "lower frame" in lower, shot["prefix"]
+        assert "photoreal cinematic" not in lower, shot["prefix"]
+        assert "occupies" not in lower, shot["prefix"]
+        assert "handlebar" not in lower, shot["prefix"]
+        assert "wingsuit" not in lower, shot["prefix"]
+        assert "staff" not in lower, shot["prefix"]
+        assert "staff" not in shot["wan_i2v"].lower(), shot["prefix"]
+        assert any(token in lower for token in stunts), shot["prefix"]
         if shot["prefix"] != "ez_gosee_b6_s3":
             assert shot["end_state"], shot["prefix"]
     for i, shot in enumerate(parsed["shots"][:-1]):
@@ -278,48 +361,33 @@ def test_creative_locks() -> None:
 
 
 def _json_files() -> list[Path]:
-    from _lab_paths import LAB_ROOT
+    from _lab_paths import LAB_ROOT, lab_rel_of
 
-    files = sorted((LAB_ROOT / "shorts").glob("*-lab-example.json"))
-    assert files, "expected shorts lab JSON"
+    files = sorted(
+        p
+        for p in (LAB_ROOT / "film").rglob("*.json")
+        if p.is_file() and lab_rel_of(p) not in CUT_TOOLS
+    )
+    assert files, "expected film lab JSON"
     return files
 
 
-def _overlap_hits(graph: dict) -> list[str]:
-    pad = 20
-    boxes = []
-    for node in graph["nodes"]:
-        x, y = node["pos"]
-        size = node.get("size", [200, 100])
-        if isinstance(size, dict):
-            width, height = float(size.get("0", 200)), float(size.get("1", 100))
-        else:
-            width, height = float(size[0]), float(size[1])
-        boxes.append(
-            (
-                node["id"],
-                node["type"],
-                x - pad,
-                y - pad,
-                x + width + pad,
-                y + height + pad,
-            )
-        )
-    hits = []
-    for i, a in enumerate(boxes):
-        for b in boxes[i + 1 :]:
-            if a[2] < b[4] and a[4] > b[2] and a[3] < b[5] and a[5] > b[3]:
-                hits.append(f"{a[0]}({a[1]}) vs {b[0]}({b[1]})")
-    return hits
+def _overlap_hits(graph: dict[str, Any]) -> list[str]:
+    return node_overlap_hits(graph)
 
 
 def test_shorts_json_parse_ids_and_banned_strings() -> None:
-    expected = {
-        "film-go-see-90s-run-lab-example",
-        "film-still-here-90s-lab-example",
-        "film-switchyard-90s-lab-example",
-    }
-    names = {p.stem for p in _json_files()}
+    from _lab_paths import lab_rel_of
+
+    expected: set[str] = set()
+    for film, _slug in FILMS:
+        expected.add(f"film/{film}/00-plate")
+        expected.add(f"film/{film}/feature")
+    for film in LONG:
+        expected.add(f"film/{film[0]}/00-plate")
+        for act in range(1, 6):
+            expected.add(f"film/{film[0]}/act-0{act}")
+    names = {lab_rel_of(p) for p in _json_files()}
     assert names == expected
     for path in _json_files():
         text = path.read_text(encoding="utf-8")
@@ -327,6 +395,7 @@ def test_shorts_json_parse_ids_and_banned_strings() -> None:
             assert needle not in text, (path.name, needle)
         graph = json.loads(text)
         assert graph.get("id") == path.stem
+        assert graph.get("extra", {}).get("lab_rel") == lab_rel_of(path)
         ids = [n["id"] for n in graph["nodes"]]
         assert len(ids) == len(set(ids)), path.name
         assert not _overlap_hits(graph), (path.name, _overlap_hits(graph))
@@ -339,15 +408,24 @@ def test_shorts_json_parse_ids_and_banned_strings() -> None:
             for n in notes
         )
         clips = [n for n in graph["nodes"] if n.get("type") == "CLIPTextEncode"]
-        assert len(clips) >= 20, path.name
+        if any(n.get("type") == "LTXVImgToVideo" for n in graph["nodes"]):
+            # Print pass bakes 18 LTX I2V paragraphs plus the shared LTX negative.
+            assert len(clips) >= 19, path.name
+        else:
+            # Klein plate carries only its own positive/negative pair.
+            assert len(clips) == 2, path.name
         lab_note = graph.get("extra", {}).get("lab_note")
         assert isinstance(lab_note, str) and lab_note.strip()
-        assert "Queue once" in lab_note or "Queue **once**" in lab_note
+        assert (
+            "Queue once" in lab_note
+            or "Queue **once**" in lab_note
+            or "Queue this app once" in lab_note
+        ), path.name
 
 
 def test_shot_graphs_are_five_second_i2v() -> None:
-    wan = json.loads(lab_json("wan-i2v-shot-lab-example.json").read_text(encoding="utf-8"))
-    ltx = json.loads(lab_json("ltx-i2v-shot-lab-example.json").read_text(encoding="utf-8"))
+    wan = json.loads(lab_json("video/silent/still-to-shot.json").read_text(encoding="utf-8"))
+    ltx = json.loads(lab_json("video/av/still-to-shot.json").read_text(encoding="utf-8"))
     wan_len = next(
         n["widgets_values"][2]
         for n in wan["nodes"]
@@ -362,18 +440,24 @@ def test_shot_graphs_are_five_second_i2v() -> None:
         if n.get("type") == "LTXVEmptyLatentAudio"
     )
     assert wan_len == 120
-    assert ltx_len == 120
-    assert audio_len == 120
-    for graph, prefix in ((wan, "ez_gosee_b1_s1_wan_video"), (ltx, "ez_gosee_b1_s1_ltx_video")):
+    assert ltx_len == 121
+    assert audio_len == 121
+    for graph, prefix in (
+        (wan, "ez_still_to_shot_wan_video"),
+        (ltx, "ez_still_to_shot_ltx_video"),
+    ):
         vhs = next(n for n in graph["nodes"] if n.get("type") == "VHS_VideoCombine")
         assert vhs["widgets_values"]["format"] == "video/h264-mp4"
         assert float(vhs["widgets_values"]["frame_rate"]) == 24
         assert vhs["widgets_values"]["save_output"] is True
         assert vhs["widgets_values"]["filename_prefix"] == prefix
         last = next(n for n in graph["nodes"] if n.get("title") == "Save last frame")
-        assert last["widgets_values"][0] == "ez_gosee_b1_s1_last"
+        assert last["widgets_values"][0] == "ez_still_to_shot_last"
         batch = next(n for n in graph["nodes"] if n.get("type") == "ImageFromBatch")
-        assert batch["widgets_values"][0] == 119
+        if prefix.endswith("_ltx_video"):
+            assert batch["widgets_values"][0] == 120
+        else:
+            assert batch["widgets_values"][0] == 119
         load = next(n for n in graph["nodes"] if n.get("type") == "LoadImage")
         assert load["widgets_values"][0] == "example.png"
 
@@ -389,32 +473,106 @@ def test_no_long_latents_in_shorts() -> None:
                 continue
             values = node.get("widgets_values") or []
             length = int(values[2] if node["type"] != "LTXVEmptyLatentAudio" else values[0])
-            assert length == 120, (path.name, node["type"], length)
+            if node["type"] in ("LTXVImgToVideo", "LTXVEmptyLatentAudio", "EmptyLTXVLatentVideo"):
+                assert length == 121, (path.name, node["type"], length)
+            else:
+                assert length == 120, (path.name, node["type"], length)
             assert length < 241
 
 
 def test_bible_graphs_are_one_click_klein_plus_ltx() -> None:
     for film, slug in FILMS:
+        parsed = parse_shots_yaml(_path(film).read_text(encoding="utf-8"))
+        plate_path = lab_json(PLATES[film])
+        plate = json.loads(plate_path.read_text(encoding="utf-8"))
+        plate_text = plate_path.read_text(encoding="utf-8")
         path = lab_json(BIBLES[film])
         graph = json.loads(path.read_text(encoding="utf-8"))
         text = path.read_text(encoding="utf-8")
-        parsed = parse_shots_yaml(_path(film).read_text(encoding="utf-8"))
-        assert "flux-2-klein-4b-fp8.safetensors" in text
-        assert "qwen_3_4b.safetensors" in text
-        assert "flux2-vae.safetensors" in text
-        assert '"flux2"' in text
+
+        # Klein identity plate: the only graph of the pair that loads Klein.
+        assert "flux-2-klein-4b-fp8.safetensors" in plate_text
+        assert "qwen_3_4b.safetensors" in plate_text
+        assert "flux2-vae.safetensors" in plate_text
+        assert '"flux2"' in plate_text
+        assert (
+            "ltx-2.5-22b-distilled-transformer-comfy-int8-convrot.safetensors"
+            not in plate_text
+        )
+        plate_unets = [n["widgets_values"][0] for n in plate["nodes"] if n.get("type") == "UNETLoader"]
+        assert plate_unets == ["flux-2-klein-4b-fp8.safetensors"], plate_path.name
+        assert not any(
+            n.get("type")
+            in ("LTXVImgToVideo", "VHS_VideoCombine", "EZFilmConcat", "LoadImage")
+            for n in plate["nodes"]
+        ), plate_path.name
+        latent = next(n for n in plate["nodes"] if n.get("type") == "EmptyFlux2LatentImage")
+        assert latent["widgets_values"][0] == 1280
+        assert latent["widgets_values"][1] == 704
+        assert latent["widgets_values"][2] == 1
+        klein_sampler = next(
+            n
+            for n in plate["nodes"]
+            if n.get("type") == "KSampler" and n["widgets_values"][2] == 4
+        )
+        assert klein_sampler["widgets_values"][0] == 42
+        assert klein_sampler["widgets_values"][3] == 1.0
+        enhance = next(n for n in plate["nodes"] if n.get("type") == "EZKleinPromptEnhance")
+        ev = enhance["widgets_values"]
+        ident = ev[1] if len(ev) >= 7 else ev[0]
+        eflag = ev[2] if len(ev) >= 7 else ev[1]
+        emode = ev[3] if len(ev) >= 7 else ev[2]
+        assert ident == parsed["identity"]
+        assert eflag is False
+        if film == "go-see":
+            assert emode == "t2i"
+            assert "staff" not in str(ident).lower()
+        else:
+            assert emode == "identity"
+        plate_neg = [n for n in plate["nodes"] if n.get("type") == "EZNegativePromptEnhance"]
+        assert len(plate_neg) == 1, plate_path.name
+        assert all(n["widgets_values"][1] is True for n in plate_neg)
+        identity = next(
+            n
+            for n in plate["nodes"]
+            if n.get("type") == "SaveImage"
+            and n["widgets_values"][0] == f"ez_{slug}_plate"
+        )
+        assert identity["widgets_values"][0] == f"ez_{slug}_plate"
+        plate_note = next(n for n in plate["nodes"] if n.get("type") == "Note")
+        plate_note_body = plate_note["widgets_values"][0]
+        assert "Queue **once**" in plate_note_body
+        assert f"ez_{slug}_plate_00001_.png" in plate_note_body
+        if film == "go-see":
+            klein_neg = next(
+                n
+                for n in plate["nodes"]
+                if n.get("type") == "CLIPTextEncode" and n.get("title") == "Negative"
+            )
+            klein_neg_text = str(klein_neg["widgets_values"][0])
+            assert "handlebar grip" in klein_neg_text
+            assert "staff" in klein_neg_text
+            assert "carried object" in klein_neg_text
+
+        # LTX print pass: the only graph of the pair that loads LTX.
         assert "ltx-2.5-22b-distilled-transformer-comfy-int8-convrot.safetensors" in text
+        assert "flux-2-klein-4b-fp8.safetensors" not in text
+        assert len([n for n in graph["nodes"] if n.get("type") == "UNETLoader"]) == 1, path.name
         printers = [n for n in graph["nodes"] if n.get("type") == "LTXVImgToVideo"]
         assert len(printers) == 18, (path.name, len(printers))
         assert all(n.get("mode") == 0 for n in printers)
         assert all(n["widgets_values"][0] == 1280 for n in printers)
         assert all(n["widgets_values"][1] == 704 for n in printers)
-        assert all(n["widgets_values"][2] == 120 for n in printers)
+        assert all(n["widgets_values"][2] == 121 for n in printers)
         assert any(n.get("type") == "LTXVAudioVAEDecode" for n in graph["nodes"])
-        assert any(n.get("type") == "EZUnloadModels" for n in graph["nodes"])
+        assert not any(n.get("type") == "EZUnloadModels" for n in graph["nodes"]), path.name
+        assert not any(
+            n.get("type") == "EZKleinPromptEnhance" for n in graph["nodes"]
+        ), path.name
         concat = next(n for n in graph["nodes"] if n.get("type") == "EZFilmConcat")
         assert concat["widgets_values"][0] == film
-        assert len(concat["widgets_values"]) >= 3
+        assert len(concat["widgets_values"]) >= 4
+        assert concat["widgets_values"][3] == 0
         title = (concat.get("title") or "").lower()
         assert "play" in title or "preview" in title or "download" in title
         if film == "go-see":
@@ -422,13 +580,14 @@ def test_bible_graphs_are_one_click_klein_plus_ltx() -> None:
             assert concat["pos"][0] < 400
         else:
             assert concat["widgets_values"][2] == 0
-        identity = next(
-            n
-            for n in graph["nodes"]
-            if n.get("type") == "SaveImage"
-            and n["widgets_values"][0] == f"ez_{slug}_identity"
-        )
-        assert identity["widgets_values"][0] == f"ez_{slug}_identity"
+        ltx_neg = next(n for n in graph["nodes"] if n.get("id") == 104)
+        neg = str(ltx_neg["widgets_values"][0])
+        if film == "go-see":
+            assert "wingsuit handlebar" in neg
+            assert "staff" in neg
+            assert "carried object" in neg
+        else:
+            assert "wingsuit handlebar" not in neg
         vhs_nodes = [n for n in graph["nodes"] if n.get("type") == "VHS_VideoCombine"]
         assert len(vhs_nodes) == 18
         prefixes = {n["widgets_values"]["filename_prefix"] for n in vhs_nodes}
@@ -438,24 +597,40 @@ def test_bible_graphs_are_one_click_klein_plus_ltx() -> None:
             assert node["widgets_values"]["save_output"] is True
             audio = next(i for i in node["inputs"] if i.get("name") == "audio")
             assert audio.get("link") is not None
-        assert not any(n.get("type") == "LoadImage" for n in graph["nodes"])
+        # Plate -> shot seam is one file on disk: the plate's SaveImage prefix is
+        # the PNG this pass loads as the start image of shot 1.
+        loads = [n for n in graph["nodes"] if n.get("type") == "LoadImage"]
+        assert len(loads) == 1, path.name
+        load = loads[0]
+        assert load.get("title") == "Load identity plate"
+        assert load["id"] == 51
+        assert load["widgets_values"][0] == f"ez_{slug}_plate.png"
+        assert load["widgets_values"][0] == f"{identity['widgets_values'][0]}.png"
         ltx_enh = [n for n in graph["nodes"] if n.get("type") == "EZLTXPromptEnhance"]
         assert len(ltx_enh) == 18
-        klein_sampler = next(
-            n
-            for n in graph["nodes"]
-            if n.get("type") == "KSampler" and n["widgets_values"][2] == 4
+        assert all(
+            (n["widgets_values"][2] if len(n["widgets_values"]) >= 8 else n["widgets_values"][1])
+            is False
+            for n in ltx_enh
         )
-        assert klein_sampler["widgets_values"][0] == 42
-        assert klein_sampler["widgets_values"][3] == 1.0
-        enhance = next(n for n in graph["nodes"] if n.get("type") == "EZKleinPromptEnhance")
-        assert enhance["widgets_values"][0] == parsed["identity"]
-        assert all(n["widgets_values"][1] is False for n in ltx_enh)
-        assert enhance["widgets_values"][1] is False
-        if film == "go-see":
-            assert enhance["widgets_values"][2] == "t2i"
-        else:
-            assert enhance["widgets_values"][2] == "identity"
+        # The Klein enhance node stayed on the plate, so the identity paragraph
+        # rides into every shot enhance as context from EZSamplePrompt instead.
+        context = next(n for n in graph["nodes"] if n.get("type") == "EZSamplePrompt")
+        assert context.get("title") == "Identity context"
+        assert context["widgets_values"][1] == parsed["identity"]
+        context_links = {
+            int(link)
+            for out in (context.get("outputs") or [])
+            for link in (out.get("links") or [])
+        }
+        for node in ltx_enh:
+            ctx_input = next(
+                i for i in node.get("inputs") or [] if i.get("name") == "context"
+            )
+            assert ctx_input.get("link") in context_links, (path.name, node.get("title"))
+        neg_enh = [n for n in graph["nodes"] if n.get("type") == "EZNegativePromptEnhance"]
+        assert len(neg_enh) == 1, path.name
+        assert all(n["widgets_values"][1] is True for n in neg_enh)
         ltx_pos = [
             n
             for n in graph["nodes"]
@@ -465,23 +640,95 @@ def test_bible_graphs_are_one_click_klein_plus_ltx() -> None:
         baked = {n["widgets_values"][0] for n in ltx_pos}
         expected_ltx = {s["ltx_i2v"] for s in parsed["shots"]}
         assert baked == expected_ltx
-        latent = next(n for n in graph["nodes"] if n.get("type") == "EmptyFlux2LatentImage")
-        assert latent["widgets_values"][0] == 1280
-        assert latent["widgets_values"][1] == 704
-        assert latent["widgets_values"][2] == 1
         last_saves = [
             n
             for n in graph["nodes"]
-            if n.get("type") == "SaveImage" and n.get("title") == "Save last frame"
+            if n.get("type") == "SaveImage"
+            and re.fullmatch(r"Save last frame(?: \d+)?", str(n.get("title") or ""))
         ]
         assert len(last_saves) == 18
+        # Each shot's writer has to read apart on the canvas: the graph numbers
+        # the repeats, so 18 nodes means 18 distinct titles.
+        assert len({str(n.get("title") or "") for n in last_saves}) == 18, path.name
         note = next(n for n in graph["nodes"] if n.get("type") == "Note")
         body = note["widgets_values"][0]
-        assert "Queue once" in body or "Queue **once**" in body
-        assert "concat-shots.sh" in body
+        assert f"Queue **{PLATES[film]}** once" in body
+        assert "Queue this app once" in body
+        assert "concat-shots" in body
         assert "already on disk" in body
         assert f"ez_{slug}_90s.mp4" in body
         mmap = next(n for n in graph["nodes"] if n.get("type") == "MarkdownNote")
         table = mmap["widgets_values"][0]
-        assert "120" in table
+        assert "121" in table
         assert "90" in table
+
+
+def test_long_film_act_graphs() -> None:
+    for film, slug in LONG:
+        parsed = parse_shots_yaml(_path(film).read_text(encoding="utf-8"))
+        for act in range(1, 6):
+            rel = f"film/{film}/act-0{act}"
+            graph = json.loads(lab_json(rel).read_text(encoding="utf-8"))
+            unets = [n for n in graph["nodes"] if n.get("type") == "UNETLoader"]
+            assert [n["widgets_values"][0] for n in unets] == [
+                "ltx-2.5-22b-distilled-transformer-comfy-int8-convrot.safetensors"
+            ], rel
+            assert not any(
+                n.get("type") in ("EZUnloadModels", "EZKleinPromptEnhance")
+                for n in graph["nodes"]
+            ), rel
+            assert all((n.get("mode") or 0) == 0 for n in graph["nodes"]), rel
+            printers = [n for n in graph["nodes"] if n.get("type") == "LTXVImgToVideo"]
+            assert len(printers) == 18, rel
+            concat = next(n for n in graph["nodes"] if n.get("type") == "EZFilmConcat")
+            assert concat["widgets_values"][0] == film
+            assert concat["widgets_values"][3] == act
+            offset = (act - 1) * 18
+            vhs = [n for n in graph["nodes"] if n.get("type") == "VHS_VideoCombine"]
+            prefixes = {n["widgets_values"]["filename_prefix"] for n in vhs}
+            expected = {
+                f"{s['prefix']}_ltx_video" for s in parsed["shots"][offset : offset + 18]
+            }
+            assert prefixes == expected, rel
+            ltx_enh = [n for n in graph["nodes"] if n.get("type") == "EZLTXPromptEnhance"]
+            assert len(ltx_enh) == 18, rel
+            context = next(n for n in graph["nodes"] if n.get("type") == "EZSamplePrompt")
+            assert context.get("title") == "Identity context", rel
+            assert context["widgets_values"][1] == parsed["identity"], rel
+            context_links = {
+                int(link)
+                for out in (context.get("outputs") or [])
+                for link in (out.get("links") or [])
+            }
+            for node in ltx_enh:
+                ctx_input = next(
+                    i for i in node.get("inputs") or [] if i.get("name") == "context"
+                )
+                assert ctx_input.get("link") in context_links, (rel, node.get("title"))
+            loads = [n for n in graph["nodes"] if n.get("type") == "LoadImage"]
+            assert len(loads) == 1, rel
+            load = loads[0]
+            assert load["id"] == 51, rel
+            if act == 1:
+                # Act 1 starts from the Klein still film/<series>/plate writes.
+                assert load["title"] == "Load identity plate", rel
+                assert load["widgets_values"][0] == f"ez_{slug}_plate.png", rel
+                plate = json.loads(
+                    lab_json(f"film/{film}/00-plate").read_text(encoding="utf-8")
+                )
+                plate_saves = [n for n in plate["nodes"] if n.get("type") == "SaveImage"]
+                assert [n["widgets_values"][0] for n in plate_saves] == [
+                    f"ez_{slug}_plate"
+                ], rel
+            else:
+                assert load["title"] == "Load previous act last frame", rel
+                prev = parsed["shots"][offset - 1]["prefix"]
+                assert load["widgets_values"][0] == f"{prev}_last.png", rel
+            extra = graph.get("extra") or {}
+            assert extra.get("lab_rel") == rel
+            assert extra.get("lab_act") == act
+            app_mode = extra.get("lab_app_mode") or {}
+            assert app_mode.get("occupancy") == "ltx", rel
+            assert app_mode.get("handoff") == (
+                [f"film/{film}/act-0{act + 1}"] if act < 5 else []
+            ), rel

@@ -39,6 +39,7 @@ FROZEN_MANAGE_VERBS=(
   stop
   restart
   logs
+  report-bug
   download-models
   download-podcast
   download-dub
@@ -53,10 +54,12 @@ FROZEN_MANAGE_VERBS=(
   film-proxies
   take-promote
   promote-workflow
+  album-render
   download-restore
   download-3d
   blender
   export-guides
+  blender-stills
   house-views
   shot-sheet
   overlay-qc
@@ -71,6 +74,17 @@ FROZEN_MANAGE_VERBS=(
   disk-wizard
   asset-ls
   audio-still-video
+  occupancy
+  blender-mcp
+  research-mcp
+  studio-mcp
+  blender-llm
+  download-llm
+  llm-sidecar
+  blender-install
+  setup-client
+  onboard
+  spark-ui
 )
 
 @test "cmd_disk_wizard --plan is read-only" {
@@ -89,10 +103,32 @@ FROZEN_MANAGE_VERBS=(
   [ "${status}" -eq 0 ]
   run type cmd_house_views
   [ "${status}" -eq 0 ]
+  run type cmd_blender_stills
+  [ "${status}" -eq 0 ]
 }
 
 @test "audio-still-video verb dispatches" {
   run type cmd_audio_still_video
+  [ "${status}" -eq 0 ]
+}
+
+@test "setup-client onboard spark-ui verbs dispatch" {
+  run type cmd_setup_client
+  [ "${status}" -eq 0 ]
+  run type cmd_onboard
+  [ "${status}" -eq 0 ]
+  run type cmd_spark_ui
+  [ "${status}" -eq 0 ]
+}
+
+@test "creator asset verbs dispatch" {
+  run type cmd_export_song
+  [ "${status}" -eq 0 ]
+  run type cmd_icon_pack
+  [ "${status}" -eq 0 ]
+  run type cmd_watch_face
+  [ "${status}" -eq 0 ]
+  run type cmd_tones_pack
   [ "${status}" -eq 0 ]
 }
 
@@ -178,6 +214,8 @@ FROZEN_MANAGE_VERBS=(
   [ "${status}" -eq 0 ]
   run bash -c "DOWNLOAD_LIMIT=off LAB_MOCK_HF_DOWNLOAD=1 bash \"${MANAGE_SH}\" download-models"
   [ "${status}" -eq 0 ]
+  [[ "${output}" == *"══ 1/4 ══"* ]]
+  [[ "${output}" == *"══ 4/4 ══"* ]]
 }
 
 @test "manage setup creates env and models under LAB_NO_SUDO" {
@@ -194,7 +232,7 @@ FROZEN_MANAGE_VERBS=(
   # cmd_setup uses global REPO_ROOT; override for this test
   REPO_ROOT="${fake_root}"
   export REPO_ROOT
-  # lab_compose_file will miss compose — doctor will fail compose check.
+  # lab_compose_file will miss compose - doctor will fail compose check.
   # Provide minimal compose path structure for doctor.
   mkdir -p "${fake_root}/docker"
   echo 'services: {}' >"${fake_root}/docker/docker-compose.yml"
@@ -265,6 +303,8 @@ FROZEN_MANAGE_VERBS=(
   [[ "${output}" == *"setup"* ]]
   [[ "${output}" == *"clear-hf-locks"* ]]
   [[ "${output}" == *"print-shot"* ]]
+  [[ "${output}" == *"Start studio stack detached"* ]]
+  [[ "${output}" == *"not tied to this shell"* ]]
   run cmd_print_shot --help
   [ "${status}" -eq 0 ]
   run cmd_film_resume
@@ -282,9 +322,40 @@ FROZEN_MANAGE_VERBS=(
   run cmd_download_3d --help
   [ "${status}" -eq 0 ]
   [[ "${output}" == *"trellis2"* ]]
+  run cmd_occupancy --help
+  [ "${status}" -eq 0 ]
+  [[ "${output}" == *"blender-desk"* ]]
+  [[ "${output}" == *"llm-desk"* ]]
+  run cmd_download_llm --help
+  [ "${status}" -eq 0 ]
+  [[ "${output}" == *"qwen36-35b-a3b"* ]]
+  run cmd_llm_sidecar --help
+  [ "${status}" -eq 0 ]
+  [[ "${output}" == *"llm-desk"* ]]
+  run cmd_blender_mcp --help
+  [ "${status}" -eq 0 ]
+  run cmd_research_mcp --help
+  [ "${status}" -eq 0 ]
+  run cmd_studio_mcp --help
+  [ "${status}" -eq 0 ]
+  [[ "${output}" == *"execute_code"* ]] || [[ "${output}" == *"No execute_code"* ]]
+  run cmd_edit_mcp --help
+  [ "${status}" -eq 0 ]
+  [[ "${output}" == *"execute_code"* ]] || [[ "${output}" == *"No execute_code"* ]]
+  run cmd_agent_model --help
+  [ "${status}" -eq 0 ]
+  [[ "${output}" == *"agent-model.sh status"* ]]
+  run cmd_blender_llm --help
+  [ "${status}" -eq 0 ]
   run cmd_blender --help
   [ "${status}" -eq 0 ]
   [[ "${output}" == *"host Blender"* ]]
+  run type cmd_blender_install
+  [ "${status}" -eq 0 ]
+  run cmd_blender_install --help
+  [ "${status}" -eq 0 ]
+  [[ "${output}" == *"Host apt"* ]]
+  [[ "${output}" == *"Dockerfile"* ]]
   run cmd_export_guides --help
   [ "${status}" -eq 0 ]
   [[ "${output}" == *"guide pack"* || "${output}" == *"1280x704"* ]]
@@ -326,6 +397,8 @@ FROZEN_MANAGE_VERBS=(
   export LAB_MOCK_DISK_FREE_GIB=100
   run cmd_start
   [ "${status}" -eq 0 ]
+  [[ "${output}" == *"not tied to this shell"* ]]
+  [[ "${output}" == *"Detached"* ]]
   run cmd_stop
   [ "${status}" -eq 0 ]
   run cmd_restart
@@ -396,7 +469,7 @@ FROZEN_MANAGE_VERBS=(
   [[ -z ${tgt} || ${tgt} != /* ]]
   tgt="$(readlink "${MODELS_DIR}/comfy/onnx/kokoro-v1.0.onnx" || true)"
   [[ -z ${tgt} || ${tgt} != /* ]]
-  # Wipe comfy links only — cache hit + link_into_comfy should restore
+  # Wipe comfy links only - cache hit + link_into_comfy should restore
   rm -f "${MODELS_DIR}/comfy/vae/flux2-vae.safetensors"
   run cmd_download_models
   [ "${status}" -eq 0 ]
@@ -441,7 +514,27 @@ FROZEN_MANAGE_VERBS=(
   [[ "${output}" == *"faster-whisper"* ]]
   [[ "${output}" == *"--no-deps"* || "$(cat "${TEST_TMP_DIR}/docker_calls.log")" == *"--no-deps"* ]]
   grep -q 'faster-whisper' "${TEST_TMP_DIR}/docker_calls.log"
+  grep -q 'from llama_cpp import Llama' "${TEST_TMP_DIR}/docker_calls.log"
   grep -q -- '--no-deps' "${TEST_TMP_DIR}/docker_calls.log"
+  grep -q -- '--force-reinstall' "${TEST_TMP_DIR}/docker_calls.log"
+  grep -q 'resemble-ai/chatterbox' "${TEST_TMP_DIR}/docker_calls.log"
+  grep -q 'setuptools<82' "${TEST_TMP_DIR}/docker_calls.log"
+  run grep -F 'install_llama_cpp_runtime_wheel' "${MANAGE_SH}"
+  [ "${status}" -eq 0 ]
+  run grep -F 'comfy_volume_python' "${MANAGE_SH}"
+  [ "${status}" -eq 0 ]
+  run grep -F 'LLAMA_CPP_CPU_VERSION="0.3.38"' \
+    "${REPO_ROOT}/docker/install-comfy/llama-cpp-cpu.sh"
+  [ "${status}" -eq 0 ]
+  run grep -F 'llama-cpp-python==' \
+    "${REPO_ROOT}/docker/install-comfy/llama-cpp-cpu.sh"
+  [ "${status}" -eq 0 ]
+  if grep -E 'cu11|cu12|cu13' "${TEST_TMP_DIR}/docker_calls.log"; then
+    return 1
+  fi
+  run chatterbox_tts_zip_url
+  [ "${status}" -eq 0 ]
+  [[ "${output}" == *"resemble-ai/chatterbox/archive"* ]]
   if grep -E 'faster-whisper chatterbox-tts' "${TEST_TMP_DIR}/docker_calls.log"; then
     return 1
   fi
@@ -450,11 +543,40 @@ FROZEN_MANAGE_VERBS=(
   [[ "${output}" == *"WhisperModel"* || "${output}" == *"import"* ]]
 }
 
+@test "install_qwen3tts_runtime_wheel extras then --no-deps" {
+  touch "${TEST_TMP_DIR}/compose_running"
+  : >"${TEST_TMP_DIR}/docker_calls.log"
+  run install_qwen3tts_runtime_wheel
+  [ "${status}" -eq 0 ]
+  [[ "${output}" == *"qwen-tts"* || "$(cat "${TEST_TMP_DIR}/docker_calls.log")" == *"qwen-tts"* ]]
+  grep -q 'einops' "${TEST_TMP_DIR}/docker_calls.log"
+  grep -q 'soundfile' "${TEST_TMP_DIR}/docker_calls.log"
+  grep -q -- '--no-deps' "${TEST_TMP_DIR}/docker_calls.log"
+  grep -q 'qwen-tts' "${TEST_TMP_DIR}/docker_calls.log"
+  if grep -E 'transformers==4.57.3' "${TEST_TMP_DIR}/docker_calls.log"; then
+    return 1
+  fi
+  run grep -F 'install_qwen3tts_runtime_wheel' "${MANAGE_SH}"
+  [ "${status}" -eq 0 ]
+  run qwen_tts_wheel
+  [ "${output}" = "qwen-tts" ]
+}
+
 @test "doctor warns when comfy layout is not writable" {
   mkdir -p "${MODELS_DIR}/comfy"
   chmod a-w "${MODELS_DIR}/comfy"
   run cmd_doctor
   chmod u+w "${MODELS_DIR}/comfy" 2>/dev/null || true
+  [ "${status}" -eq 0 ]
+  [[ "${output}" == *"not writable"* ]]
+  [[ "${output}" == *"sudo-heal"* ]]
+}
+
+@test "doctor warns when COMFY_OUTPUT_DIR nested layout is not writable" {
+  mkdir -p "${COMFY_OUTPUT_DIR}/comfy-user/default/workflows/_user"
+  chmod a-w "${COMFY_OUTPUT_DIR}/comfy-user/default/workflows/_user"
+  run cmd_doctor
+  chmod -R u+w "${COMFY_OUTPUT_DIR}/comfy-user" 2>/dev/null || true
   [ "${status}" -eq 0 ]
   [[ "${output}" == *"not writable"* ]]
   [[ "${output}" == *"sudo-heal"* ]]
@@ -529,4 +651,167 @@ FROZEN_MANAGE_VERBS=(
   [ "${status}" -eq 0 ]
   [[ ! -f "${MODELS_DIR}/.cache/huggingface/download/blob.incomplete" ]]
   [[ "${output}" == *"drop"* || "${output}" == *"incomplete"* || "${output}" == *"lab workflow weights ready"* ]]
+}
+
+@test "manage: cmd_update_stack delegates to the utility and prints its usage" {
+  local util="${REPO_ROOT}/scripts/utilities/update-stack.sh"
+  [ -x "${util}" ]
+  run cmd_update_stack --help
+  [ "${status}" -eq 0 ]
+  # The usage must state the rule that matters: the lane follows the branch.
+  [[ "${output}" == *"usage: update-stack"* ]]
+  [[ "${output}" == *"from the branch currently checked out"* ]]
+  [[ "${output}" == *"--dry-run"* ]]
+  [[ "${output}" == *"--allow-dirty"* ]]
+  [[ "${output}" == *"another lane"* ]]
+}
+
+@test "manage: help advertises update-stack next to restart" {
+  run cmd_help
+  [ "${status}" -eq 0 ]
+  [[ "${output}" == *"update-stack"* ]]
+  [[ "${output}" == *"Redeploy from the checked-out branch"* ]]
+}
+
+@test "manage: REPO_ROOT is the checkout while SCRIPT_DIR is the exec'd tree" {
+  run bash -c "unset REPO_ROOT BUILD_WORKSPACE_DIRECTORY; source '${MANAGE_SH}'; \
+printf 'REPO_ROOT=%s\nSCRIPT_DIR=%s\n' \"\${REPO_ROOT}\" \"\${SCRIPT_DIR}\""
+  [ "${status}" -eq 0 ]
+  [[ "${output}" == *"REPO_ROOT=${REPO_ROOT}"* ]]
+  [[ "${output}" == *"SCRIPT_DIR=${REPO_ROOT}/scripts"* ]]
+  [[ -f ${REPO_ROOT}/MODULE.bazel ]]
+}
+
+@test "manage: REPO_ROOT comes from bazel_checkout_root and lib from SCRIPT_DIR" {
+  run grep -F 'REPO_ROOT="$(bazel_checkout_root)"' "${MANAGE_SH}"
+  [ "${status}" -eq 0 ]
+  run grep -F 'source "${SCRIPT_DIR}/lib/common.sh"' "${MANAGE_SH}"
+  [ "${status}" -eq 0 ]
+  run grep -F 'REPO_ROOT="$(cd "${SCRIPT_DIR}/..' "${MANAGE_SH}"
+  [ "${status}" -ne 0 ]
+}
+
+@test "manage: doctor prints the compose file from the checkout" {
+  run bash "${MANAGE_SH}" doctor
+  [ "${status}" -eq 0 ]
+  [[ "${output}" == *"compose file: ${REPO_ROOT}/docker/docker-compose.yml"* ]]
+  [[ "${output}" != *"bazel-out"* ]]
+}
+
+# ---------------------------------------------------------------------------
+# report-bug: the CLI / bazelisk bug handoff (scripts/lib/bug_report.sh)
+# ---------------------------------------------------------------------------
+
+@test "report-bug prints the markdown template on stdout only" {
+  export EZ_BUG_REPORT_DIR="${TEST_TMP_DIR}/reports"
+  run bash -c "'${MANAGE_SH}' report-bug --surface bazel \
+    --command 'bazelisk test //:validate' --exit 1 2>/dev/null"
+  [ "${status}" -eq 0 ]
+  [[ "${output}" == '## What happened'* ]]
+  [[ "${output}" == *'## Environment'* ]]
+  [[ "${output}" == *'bazelisk test //:validate'* ]]
+  [[ "${output}" != *'[ez-comfy][BUG]'* ]]
+}
+
+@test "report-bug names the saved template and the prefilled URL on stderr" {
+  export EZ_BUG_REPORT_DIR="${TEST_TMP_DIR}/reports"
+  run bash -c "'${MANAGE_SH}' report-bug --surface cli \
+    --command 'manage.sh start' --exit 1 2>&1 >/dev/null"
+  [ "${status}" -eq 0 ]
+  [[ "${output}" == *'[ez-comfy][BUG] Template saved:'* ]]
+  [[ "${output}" == *'Open on GitHub: https://github.com/'*'/issues/new?'* ]]
+  run bash -c "find '${TEST_TMP_DIR}/reports' -name '*.md' -type f | wc -l"
+  [ "${output}" = "1" ]
+}
+
+@test "report-bug puts --title in the URL and the saved file name" {
+  export EZ_BUG_REPORT_DIR="${TEST_TMP_DIR}/reports"
+  run bash -c "'${MANAGE_SH}' report-bug --title 'Disk wizard divides by zero' 2>&1 >/dev/null"
+  [ "${status}" -eq 0 ]
+  [[ "${output}" == *'Disk+wizard+divides+by+zero'* ]]
+  [[ "${output}" == *'disk-wizard-divides-by-zero.md'* ]]
+}
+
+@test "report-bug rejects a bad flag, a non-numeric exit, and an unreadable log" {
+  run bash "${MANAGE_SH}" report-bug --bogus
+  [ "${status}" -eq 2 ]
+  run bash "${MANAGE_SH}" report-bug --exit not-a-number
+  [ "${status}" -eq 2 ]
+  run bash "${MANAGE_SH}" report-bug --log "${TEST_TMP_DIR}/missing.log"
+  [ "${status}" -eq 2 ]
+}
+
+@test "report-bug attaches a log tail when one is given" {
+  export EZ_BUG_REPORT_DIR="${TEST_TMP_DIR}/reports"
+  printf 'boom line\n' > "${TEST_TMP_DIR}/gate.log"
+  run bash -c "'${MANAGE_SH}' report-bug --log '${TEST_TMP_DIR}/gate.log' 2>/dev/null"
+  [ "${status}" -eq 0 ]
+  [[ "${output}" == *'## Command output'* ]]
+  [[ "${output}" == *'boom line'* ]]
+}
+
+@test "a failing verb stays quiet when stderr is not a terminal" {
+  run bash -c "'${MANAGE_SH}' download-models --limit bogus 2>&1"
+  [ "${status}" -ne 0 ]
+  [[ "${output}" != *'[ez-comfy][BUG]'* ]]
+}
+
+@test "EZ_BUG_HINT=1 forces the hint even with stderr redirected" {
+  export EZ_BUG_REPORT_DIR="${TEST_TMP_DIR}/reports"
+  run bash -c "EZ_BUG_HINT=1 '${MANAGE_SH}' download-models --limit bogus 2>&1"
+  [ "${status}" -ne 0 ]
+  [[ "${output}" == *'[ez-comfy][BUG] Template saved:'* ]]
+  [[ "${output}" == *'Re-file it: bazelisk run //:manage -- report-bug'* ]]
+}
+
+@test "an unknown verb exits 1 without offering a bug template" {
+  run bash -c "EZ_BUG_HINT=1 '${MANAGE_SH}' no-such-verb 2>&1"
+  [ "${status}" -eq 1 ]
+  [[ "${output}" != *'[ez-comfy][BUG]'* ]]
+}
+
+@test "the banned H3 refusal exits 1 without offering a bug template" {
+  run bash -c "EZ_BUG_HINT=1 '${MANAGE_SH}' download-h3 2>&1"
+  [ "${status}" -eq 1 ]
+  [[ "${output}" != *'[ez-comfy][BUG]'* ]]
+}
+
+@test "cmd_report_bug is a callable function, not only a dispatcher arm" {
+  export EZ_BUG_REPORT_DIR="${TEST_TMP_DIR}/fn-reports"
+  run bash -c "source '${MANAGE_SH}'; cmd_report_bug --surface tui --title 'TUI paint threw' --exit 3 2>&1 >/dev/null"
+  [ "$status" -eq 0 ]
+  local saved
+  saved="$(printf '%s\n' "${output}" | sed -n 's/.*Template saved: //p' | head -n 1)"
+  [ -n "${saved}" ]
+  [ -f "${saved}" ]
+  [[ "${saved}" == "${EZ_BUG_REPORT_DIR}/"* ]]
+  run cat "${saved}"
+  [[ ${output} == *'exited with status 3'* ]]
+  [[ ${output} == *'## Environment'* ]]
+}
+
+@test "the CLI handoff is wired to the verb and the EXIT trap" {
+  grep -qE '^cmd_report_bug\(\)' "${MANAGE_SH}"
+  grep -qE '^_ez_cli_exit_trap\(\)' "${MANAGE_SH}"
+  grep -qF 'report-bug) cmd_report_bug "$@" ;;' "${MANAGE_SH}"
+  grep -qF "trap '_ez_cli_exit_trap \$?' EXIT" "${MANAGE_SH}"
+}
+
+@test "_ez_cli_exit_trap hints once for a failing status and never for zero" {
+  export EZ_BUG_REPORT_DIR="${TEST_TMP_DIR}/trap-reports"
+  run bash -c "source '${MANAGE_SH}'; EZ_BUG_HINT=1; unset EZ_BUG_HINT_SHOWN; EZ_CLI_COMMAND='manage.sh start'; _ez_cli_exit_trap 4; printf 'rc=%s shown=%s\n' \"\$?\" \"\${EZ_BUG_HINT_SHOWN}\" 2>&1"
+  [[ ${output} == *'[ez-comfy][BUG] Template saved:'* ]]
+  [[ ${output} == *'--surface cli'* ]]
+  [[ ${output} == *'--exit 4'* ]]
+  [[ ${output} == *'shown=1'* ]]
+  local saved
+  saved="$(printf '%s\n' "${output}" | sed -n 's/.*Template saved: //p' | head -n 1)"
+  [ -f "${saved}" ]
+  run cat "${saved}"
+  [[ ${output} == *'manage.sh start'* ]]
+  [[ ${output} == *'exited with status 4'* ]]
+
+  run bash -c "source '${MANAGE_SH}'; EZ_BUG_HINT=1; unset EZ_BUG_HINT_SHOWN; _ez_cli_exit_trap 0; printf 'shown=[%s]\n' \"\${EZ_BUG_HINT_SHOWN:-}\" 2>&1"
+  [[ ${output} != *'[ez-comfy][BUG]'* ]]
+  [[ ${output} == *'shown=[]'* ]]
 }

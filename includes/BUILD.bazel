@@ -1,0 +1,11 @@
+"""Package purpose: Docs-site JSON includes (command builder + glossary)."""
+
+package(default_visibility = ["//visibility:public"])
+
+filegroup(
+    name = "includes",
+    srcs = [
+        "command-builder.json",
+        "glossary.json",
+    ],
+)

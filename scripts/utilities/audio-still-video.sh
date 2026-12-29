@@ -10,8 +10,8 @@
 #   +faststart so YouTube ingest accepts a still-image video.
 #
 # Usage:
-#   ./scripts/utilities/audio-still-video.sh status [--json]
-#   ./scripts/utilities/audio-still-video.sh run --audio FILE --image FILE [--out FILE]
+#   bazelisk run //scripts:run-utility -- audio-still-video status [--json]
+#   bazelisk run //scripts:run-utility -- audio-still-video run --audio FILE --image FILE [--out FILE]
 #       [--size 1920x1080|1280x720|1080x1920] [--fit letterbox|crop|stretch]
 #       [--loudnorm off|youtube] [--dry-run]
 #
@@ -336,7 +336,7 @@ cmd_status() {
     log "audio-still-video size=${SIZE} fit=${FIT} loudnorm=${LOUDNORM} ffmpeg=${has}"
   fi
   if [[ ${has} != "true" ]]; then
-    err "ffmpeg missing — still-video will not silently skip"
+    err "ffmpeg missing - still-video will not silently skip"
     return 1
   fi
   return 0
@@ -383,8 +383,8 @@ cmd_run() {
   fi
   parent="$(dirname "${OUT_FILE}")"
   mkdir -p "${parent}"
-  log "mux ${IMAGE_FILE} + ${AUDIO_FILE} → ${OUT_FILE} (size=${SIZE} fit=${FIT})"
-  if ! "${FFMPEG_ARGV[@]}"; then
+  log "mux ${IMAGE_FILE} + ${AUDIO_FILE} -> ${OUT_FILE} (size=${SIZE} fit=${FIT})"
+  if ! run_ffmpeg_logged "mux still+audio -> ${OUT_FILE}" -- "${FFMPEG_ARGV[@]}"; then
     err "ffmpeg still-video failed for ${AUDIO_FILE} (not skipped)"
     return 1
   fi

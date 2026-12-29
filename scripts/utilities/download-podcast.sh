@@ -12,7 +12,7 @@
 #   Operators on the Spark host. Prefer manage.sh download-podcast.
 #
 # Usage:
-#   ./scripts/utilities/download-podcast.sh status|run|cleanup [--tier analog|acestep|chatterbox|qwen3tts|all] [--json]
+#   bazelisk run //scripts:run-utility -- download-podcast status|run|cleanup [--tier analog|acestep|chatterbox|qwen3tts|all] [--json]
 #
 # Environment:
 #   MODELS_DIR, HF_TOKEN, LAB_MOCK_HF_DOWNLOAD
@@ -78,7 +78,7 @@ tier_min_gb() {
     analog) echo 0 ;;
     acestep) echo 2 ;;
     chatterbox) echo 1 ;;
-    qwen3tts) echo 1 ;;
+    qwen3tts) echo 3 ;;
     *) echo 0 ;;
   esac
 }
@@ -106,7 +106,20 @@ tier_include_patterns() {
       printf '%s\n' "t3_turbo_v1.safetensors"
       ;;
     qwen3tts)
-      printf '%s\n' "model.safetensors"
+      # Official Base snapshot vendors the 12Hz tokenizer under speech_tokenizer/.
+      # model.safetensors alone cannot from_pretrained(local_files_only=True).
+      printf '%s\n' \
+        "model.safetensors" \
+        "config.json" \
+        "generation_config.json" \
+        "tokenizer_config.json" \
+        "vocab.json" \
+        "merges.txt" \
+        "preprocessor_config.json" \
+        "speech_tokenizer/config.json" \
+        "speech_tokenizer/configuration.json" \
+        "speech_tokenizer/preprocessor_config.json" \
+        "speech_tokenizer/model.safetensors"
       ;;
     *)
       return 0
@@ -314,13 +327,20 @@ link_into_comfy() {
   [[ -d ${dir} ]] || return 0
   while IFS= read -r f; do
     [[ -z ${f} ]] && continue
+    rel="${f#"${dir}"/}"
+    # Nested 12Hz tokenizer must stay in the snapshot (basename collision).
+    if [[ ${tier} == qwen3tts ]]; then
+      case "${rel}" in
+        speech_tokenizer/*) continue ;;
+      esac
+    fi
     base="$(basename "${f}")"
     dest_sub="$(comfy_dest_subdir "${base}")"
     dest="${src}/${dest_sub}/${base}"
     if ln_sfn_relative "${f}" "${dest}"; then
-      log "linked ${base} → comfy/${dest_sub}/"
+      log "linked ${base} -> comfy/${dest_sub}/"
     else
-      warn "failed to link ${base} → comfy/${dest_sub}/"
+      warn "failed to link ${base} -> comfy/${dest_sub}/"
       failed=1
     fi
   done < <(
@@ -442,7 +462,7 @@ cmd_status() {
     for tier in $(tiers_to_process); do
       dir=$(tier_dir "${tier}")
       size=$(tier_size_gb "${dir}")
-      log "${tier}: $(tier_repo "${tier}") — ${size} GB at ${dir}"
+      log "${tier}: $(tier_repo "${tier}") - ${size} GB at ${dir}"
     done
   fi
 }
@@ -462,9 +482,13 @@ cmd_run() {
   check_hf_cli
   prepare_comfy_layout "${MODELS_DIR}" || exit 1
   clear_stale_hf_locks "${MODELS_DIR}"
-  local tier repo ok=0 fail=0 pat dir
-  local -a include_args=()
-  for tier in $(tiers_to_process); do
+  local tier repo ok=0 fail=0 pat dir i=0 n=0
+  local -a include_args=() tiers=()
+  read -r -a tiers <<<"$(tiers_to_process)"
+  n="${#tiers[@]}"
+  for tier in "${tiers[@]}"; do
+    i=$((i + 1))
+    log_step "${i}" "${n}" "podcast ${tier}"
     repo=$(tier_repo "${tier}")
     if [[ -z ${repo} ]]; then
       err "Unknown tier: ${tier}"
@@ -481,7 +505,7 @@ cmd_run() {
       continue
     fi
     include_args=()
-    log "Downloading ${repo} selective subset (tier: ${tier})…"
+    log "Downloading ${repo} selective subset (tier: ${tier})..."
     while IFS= read -r pat; do
       [[ -z ${pat} ]] && continue
       include_args+=(--include "${pat}")
@@ -543,7 +567,7 @@ cmd_cleanup() {
     n_extra=0
     n_del=0
     size_before="$(tier_size_gb "${dir}")"
-    log "cleanup ${tier}: scanning ${dir} (current ≈ ${size_before} GB)"
+    log "cleanup ${tier}: scanning ${dir} (current ~ ${size_before} GB)"
     while IFS= read -r f; do
       [[ -z ${f} ]] && continue
       n_extra=$((n_extra + 1))
@@ -560,7 +584,7 @@ cmd_cleanup() {
     if [[ ${CLEANUP_YES} -eq 1 ]]; then
       prune_empty_dirs "${dir}"
       size_after="$(tier_size_gb "${dir}")"
-      log "cleanup ${tier}: deleted ${n_del} extra file(s); size ${size_before} → ${size_after} GB"
+      log "cleanup ${tier}: deleted ${n_del} extra file(s); size ${size_before} -> ${size_after} GB"
     else
       log "cleanup ${tier}: ${n_extra} extra file(s) (dry-run). Re-run with --yes to delete."
     fi

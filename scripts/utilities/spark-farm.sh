@@ -7,15 +7,15 @@
 # Purpose:
 #   status: SSH each SPARK_HOSTS entry (docker ps, disk, nvidia-smi, fabric ping).
 #   sync-models: rsync MODELS_DIR/comfy over SPARK_FABRIC_IPS only (not mgmt NIC).
-#   run: refuses MiniMax H3 names; operators Queue wan-i2v-shot / ltx-i2v-shot
-#   graphs per host, then concat-shots.sh locally.
-#   Never starts compose on a remote node — prints the local manage.sh start.
+#   run: refuses MiniMax H3 names; operators Queue video/silent/still-to-shot /
+#   video/av/still-to-shot graphs per host, then concat-shots.sh locally.
+#   Never starts compose on a remote node - prints the local //:manage start.
 #
 # Usage:
-#   ./scripts/utilities/spark-farm.sh status [--json]
-#   ./scripts/utilities/spark-farm.sh sync-models
-#   ./scripts/utilities/spark-farm.sh run [--film go-see] [--seeds 509201,509211,509221]
-#   ./scripts/utilities/spark-farm.sh dispatch [--film go-see]
+#   bazelisk run //scripts:run-utility -- spark-farm status [--json]
+#   bazelisk run //scripts:run-utility -- spark-farm sync-models
+#   bazelisk run //scripts:run-utility -- spark-farm run [--film go-see] [--seeds 509201,509211,509221]
+#   bazelisk run //scripts:run-utility -- spark-farm dispatch [--film go-see]
 #     Assign shots 01-06 / 07-12 / 13-18 (or even split). Each host runs
 #     local manage.sh print-shot. Never SSH-starts compose.
 #
@@ -99,7 +99,7 @@ ssh_host() {
 #######################################
 print_remote_start_hint() {
   log "Never starting compose remotely. On each Spark, with confirm:"
-  log "  ./scripts/manage.sh start"
+  log "  bazelisk run //:manage -- start"
 }
 
 #######################################
@@ -114,7 +114,7 @@ cmd_status() {
   hosts="$(csv_lines "${SPARK_HOSTS}")"
   fabric_ips="$(csv_lines "${SPARK_FABRIC_IPS}")"
   if [[ -z ${hosts} ]]; then
-    err "SPARK_HOSTS is empty — source config/spark-farm.example.env"
+    err "SPARK_HOSTS is empty - source config/spark-farm.example.env"
     return 1
   fi
   while IFS= read -r host; do
@@ -167,10 +167,11 @@ cmd_sync_models() {
   fi
   local src="${ips[0]}"
   local tree="${MODELS_DIR}/comfy"
-  local dest
+  local dest i=0 n=$((${#ips[@]} - 1))
   for dest in "${ips[@]:1}"; do
-    log "rsync comfy weights ${src} → ${dest} over fabric (not mgmt NIC)"
-    rsync -a --inplace -e "ssh -o BatchMode=yes" \
+    i=$((i + 1))
+    log_step "${i}" "${n}" "rsync comfy weights ${src} -> ${dest} over fabric"
+    run_with_heartbeat "rsync ${src} -> ${dest}" -- rsync -a --info=progress2 --inplace -e "ssh -o BatchMode=yes" \
       "${SPARK_USER}@${src}:${tree}/" \
       "${SPARK_USER}@${dest}:${tree}/"
   done
@@ -201,7 +202,8 @@ cmd_run() {
   fi
   print_remote_start_hint
   mkdir -p "${FARM_SHARE}/out"
-  log "On each host, open Comfy, Queue wan-i2v-shot-lab-example.json then ltx-i2v-shot-lab-example.json (5.00s shots)"
+  log "On each host, open Comfy, Queue video/silent/still-to-shot.json (5.00s shots)"
+  log "Then Queue video/av/still-to-shot.json on each host"
   log "Then run scripts/utilities/concat-shots.sh --film ${FILM:-go-see} against ${FARM_SHARE}"
   local url
   for url in "${urls[@]}"; do
@@ -246,7 +248,7 @@ dispatch_shot_groups() {
 }
 
 #######################################
-# Remote print-shot only (never compose up / manage.sh start).
+# Remote print-shot only (never compose up / //:manage start).
 # Globals:
 #   SPARK_HOSTS, SPARK_USER, FILM, FARM_SHARE
 #######################################
@@ -263,7 +265,7 @@ cmd_dispatch() {
     [[ -n ${line} ]] && hosts+=("${line}")
   done < <(csv_lines "${SPARK_HOSTS}")
   if [[ ${#hosts[@]} -eq 0 ]]; then
-    err "SPARK_HOSTS is empty — source config/spark-farm.example.env"
+    err "SPARK_HOSTS is empty - source config/spark-farm.example.env"
     return 1
   fi
   print_remote_start_hint
@@ -279,11 +281,11 @@ cmd_dispatch() {
     for sid in ${groups[${i}]}; do
       ssh_host "${host}" "./scripts/manage.sh print-shot ${FILM} ${sid}"
     done
-    rsync -a --inplace -e "ssh -o BatchMode=yes" \
+    run_with_heartbeat "rsync gather ${host}" -- rsync -a --info=progress2 --inplace -e "ssh -o BatchMode=yes" \
       "${SPARK_USER}@${host}:${FARM_SHARE}/" \
       "${FARM_SHARE}/out/${host}/"
   done
-  log "gather done under ${FARM_SHARE}/out — concat on spark-0 with concat-shots.sh --film ${FILM}"
+  log "gather done under ${FARM_SHARE}/out - concat on spark-0 with concat-shots.sh --film ${FILM}"
 }
 
 #######################################

@@ -1,0 +1,80 @@
+---
+title: Blender GB10 sidecar
+description: "Run host Blender beside the studio for guide dumps and creator stills, after parking Comfy. It is never built into the Docker image."
+tags: [blender, sidecar, occupancy, gb10]
+---
+
+# Blender GB10 sidecar
+
+**What's on this page**
+
+- **Operator path** - `blender-install` (Ubuntu universe apt; never in the Dockerfile), park with `occupancy enter blender-desk`, then dump with `export-guides` or `blender-stills`
+- **Occupancy refuse** - why `manage.sh blender` exits 2 while Compose is a heavy job
+- **What this is not** - no Compose profile, no container layer, no weakened limits
+
+**What this enables**
+
+- **An optional DCC pass** on the same Spark after Comfy is parked
+- **No Blender layer** in `docker/Dockerfile` (image stays Comfy + torch)
+- **Fail-closed dumps** - exit 2 rather than a fight with the denoise over the GPU
+
+**Question this page answers:** how do I run Blender on the Spark without stealing the GPU from Comfy? Start here if you have not picked a host tool yet: [Host sidecars overview](studio-sidecars.md).
+
+<Callout type="error" title="One heavy GPU job">
+  `blender.sh` **dies** if Compose is up and **not** parked. Park first:
+
+  ```bash
+  bazelisk run //:manage -- blender-install
+  bazelisk run //:manage -- occupancy enter blender-desk
+  bazelisk run //:manage -- blender -- --background
+  ```
+
+  NVENC proxies still die if compose is up (encoder is a GPU job). Cycles CUDA while Compose is up is refused. `restart: "no"` is unchanged. Full wording of the one-heavy-job rule: [Host sidecars overview](studio-sidecars.md#occupancy-rule). Desk commands: [Occupancy desk](occupancy.md).
+</Callout>
+---
+
+## Operator path
+
+```bash
+bazelisk run //:manage -- blender-install
+bazelisk run //:manage -- occupancy enter blender-desk
+bazelisk run //:manage -- blender -- --background
+# or: ./scripts/utilities/blender.sh -- /path/to/scene.blend
+bazelisk run //:manage -- export-guides --film go-see --shot 12 --blend /path/to/shot.blend
+bazelisk run //:manage -- blender-stills --film go-see --plate mug --blend /path/to/prop.blend --size 1024x1024
+# hammer: ./scripts/manage.sh occupancy idle
+```
+
+`occupancy enter blender-desk` parks Comfy. It does **not** install Blender. If no host binary is found (`PATH`, `BLENDER_BIN`, or `~/.local/bin/blender`), dumps print an install hint and exit 1:
+
+```bash
+bazelisk run //:manage -- blender-install
+# or: sudo apt-get install -y blender
+```
+
+Never apt/pip inside the Comfy container or `docker/Dockerfile`. Ubuntu aarch64 universe `blender` (4.0.x) is enough for Workbench. Official blender.org Linux tarballs are x64 only. Community GB10 CUDA builds are Path A Cycles **after** `occupancy idle` only. No DCC -> `house-views --seed-inputs` or **photos/dream-house**.
+
+Exit **2** means Compose is a heavy job (not parked, or the queue is busy):
+
+```bash
+bazelisk run //:manage -- occupancy enter blender-desk
+bazelisk run //:manage -- blender
+```
+
+## What this is not
+
+- Not a Compose profile (unlike the optional [studio-ui](reference/studio-ui.md) board)
+- Not inside the Comfy container
+- Not a reason to weaken `mem_limit: 90g` or headroom `min_host_free_gib: 28`
+
+Playbooks: creator stills at [Blender creator suite](learn/blender-creator.md) (`manage.sh blender-stills`); Instagram 4:5 greybox stills at [Dream-house tours](learn/dream-house.md) (`manage.sh house-views`).
+
+---
+
+## Related
+
+- [Host sidecars overview](studio-sidecars.md) - pick the host tool, and the occupancy rule in full
+- [DCC guide pack](dcc-workflows.md) - the clay / depth / canny / first+last packs (`manage.sh export-guides`)
+- [Asset Bible](asset-bible.md) - where the dumped meshes and plates are catalogued
+- [Splat sidecar](splat-sidecar.md) - the host splat viewer
+- [Vlo video editor](vlo.md) - the host browser NLE

@@ -49,30 +49,36 @@ def _app_labels(graph: dict) -> list[str]:
 
 
 def test_dub_localize_graph() -> None:
-    graph = _load("dub-localize-lab-example")
-    assert graph["id"] == "dub-localize-lab-example"
+    graph = _load("audio/dub/clone-translate")
+    assert graph["id"] == "clone-translate"
+    assert graph["extra"].get("lab_rel") == "audio/dub/clone-translate"
     extra = graph["extra"]
     assert extra["lab_profile"] == "us-safe-dub"
     assert extra["lab_app_mode"]["occupancy"] == "audio"
     assert extra["lab_app_mode"]["lane"] == "audio"
     assert extra["lab_app_mode"]["default_view"] == "app"
     blob = json.dumps(graph)
-    for prefix in ("ez_dub_mix", "ez_dub_yt", "ez_dub_script", "ez_dub_ingest"):
+    for prefix in ("ez_dub_mix", "ez_dub_yt", "Dub script", "Dub ingest"):
         assert prefix in blob, prefix
     assert DISCLOSURE in blob
     assert "I have rights" in blob or "have_rights" in blob
     ingest = next(n for n in graph["nodes"] if n["type"] == "EZDubIngest")
-    assert ingest["widgets_values"][0] == "(none)"
-    assert ingest["widgets_values"][1] is False
-    assert ingest["widgets_values"][3] == ""
+    assert ingest["widgets_values"] == ["(none)", False, "episode", ""]
+    types = [type(v) for v in ingest["widgets_values"]]
+    assert types == [str, bool, str, str]
     script = next(n for n in graph["nodes"] if n["type"] == "EZDubScript")
     assert script["widgets_values"][1] is True
     assert script["widgets_values"][2] == "es"
+    assert script["widgets_values"][5] == "all"
     seed = json.loads(script["widgets_values"][0])
     assert seed["turns"] == []
+    assert seed["stage"] == "all"
     assert "Bienvenidos" not in json.dumps(seed)
     render = next(n for n in graph["nodes"] if n["type"] == "EZDubRender")
     assert render["widgets_values"][0] == "chatterbox-ml"
+    assert render["widgets_values"][2] is False
+    assert render["widgets_values"][4] == -1.0
+    assert render["widgets_values"][5] == 0.5
     flac = next(n for n in graph["nodes"] if n["type"] == "SaveAudio")
     assert flac["widgets_values"][0] == "ez_dub_mix"
     mp3 = next(n for n in graph["nodes"] if n["type"] == "SaveAudioMP3")
@@ -96,6 +102,8 @@ def test_dub_localize_graph() -> None:
     assert "I have rights" in labels
     assert "Target language" in labels
     assert "Translation" in labels or "Rewrite translation" in labels
+    assert "Clone CFG" in labels
+    assert "Exaggeration" in labels
     assert len(labels) == len(set(labels)), labels
     note = graph["extra"]["lab_note"]
     assert "Source file" in note
@@ -107,5 +115,33 @@ def test_dub_localize_graph() -> None:
     assert "Dub status" in note
     assert "original bed only" not in note
     assert "Prompt enhance is on by default" not in note
+    assert "Stage all" in note or "Stage **all**" in note
+    assert "320 kbps MP3 (duration-locked)" not in note
+    assert "ez_dub_yt.wav" in note
+    assert "empty mix" in note
+    assert "Kokoro default" not in blob
+    speed_help = ""
+    for entry in graph["extra"]["linearData"]["inputs"]:
+        if entry[1] == "speed":
+            speed_help = str((entry[2] or {}).get("description") or "")
+    assert "1.25" in speed_help
+    assert "Kokoro" not in speed_help
     outputs = graph["extra"]["linearData"]["outputs"]
     assert 3 in outputs
+
+
+def test_ingest_widgets_values_stay_four_wide() -> None:
+    graph = _load("audio/dub/clone-translate")
+    ingest = next(n for n in graph["nodes"] if n["type"] == "EZDubIngest")
+    values = ingest["widgets_values"]
+    assert len(values) == 4
+    assert values == ["(none)", False, "episode", ""]
+    assert isinstance(values[0], str)
+    assert isinstance(values[1], bool)
+    assert isinstance(values[2], str)
+    assert isinstance(values[3], str)
+    names = _app_names(graph)
+    assert names[0] == "source"
+    assert "upload" in names
+    labels = _app_labels(graph)
+    assert "Upload media" in labels
