@@ -120,19 +120,9 @@ _FAMILY_FIXTURES: dict[str, dict[str, str]] = {
         "clip_name": QWEN_TE,
         "vae_name": QWEN_VAE,
     },
-    "wan": {
-        "occupancy": "wan",
-        "unet_name": WAN_5B_UNET,
-        "clip_name": "",
-        "vae_name": "",
-    },
+    "wan": {"occupancy": "wan", "unet_name": WAN_5B_UNET, "clip_name": "", "vae_name": ""},
     "ltx": {"occupancy": "ltx", "unet_name": LTX_UNET, "clip_name": "", "vae_name": ""},
-    "film": {
-        "occupancy": "film",
-        "unet_name": LTX_UNET,
-        "clip_name": "",
-        "vae_name": "",
-    },
+    "film": {"occupancy": "film", "unet_name": LTX_UNET, "clip_name": "", "vae_name": ""},
     "audio": {"occupancy": "audio", "unet_name": "", "clip_name": "", "vae_name": ""},
     "trellis": {
         "occupancy": "trellis",
@@ -226,11 +216,7 @@ def _family_graph(family: str) -> dict[str, Any]:
     node_id = 3
     if fixture["unet_name"]:
         nodes.append(
-            {
-                "id": node_id,
-                "type": "UNETLoader",
-                "widgets_values": [fixture["unet_name"]],
-            }
+            {"id": node_id, "type": "UNETLoader", "widgets_values": [fixture["unet_name"]]}
         )
         node_id += 1
     if fixture["clip_name"]:
@@ -244,11 +230,7 @@ def _family_graph(family: str) -> dict[str, Any]:
         node_id += 1
     if fixture["vae_name"]:
         nodes.append(
-            {
-                "id": node_id,
-                "type": "VAELoader",
-                "widgets_values": [fixture["vae_name"]],
-            }
+            {"id": node_id, "type": "VAELoader", "widgets_values": [fixture["vae_name"]]}
         )
     return {
         "nodes": nodes,
@@ -288,26 +270,18 @@ def _refusal(graph: dict[str, Any], rung: str) -> str | None:
     try:
         channels.extend(rung_refusal_reasons(graph, rung, **catalogs))
     except (TypeError, AttributeError, NameError) as exc:
-        raise AssertionError(
-            f"rung_refusal_reasons broke instead of refusing: {exc!r}"
-        ) from exc
+        raise AssertionError(f"rung_refusal_reasons broke instead of refusing: {exc!r}") from exc
     except Exception as exc:  # any carrier the table raises to refuse
         channels.append(str(exc))
     try:
         apply_to_graph(graph, rung, **catalogs)
     except (TypeError, AttributeError, NameError) as exc:
-        raise AssertionError(
-            f"apply_to_graph broke instead of refusing: {exc!r}"
-        ) from exc
+        raise AssertionError(f"apply_to_graph broke instead of refusing: {exc!r}") from exc
     except Exception as exc:  # the apply may carry the refusal itself
         channels.append(str(exc))
     else:
         live_extra = graph.get("extra") if isinstance(graph.get("extra"), dict) else {}
-        stamp = (
-            live_extra.get("lab_quality_caption")
-            if isinstance(live_extra, dict)
-            else None
-        )
+        stamp = live_extra.get("lab_quality_caption") if isinstance(live_extra, dict) else None
         if isinstance(stamp, str) and stamp and stamp != stamp_before:
             channels.append(stamp)
     text = " | ".join(channel for channel in channels if channel)
@@ -615,9 +589,7 @@ def test_a_refusal_names_the_missing_file_and_the_host_command() -> None:
     reason = _refusal(_family_graph("klein"), QUALITY_FINAL)
     assert reason is not None, "klein final names weights, so it must refuse"
     staged = {
-        spec.name: need.cmd
-        for need in rung_needs("klein", QUALITY_FINAL)
-        for spec in need.files
+        spec.name: need.cmd for need in rung_needs("klein", QUALITY_FINAL) for spec in need.files
     }
     for wanted in _rung_files("klein", QUALITY_FINAL):
         assert wanted in reason, (wanted, reason)

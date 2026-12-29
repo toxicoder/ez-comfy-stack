@@ -116,10 +116,8 @@ def main(argv: list[str] | None = None) -> int:
     if check:
         current = OUTPUT.read_text(encoding="utf-8") if OUTPUT.exists() else ""
         if current != body:
-            print(
-                f"{OUTPUT.relative_to(REPO_ROOT)} is stale; "
-                "run: bazelisk run //tests:build_quality_js"
-            )
+            print(f"{OUTPUT.relative_to(REPO_ROOT)} is stale; "
+                  "run: bazelisk run //tests:build_quality_js")
             return 1
         print(f"{OUTPUT.relative_to(REPO_ROOT)} matches presets.py")
         return 0
