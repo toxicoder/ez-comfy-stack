@@ -2671,38 +2671,6 @@
             "description": "How far the Run moves from the latent it is given. 1.0 redraws it from noise; lower keeps more of the image that feeds it.",
             "label": "Denoise"
           }
-        ],
-        [
-          1,
-          "unet_name",
-          {
-            "description": "The weights this Run samples with. The Detail ladder swaps these: the rung you pick names the file Queue sends.",
-            "label": "Model weights"
-          }
-        ],
-        [
-          2,
-          "clip_name",
-          {
-            "description": "The text encoder that reads the prompt. The Detail ladder swaps this with the model: the rung you pick names the file Queue sends.",
-            "label": "CLIP model"
-          }
-        ],
-        [
-          3,
-          "vae_name",
-          {
-            "description": "Decodes latents into pixels. The Detail ladder swaps this with the model, so the rung you pick names the file Queue sends.",
-            "label": "VAE"
-          }
-        ],
-        [
-          2,
-          "type",
-          {
-            "description": "Encoder family the CLIP file expects (wan, ltxv, flux2, qwen_image). The Detail ladder sets it with clip_name.",
-            "label": "CLIP type"
-          }
         ]
       ],
       "outputs": [

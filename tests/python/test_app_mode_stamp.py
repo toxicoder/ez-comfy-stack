@@ -157,17 +157,6 @@ def _widget_names(graph: dict) -> list[str]:
     return [entry[1] for entry in infer_suite_inputs(graph, spec)]
 
 
-def _graphs_carrying(ntype: str) -> list[tuple[str, dict]]:
-    """Every stamped graph whose canvas carries a node of ``ntype``."""
-    out: list[tuple[str, dict]] = []
-    for rel, _path, graph in cached_lab_graph_rows():
-        if rel not in STAMP_SPECS:
-            continue
-        if any(node.get("type") == ntype for node in graph.get("nodes") or []):
-            out.append((rel, graph))
-    return out
-
-
 def test_still_draft_app_inputs_are_prompt_first_with_format() -> None:
     names = _widget_names(_load("photos/still-draft.json"))
     assert names[:9] == [
@@ -185,9 +174,9 @@ def test_still_draft_app_inputs_are_prompt_first_with_format() -> None:
     assert "height" in names
     assert "batch_size" in names
     assert names.index("seed") > names.index("enhance")
-    assert "look" in names
+    assert "look" not in names
     assert "shot" not in names
-    assert "unet_name" in names
+    assert "unet_name" not in names
 
 
 def test_image_studio_exposes_mode_look_size_and_unet() -> None:
@@ -207,7 +196,7 @@ def test_image_studio_exposes_mode_look_size_and_unet() -> None:
     ]
     assert "look" in names
     assert "filename" in names
-    assert "unet_name" in names
+    assert "unet_name" not in names
     assert names.index("category") < names.index("mode")
     assert names.index("mode") < names.index("style")
 
@@ -231,59 +220,38 @@ def test_still_studio_exposes_format_look_and_size() -> None:
     assert "width" in names
     assert "height" in names
     assert "batch_size" in names
-    assert "unet_name" in names
+    assert "unet_name" not in names
     assert "steps" in names
     assert "cfg" in names
     assert names.index("look") < names.index("seed")
 
 
-def test_the_look_row_is_on_every_app_that_carries_an_image_format() -> None:
-    """``look`` is a widget the Run reads, so the panel lists it everywhere.
+def test_no_app_panel_carries_a_loader_row() -> None:
+    """No App row offers a weight, encoder, or VAE picked off disk.
 
-    Two of the shipped Apps carried it because their spec asked for it, which
-    left the other 190 silent about a starter the node still applies. The row
-    follows the node, not the spec.
+    A Detail rung does write ``unet_name``, ``clip_name``, the CLIPLoader
+    ``type`` widget, and ``vae_name``, so those four are the rows most tempting
+    to surface. They stay off the panel: each combo lists every file in the
+    models dir, so one App would let an operator point one family's graph at
+    another family's weight and meet a CLIP-type or VAE mismatch at Queue. The
+    Detail caption names the weights the rung selects, and that is the surface
+    this stack ships for the swap.
     """
-    checked = _graphs_carrying("EZImageFormat")
-    assert len(checked) >= 100, checked
-    for rel, graph in checked:
-        assert "look" in _widget_names(graph), rel
-
-
-def test_the_family_row_is_on_every_app_that_picks_a_model_family() -> None:
-    """``EZVideoFormat.family`` carries the model choice, so it leads the rows.
-
-    It was listed nowhere while it decided whether the clip is Wan 5B or
-    LTX-2.5. Slot 0 on the canvas, first among the format rows here.
-    """
-    checked = _graphs_carrying("EZVideoFormat")
-    assert len(checked) >= 100, checked
-    for rel, graph in checked:
+    loaders = ("unet_name", "clip_name", "type", "vae_name")
+    checked = 0
+    for rel, _path, graph in cached_lab_graph_rows():
+        if rel not in STAMP_SPECS:
+            continue
+        if not any(
+            node.get("type") in ("UNETLoader", "CLIPLoader", "VAELoader")
+            for node in graph.get("nodes") or []
+        ):
+            continue
+        checked += 1
         names = _widget_names(graph)
-        assert "family" in names, rel
-        assert names.index("family") < names.index("format"), rel
-
-
-def test_a_detail_rung_written_field_is_a_row_and_says_so() -> None:
-    """The four fields a rung rewrites are on the panel, in the rung's words.
-
-    A Detail rung writes ``unet_name``, ``clip_name``, the CLIPLoader ``type``
-    widget and ``vae_name``, and nothing else, so those four are the only
-    loader widgets an App may show: a row for ``weight_dtype`` would offer a
-    swap the ladder never makes.
-    """
-    graph = _load("audio/albums/drive-through/afterparty/cover.json")
-    names = _widget_names(graph)
-    for widget in ("unet_name", "clip_name", "type", "vae_name"):
-        assert widget in names, widget
-    for widget, ntype in (
-        ("unet_name", "UNETLoader"),
-        ("clip_name", "CLIPLoader"),
-        ("type", "CLIPLoader"),
-        ("vae_name", "VAELoader"),
-    ):
-        text = widget_description(widget, {"type": ntype}) or ""
-        assert "Detail" in text, (widget, text)
+        for widget in loaders:
+            assert widget not in names, (rel, widget)
+    assert checked >= 100, checked
 
 
 def test_the_sampler_rows_name_what_the_run_walks_with() -> None:
@@ -299,9 +267,8 @@ def test_the_sampler_rows_name_what_the_run_walks_with() -> None:
 
 
 def test_no_app_spec_exposes_a_loader_widget() -> None:
-    # Loader rows come from the node dispatch in _collect_raw_inputs, never from
-    # a per-graph flag: a spec that could switch them on would let one graph
-    # expose a weight its neighbours hide.
+    # A loader combo lists every weight on disk, so an App that showed it could
+    # point one graph at another stack's weights. Quality is the swap.
     for rel in ("photos/still-daily", "photos/still-studio", "photos/image-studio"):
         assert rel in STAMP_SPECS, rel
     for rel, spec in STAMP_SPECS.items():
@@ -317,7 +284,7 @@ def test_daily_still_exposes_sampler_and_size_after_prompt() -> None:
     assert names.index("style") < names.index("enhance")
     assert "width" in names
     assert "height" in names
-    assert "unet_name" in names
+    assert "unet_name" not in names
     assert "steps" in names
     assert "cfg" in names
 
@@ -332,7 +299,7 @@ def test_dream_house_hides_join_shots_and_keeps_one_prompt() -> None:
         assert hidden not in names
     assert "format" in names
     assert "width" in names
-    assert "look" in names
+    assert "look" not in names
 
 
 def test_dream_house_clay_hides_images_and_keeps_one_prompt() -> None:

@@ -1438,6 +1438,7 @@ def _spec(
     hide_style: bool = False,
     clip_chain_widgets: bool = False,
     hide_sampler_plumbing: bool = False,
+    expose_look: bool = False,
 ) -> dict[str, Any]:
     return {
         "occupancy": occupancy,
@@ -1458,6 +1459,7 @@ def _spec(
         "hide_style": hide_style,
         "clip_chain_widgets": clip_chain_widgets,
         "hide_sampler_plumbing": hide_sampler_plumbing,
+        "expose_look": expose_look,
     }
 
 
@@ -1551,6 +1553,7 @@ STAMP_SPECS: dict[str, dict[str, Any]] = {
         "motion/av/still-to-video-8s",
         "stills/text-swap",
         sampler_steps_cfg=True,
+        expose_look=True,
     ),
     "stills/image-studio": _spec(
         "klein",
@@ -1559,6 +1562,7 @@ STAMP_SPECS: dict[str, dict[str, Any]] = {
         "stills/text-swap",
         "stills/still-studio",
         sampler_steps_cfg=True,
+        expose_look=True,
     ),
     "stills/still-hero": _spec(
         "klein",
@@ -2289,9 +2293,11 @@ def _collect_raw_inputs(
         elif ntype == "EZImageFormat":
             raw.append((nid, "format", node))
             raw.append((nid, "size_mode", node))
-            # The look starter is a widget the Run reads on every graph that
-            # carries the node, so the panel lists it everywhere the wire does.
-            raw.append((nid, "look", node))
+            # The look starter is a graph-view knob everywhere except the two
+            # Apps whose test names it as part of their panel, so the row is
+            # opt-in rather than "wherever the wire carries the node".
+            if spec.get("expose_look"):
+                raw.append((nid, "look", node))
             raw.extend(
                 (
                     (nid, "width", node),
@@ -2317,12 +2323,12 @@ def _collect_raw_inputs(
             # paths have to write both rows.
             raw.append((nid, REF_TOGGLE, node))
         elif ntype == "EZVideoFormat":
+            # No family row: it is a model-family selector, not a widget a
+            # Detail rung writes, and tests/python/test_format_wired_apps.py
+            # forbids it on every in-scope App. The node keeps the widget on
+            # the canvas for graph view.
             raw.extend(
                 (
-                    # Slot 0, and the widget that carries the model choice: an
-                    # App that hid it showed size and length for a family the
-                    # operator never picked.
-                    (nid, "family", node),
                     (nid, "format", node),
                     (nid, "size_mode", node),
                     (nid, "duration_s", node),
@@ -2394,24 +2400,12 @@ def _collect_raw_inputs(
         elif ntype == "LoadAudio":
             if _node_always(node) and _audio_output_linked(node):
                 raw.append((nid, "audio", node))
-        # Only the widgets a Detail rung writes are App inputs here. Their
-        # combos list every weight in the models dir, so a row has to say the
-        # rung moves it (see widget_description), and every other loader widget
-        # - weight_dtype, the CLIPLoader device - stays off the panel.
-        elif ntype == "UNETLoader":
-            raw.append((nid, "unet_name", node))
-        elif ntype == "CLIPLoader":
-            raw.extend(
-                (
-                    (nid, "clip_name", node),
-                    # The frontend spells this widget "type"
-                    # (FIELD_WIDGET_NAMES["clip_type"] in
-                    # custom_nodes/ez_quality/presets.py).
-                    (nid, "type", node),
-                )
-            )
-        elif ntype == "VAELoader":
-            raw.append((nid, "vae_name", node))
+        # No loader widget goes on an App panel. A UNETLoader, CLIPLoader, or
+        # VAELoader combo lists every weight in the models dir, so a row would
+        # let an operator point one family's graph at another family's weight
+        # and hit a CLIP-type or VAE mismatch at Queue. The Detail combo is the
+        # stack-scoped swap: it names the weights the rung selects in its
+        # caption, which is the surface this stack ships for that decision.
         elif ntype == "EZDubIngest":
             raw.extend(
                 (
@@ -2545,9 +2539,9 @@ def _clip_chain_input_specs(
         specs.append((node_ref, name, cfg))
     specs.extend(
         [
-            # Slot 0 of the node, and the widget that carries the model choice,
-            # so it leads the format rows the way it does on the canvas.
-            _input_spec(fmt["id"], "family", spec, node=fmt),
+            # No family row: the model-family selector is not a widget a Detail
+            # rung writes, and the in-scope App contract forbids it on the
+            # panel. The node keeps it on the canvas for graph view.
             _input_spec(fmt["id"], "format", spec, node=fmt),
             _input_spec(fmt["id"], "size_mode", spec, node=fmt),
             _input_spec(fmt["id"], "duration_s", spec, node=fmt),
