@@ -5,7 +5,7 @@ Thanks for improving **ez-comfy-stack**.
 ## Workflow
 
 1. Bootstrap the host once: `bash scripts/setup-host.sh` (or `bazelisk run //:setup-host`) - it installs bazelisk plus the linters `//:lint` shells out to, so a skipped linter is a defect, not a silent pass
-2. Cut a short-lived branch from the tip of trunk `development` **before your first edit**: fetch, `git switch development`, `git pull --ff-only`, then `git switch -c <prefix>/<slug>`. Prefixes: `feat/` `fix/` `refactor/` `docs/` `chore/` `ci/` `test/` `perf/` `build/`
+2. Cut a short-lived branch from the tip of trunk `development` **before your first edit**: fetch, `git switch development`, `git pull --ff-only`, then `git switch -c <prefix>/<slug>`. Prefixes are the commit types from step 7: `feat/` `fix/` `refactor/` `docs/` `chore/` `ci/` `test/`
 3. Prefer TDD (`bazelisk test //:test-fast`)
 4. **Commit tests with the production files they cover** (same commit)
 5. Run the gates through bazelisk: `bazelisk run //:validate`, `bazelisk test //:lint --test_tag_filters=manual`, `bazelisk run //:fix`, and `bazelisk run //docs:docs` (the `make` targets are shims over these)
@@ -29,8 +29,8 @@ target and takes merges from `development` alone.
   off (see `EZ_EDIT_ENABLED` in `.env.example`), so trunk stays deployable at every commit.
 - The `feature/` prefix is retired; `feat/` replaces it.
 
-This model is written down by `/ez-trunk-based-repo`, the command that audits the tree
-against it.
+This model is audited by the operator's `/ez-trunk-based-repo` slash command, a Grok skill
+installed beside the agent rather than a script in this repo.
 
 How merge commits, squash, rebase, and stacked PRs work: [docs/learn/merges.md](docs/learn/merges.md). Land each PR **into `development`**. A GitHub Merged badge on a PR whose base is another topic branch does not update `development`.
 

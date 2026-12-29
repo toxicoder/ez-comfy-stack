@@ -80,8 +80,9 @@ Prefer relative paths. Operator actions go through `./scripts/manage.sh`.
 - Trunk-based. `development` is the only long-lived work branch; `main` is production
   promotion only and takes merges from `development` alone.
 - Every change: fetch, checkout `development`, `git pull --ff-only`, then cut
-  `feat/...` `fix/...` `refactor/...` `docs/...` `chore/...` `ci/...` `test/...` `perf/...`
-  `build/...` from that tip **before the first edit**. The `feature/...` prefix is retired.
+  `feat/...` `fix/...` `refactor/...` `docs/...` `chore/...` `ci/...` `test/...` from that
+  tip **before the first edit**. The prefix set is the commit-type set, so every branch can
+  carry a conforming title. The `feature/...` prefix is retired.
 - PR into `development`, land with a merge commit, delete the branch on merge.
 - Lifetime target 14 days: at 14 days a branch is merged, split, or deleted. Rebase your own
   branch when trunk moves; never rebase a shared one.
@@ -91,7 +92,8 @@ Prefer relative paths. Operator actions go through `./scripts/manage.sh`.
 - Do not base work on `main` except an explicit production hotfix (say so in the PR).
 - No force-push on `development` or `main`.
 - Commits: `feat:|fix:|docs:|test:|chore:|ci:|refactor:` + imperative summary.
-- This model is audited by the `/ez-trunk-based-repo` slash command.
+- This model is audited by the operator's `/ez-trunk-based-repo` slash command, a Grok skill
+  installed beside the agent rather than a script in this repo.
 
 ## Tests
 

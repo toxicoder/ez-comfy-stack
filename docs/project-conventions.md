@@ -342,17 +342,22 @@ flowchart TB
 
 ## Branches
 
+Trunk-based: `development` is the only long-lived work branch, and `main` is the production
+promotion target that takes merges from `development` alone.
+
 - Every change cuts a short-lived branch from the tip of `development` before its first
   edit: `feat/<slug>` `fix/<slug>` `refactor/<slug>` `docs/<slug>` `chore/<slug>` `ci/<slug>`
-  `test/<slug>` `perf/<slug>` `build/<slug>`. Lifetime target 14 days, deleted on merge.
-  The `feature/` prefix is retired; `feat/` replaces it.
+  `test/<slug>`. The prefix set is the commit-type set. Lifetime target 14 days, deleted on
+  merge. The `feature/` prefix is retired; `feat/` replaces it.
+- Rebase your own branch when trunk moves. Never rebase a branch someone else is working on.
+- Environments are not branches: unfinished work ships behind a flag that defaults off.
 - Conventional commit titles
 - PR into `development` first
 - Land with a **merge commit** whose base is `development`. Stacked PRs: retarget each PR to `development` after the PR below it lands. Details: [How we land changes](learn/merges.md)
 
 ```mermaid
 flowchart LR
-  Feat["feat/* - fix/* - refactor/* - docs/*<br/>chore/* - ci/* - test/* - perf/* - build/*"] --> Dev["development<br/>the trunk"]
+  Feat["feat/* - fix/* - refactor/* - docs/*<br/>chore/* - ci/* - test/*"] --> Dev["development<br/>the trunk"]
   Dev --> Main["main<br/>production promotion"]
 ```
 

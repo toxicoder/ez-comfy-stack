@@ -63,7 +63,7 @@ by pull request within days.
 
 ```mermaid
 flowchart LR
-  Branch["feat/* - fix/* - refactor/* - docs/*<br/>chore/* - ci/* - test/* - perf/* - build/*"] --> Dev["development (trunk)"]
+  Branch["feat/* - fix/* - refactor/* - docs/*<br/>chore/* - ci/* - test/*"] --> Dev["development (trunk)"]
   Dev --> Main["main - production promotion"]
 ```
 
@@ -73,8 +73,8 @@ flowchart LR
 4. Land with a **merge commit**
 5. Delete the branch on merge, and promote to `main` only when the tree is production-ready
 
-The prefix set is `feat/` `fix/` `refactor/` `docs/` `chore/` `ci/` `test/` `perf/`
-`build/`, matching the commit types below.
+The prefix set is `feat/` `fix/` `refactor/` `docs/` `chore/` `ci/` `test/`, the same seven
+words this repo uses for commit titles, so every branch can carry a conforming commit.
 
 **Lifetime target: 14 days.** A branch that reaches 14 days old is merged, split into
 smaller PRs, or deleted. Rebase your own branch when trunk moves; never rebase a branch

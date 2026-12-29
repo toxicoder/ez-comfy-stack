@@ -53,13 +53,14 @@ Six steps, in order, for every change:
 3. **Commit tests with the production files they cover** (same commit)
 4. Run `bazelisk test //:lint --test_tag_filters=manual` and `bazelisk run //docs:docs`
 5. Open a PR into `development`
-6. Delete the branch on merge
+6. Once that PR has merged, delete the branch
 
 `development` is the only long-lived work branch and `main` takes promotion merges from
-it. Branch prefixes are `feat/` `fix/` `refactor/` `docs/` `chore/` `ci/` `test/` `perf/`
-`build/`, with a 14-day lifetime target; rebase your own branch when trunk moves and never
-rebase a shared one. Environments are not branches: unfinished work ships behind a flag
-that defaults off. The `feature/` prefix is retired in favour of `feat/`.
+it. Branch prefixes are `feat/` `fix/` `refactor/` `docs/` `chore/` `ci/` `test/`, the same
+seven words used for commit titles, with a 14-day lifetime target; rebase your own branch
+when trunk moves and never rebase a shared one. Environments are not branches: unfinished
+work ships behind a flag that defaults off. The `feature/` prefix is retired in favour of
+`feat/`.
 
 How merge commits, squash, rebase, and stacked PRs work in this repo: [How we land changes](../learn/merges.md). Land each PR **into `development`**. A GitHub Merged badge on a PR whose base is another topic branch does not update `development`.
 
