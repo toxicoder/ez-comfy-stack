@@ -41,7 +41,7 @@ A **merge** is how one branch's commits become reachable from another branch. Gi
 | Method | What GitHub writes | We use it? |
 | --- | --- | --- |
 | **Merge commit** (`Merge pull request #N`) | A two-parent commit on the **base** branch. Topic commits stay in history. | **Yes - this is how we land into `main`.** |
-| **Squash** | One new commit on the base. The topic branch's individual commits disappear from that history. | No for integration. Do not squash stacked feature PRs. `main` promotions have used squash-style titles historically; that is not the feature-landing path. |
+| **Squash** | One new commit on the base. The topic branch's individual commits disappear from that history. | No for integration. Do not squash stacked feature PRs. `main` history carries squash-style titles from the promotion era; landing a change is the merge commit above. |
 | **Rebase (GitHub)** | Replay the PR commits onto the tip of the base, linear history, no merge commit. | No for landing. Local `git rebase` onto latest `main` **before** you open or update a PR is fine. |
 | **Fast-forward** | Move the branch pointer when there is no divergence. | Rare. Use `git pull --ff-only origin main` when updating your local trunk. |
 
