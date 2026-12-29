@@ -6,7 +6,19 @@ Helpers and combo catalogs live in :mod:`workflow_nodes_lib`.
 from __future__ import annotations
 
 
-from workflow_nodes_lib import NodeSpecs, _n, _s, _w
+from workflow_nodes_lib import EncyclopediaWidget, NodeSpecs, _n, _s, _w
+
+_NEGATIVE_WIDGETS: list[EncyclopediaWidget] = [
+    _w("prompt", index=0, desc="Negative seed (artifacts, not style).", gen="FLUX-family models do not use negatives well. Keep this short; put constraints in the positive."),
+    _w("enhance", index=1, typ="BOOLEAN", desc="Rewrite negative. App label: Rewrite negative.", gen="Stays on when Rewrite prompt is off. Off skips the LLM; the conflict filter still runs."),
+    _w("family", index=2, typ="COMBO", desc="Which negative family.", gen="Must match the UNET on the canvas.", choices=[("klein", "Klein stills."), ("wan", "Wan silent."), ("ltx", "LTX AV."), ("zimage", "Z-Image Turbo (CFG 1; list is documentation)."), ("longcat", "LongCat-Video."), ("dreamx", "DreamX-Creator AV."), ("s2v", "Wan S2V; wav owns speech.")]),
+]
+"""The three widgets every shipped graph stores for the negative node.
+
+``goal`` was added after those graphs were authored, so the four-widget row is
+the primary and this three-widget list is the variant they actually hold.
+"""
+
 
 def enhance_nodes() -> NodeSpecs:
     """Prompt-enhance, join, cinema, sample, lyrics, album.
@@ -105,17 +117,20 @@ def enhance_nodes() -> NodeSpecs:
     )
     nodes["EZNegativePromptEnhance"] = _n(
         "Negative Prompt Enhance",
-        "Rewrite a negative CLIP seed against the final positive. Stays on when Rewrite prompt is off.",
+        "Rewrite a negative CLIP seed against the final positive, keeping out what the goal cannot survive. Stays on when Rewrite prompt is off.",
         origin="ez_prompt_enhance",
         sockets=[
             _s("positive", "STRING", "in", "Final positive CLIP string (enhance output, Prompt Join, or shot bundle)."),
             _s("prompt", "STRING", "out", "Negative string."),
         ],
         widgets=[
-            _w("prompt", index=0, desc="Negative seed (artifacts, not style).", gen="FLUX-family models do not use negatives well. Keep this short; put constraints in the positive."),
-            _w("enhance", index=1, typ="BOOLEAN", desc="Rewrite negative. App label: Rewrite negative.", gen="Stays on when Rewrite prompt is off. Off skips the LLM; the conflict filter still runs."),
-            _w("family", index=2, typ="COMBO", desc="Which negative family.", gen="Must match the UNET on the canvas.", choices=[("klein", "Klein stills."), ("wan", "Wan silent."), ("ltx", "LTX AV."), ("zimage", "Z-Image Turbo (CFG 1; list is documentation)."), ("longcat", "LongCat-Video."), ("dreamx", "DreamX-Creator AV."), ("s2v", "Wan S2V; wav owns speech.")]),
+            *_NEGATIVE_WIDGETS,
+            _w("goal", index=3, typ="COMBO", desc="What the shot is for, so the rewrite keeps out what that deliverable cannot survive.", gen="auto derives one from the stamped lane; none refuses the lane. Appended between the family prompt and the Cinema Rack addendum."),
         ],
+        # Every lab graph predates the goal widget and stores three values, so
+        # the three-widget row is a layout of its own, the way VHS_VideoCombine
+        # ships a short one beside its full row.
+        variants=[{"widgets": list(_NEGATIVE_WIDGETS)}],
     )
     nodes["EZPromptBundle"] = _n(
         "Prompt Bundle",

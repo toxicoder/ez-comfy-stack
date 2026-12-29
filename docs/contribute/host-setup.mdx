@@ -195,7 +195,7 @@ A tool that is present but **older than its pin** fails the same probe. The repo
 setup-host: host tool report (checkout /home/you/ez-comfy-stack)
   present: bazelisk shellcheck git python3 node pyright mypy buildifier
   tools below pin (1): shfmt
-  stale: shfmt has 3.8.0, pin wants at least 3.10.0 (.devcontainer/tool-versions.env)
+  stale: shfmt has 3.8.0, pin wants at least 3.15.0 (.devcontainer/tool-versions.env)
 ```
 
 That case matters because `scripts/lib/check_tool.sh` only asks whether a tool is on `PATH`: a

@@ -73,7 +73,7 @@ flowchart LR
 
 ## Node parameter reference
 
-Every unique node type on this graph. Widgets are in lab JSON order. Choices are ComfyUI v0.45.0 / lab `INPUT_TYPES` - not SD1.5 folklore.
+Every unique node type on this graph. Widgets are in lab JSON order. Choices are ComfyUI v0.50.0 / lab `INPUT_TYPES` - not SD1.5 folklore.
 
 ### `Note` - Note
 
@@ -545,7 +545,7 @@ Sample-catalog id.
 
 ### `EZNegativePromptEnhance` - Negative Prompt Enhance
 
-Rewrite a negative CLIP seed against the final positive. Stays on when Rewrite prompt is off.
+Rewrite a negative CLIP seed against the final positive, keeping out what the goal cannot survive. Stays on when Rewrite prompt is off.
 
 | Socket | Dir | Type | What it carries |
 | --- | --- | --- | --- |

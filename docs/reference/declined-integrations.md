@@ -125,7 +125,7 @@ is roughly 98 GB, of which about 97 GB is inference weights including a 68 GB
 32-shard DCP DiT; the maintainer reports a 48 GB card out-of-memory with every
 offload flag on; install is a recursive clone under conda with Python 3.10, CUDA
 12.8, torch 2.7.1, and source builds of `flash-attn` and TransformerEngine,
-against a stack that is CUDA 13.0 with torch 2.14.1.
+against a stack that is CUDA 13.5 with torch 2.16.0.
 
 If you want Lyra and a license you can publish under, **Lyra-1 is the one.** Its
 models are under the NVIDIA Open Model License, which permits commercial use.
@@ -139,7 +139,7 @@ models are under the NVIDIA Open Model License, which permits commercial use.
 | Fixer | `nv-tlabs/Fixer` | `nvidia/Fixer` | marginal | Cleans splat and reconstruction renders. License-clean. Size and aarch64 build unverified. |
 | Lyra-1 | `nv-tlabs/lyra` | `nvidia/Lyra` | marginal | Commercially clean. Python 3.10, source builds of Apex, transformer-engine, mamba; about 43 GB peak VRAM with full offload; tested on H100/A100 only. |
 | Lyra-2.0 | `nv-tlabs/lyra` | `nvidia/Lyra-2.0` | marginal | See the section above. |
-| PixelUMM | `nv-tlabs/PixelUMM` | `nvidia/PixelUMM` | blocked | Unified image+video understand and generate. **One** checkpoint dir is 30.41 GB; the repo holds four (`S8-F18-R01`, `S8-F19-R03`, `S8-F21-R02`, `S8-F22-R05`) at 30.41 GB each - `S8-F18-R01` measures 30.39 - so **121.63 GB across 480 `.distcp` shards** is the footprint the tier row budgets. Needs a CUDA 13.0 aarch64 PyTorch wheel that does not exist (pytorch/pytorch#160162), and its FlashAttention arch list stops at 100. One source file stays CC BY-NC 4.0. |
+| PixelUMM | `nv-tlabs/PixelUMM` | `nvidia/PixelUMM` | blocked | Unified image+video understand and generate. **One** checkpoint dir is 30.41 GB; the repo holds four (`S8-F18-R01`, `S8-F19-R03`, `S8-F21-R02`, `S8-F22-R05`) at 30.41 GB each - `S8-F18-R01` measures 30.39 - so **121.63 GB across 480 `.distcp` shards** is the footprint the tier row budgets. Needs a CUDA 13.5 aarch64 PyTorch wheel that does not exist (pytorch/pytorch#160162), and its FlashAttention arch list stops at 100. One source file stays CC BY-NC 4.0. |
 | GEN3C | `nv-tlabs/GEN3C` | `nvidia/GEN3C-Cosmos-7B` | blocked | License-clean, but pins torch 2.6 on an NGC 24.10 base and source-builds apex; zero aarch64 hits across 614 tracked files; about 220 GB disk. |
 | LuxDiT | `nv-tlabs/LuxDiT` | `nvidia/LuxDiT` | marginal | HDR environment-map lighting from RGB. `nvidia/LuxDiT` measures **11.74 GB for `luxdit_image/`** and 11.74 GB for `luxdit_video/`, plus a negligible `hdr_merge_mlp/` - 23.49 GB for the repo; the tier row names the 11.74 GB image tree. No CUDA extension and no torch pin, so it is the least blocked of the non-commercial set. Emits `.exr` envmaps - a relighting stage, not a finished image. A community node exists (`jzhang-POP/ComfyUI-LuxDiT`, MIT, 1 star). |
 | InfiniCube | `nv-tlabs/InfiniCube` | `yifanlu/InfiniCube-checkpoints` | blocked | Installs literal `linux_x86_64` cu121 `gsplat` and `fvdb` wheels with no aarch64 twin. Weights are a Waymo derivative. `yifanlu/InfiniCube-checkpoints` `checkpoints/` measures **82.3 GB**; the 76.64 GB figure this page carried covered no narrower scope, so the measured number stands. |
@@ -232,7 +232,7 @@ Re-test either one the day the owner puts a license on the checkpoint.
 
 - **Kaolin** (`NVIDIAGameWorks/kaolin`) - Apache-2.0 and it does build for
   aarch64 on conda-forge, but it pins `pytorch >=2.12.1,<2.13` against our
-  2.14.1, and it is a kernel library: it adds no modality of its own.
+  2.16.0, and it is a kernel library: it adds no modality of its own.
 - **`NVIDIA/instant-nurec`** - Apache-2.0 code, weights under the NVIDIA Open
   Model License and "ready for commercial/non-commercial use", but the input is
   an NCore V4 multi-camera AV driving log. Nothing in a studio produces one.
@@ -349,7 +349,7 @@ maintainer reports a 48 GB card out-of-memory even with every offload flag on,
 and puts the practical floor near 80 GB with no quantization planned. Install is
 a recursive clone under conda with Python 3.10, CUDA 12.8, torch 2.7.1, and
 source builds of `flash-attn` 2.6.3 and TransformerEngine. This image is
-CUDA 13.0 with torch 2.14.1, so those pins would have to be reconciled by hand.
+CUDA 13.5 with torch 2.16.0, so those pins would have to be reconciled by hand.
 Upstream targets H100 and GB200; nothing has been reported on GB10, and the
 attention dispatch table stops before that architecture. There are no ComfyUI
 nodes in the repository and no third-party wrapper.

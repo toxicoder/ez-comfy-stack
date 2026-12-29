@@ -151,10 +151,21 @@ behavior back.
 | `packshot_conversion` | seamless field, true color, honest contact shadow |
 | `food_appeal` | texture leading, steam and glaze intact, clean plate rim |
 | `place_credibility` | standing eye height, true verticals, bright and decluttered |
+| `hook_paced_motion` | motion already under way in frame one, one idea and one beat, a state change inside the first half-second |
+| `ambient_broll_calm` | one slow steady move, atmosphere instead of action, quiet areas left for type or narration |
+| `talking_head_lipfit` | face large and centred, mouth visible and unobstructed, even key, bands clear for title and captions |
+| `music_structure_tags` | genre, tempo, and instrumentation as concrete tags, an explicit arrangement, the hook early |
+| `story_shot_craft` | the beat staged and readable without dialogue, coverage-consistent lens, room at head and tail |
 
-The registry lives in `custom_nodes/ez_prompt_enhance/goals.json` and the lane
-map in `goal_index.json`. Lanes with no deliverable (motion, tools, audio)
-resolve to `none`, so their prompts are unchanged. Sample recipes in catalogs
+The registry lives in `custom_nodes/ez_prompt_enhance/goals.json` - thirteen
+goals, each carrying a `sample_clause`, an `llm_block`, and a `negative_block` -
+and the lane map in `goal_index.json`, which resolves 669 of the 722 `_lab`
+lanes. The 53 lanes with no row are allow-listed in
+`tests/python/test_prompt_goals.py`, so a lane that grows a deliverable without
+a goal fails the suite instead of resolving to `none` silently. **Rewrite
+negative** reads the same combo and appends the goal's `negative_block`, so a
+negative written blind to the deliverable does not ban the one thing the shot
+exists to show. Sample recipes in catalogs
 that serve one deliverable carry the same goal clause, so the dropdown teaches
 the job as well as the model. See the
 [Cinema Rack](create/cinema-rack.md) for the cinematography vocabulary the
