@@ -1,6 +1,6 @@
 ---
 title: How we land changes
-description: Merge commit, not squash, into development. Retarget each stacked PR, then prove the commits actually landed.
+description: Merge commit, not squash, into main. Retarget each stacked PR, then prove the commits actually landed.
 tags: [git, merge, contributing, stacked-pr]
 ---
 
@@ -9,7 +9,7 @@ tags: [git, merge, contributing, stacked-pr]
 **What's on this page**
 
 - **What a merge is** - the three GitHub buttons, and which one we use
-- **This repo's integration shape** - topic branch, `development`, `main`
+- **This repo's integration shape** - topic branch, `main`
 - **Stacked independently-green PRs** - the large-change pattern and the landing rule
 - **Overlapping files and conflict order** - bottom of stack first, keep both intents
 - **Local rebase vs landing rebase** - what is fine locally and what is not for landing
@@ -17,17 +17,17 @@ tags: [git, merge, contributing, stacked-pr]
 
 **What this enables**
 
-- **Landing** a stack without GitHub marking a PR Merged while `development` stays unchanged
+- **Landing** a stack without GitHub marking a PR Merged while `main` stays unchanged
 - **Resolving** overlapping files in the order the commits intended
 - **Choosing** merge commit, squash, or rebase on purpose instead of by habit
 - **Proving** a merge landed with one `git merge-base` command
 
-**Who this is for:** contributors and agents opening PRs into `development`.
+**Who this is for:** contributors and agents opening PRs into `main`.
 
 This is the third page in Contribute, after [Contributing](../contribute/contributing.md) and
 [Conventions](../project-conventions.md). Read those two first: they carry the branch rules and
 the PR checklist. This page covers the one thing a checklist cannot - what happens when you press
-the green button, and how to tell whether your work actually reached `development`. The failure
+the green button, and how to tell whether your work actually reached `main`. The failure
 mode is silent: GitHub prints **Merged** even when the base branch was another topic branch.
 
 Canonical contributor checklist: [Contributing](../contribute/contributing.md). Agent workflow: [AGENTS.md](https://github.com/toxicoder/ez-comfy-stack/blob/__DOCS_GIT_REF__/AGENTS.md).
@@ -40,10 +40,10 @@ A **merge** is how one branch's commits become reachable from another branch. Gi
 
 | Method | What GitHub writes | We use it? |
 | --- | --- | --- |
-| **Merge commit** (`Merge pull request #N`) | A two-parent commit on the **base** branch. Topic commits stay in history. | **Yes - this is how we land into `development`.** |
+| **Merge commit** (`Merge pull request #N`) | A two-parent commit on the **base** branch. Topic commits stay in history. | **Yes - this is how we land into `main`.** |
 | **Squash** | One new commit on the base. The topic branch's individual commits disappear from that history. | No for integration. Do not squash stacked feature PRs. `main` promotions have used squash-style titles historically; that is not the feature-landing path. |
-| **Rebase (GitHub)** | Replay the PR commits onto the tip of the base, linear history, no merge commit. | No for landing. Local `git rebase` onto latest `development` **before** you open or update a PR is fine. |
-| **Fast-forward** | Move the branch pointer when there is no divergence. | Rare. Use `git pull --ff-only origin development` when updating your local integration branch. |
+| **Rebase (GitHub)** | Replay the PR commits onto the tip of the base, linear history, no merge commit. | No for landing. Local `git rebase` onto latest `main` **before** you open or update a PR is fine. |
+| **Fast-forward** | Move the branch pointer when there is no divergence. | Rare. Use `git pull --ff-only origin main` when updating your local trunk. |
 
 ```mermaid
 flowchart LR
@@ -51,27 +51,29 @@ flowchart LR
   Button --> Base["base branch named on the PR"]
 ```
 
-The important noun is **base**. GitHub merges into whatever base the PR currently names. If that base is another `feat/*` / `fix/*` topic branch, `development` does not move, even though the PR shows **Merged**.
+The important noun is **base**. GitHub merges into whatever base the PR currently names. If that base is another `feat/*` / `fix/*` topic branch, `main` does not move, even though the PR shows **Merged**.
 
 ---
 
 ## This repo's integration shape
 
-One long-lived trunk, `development`, and one promotion target, `main`. Every change
-is a short-lived branch cut from the tip of trunk before its first edit and merged back
-by pull request within days.
+`main` is the trunk: it is the default branch, it publishes the production image and the
+`/latest/` docs alias, and every change branches from it. Every change is a short-lived
+branch cut from the tip of trunk before its first edit and merged back by pull request
+within days. `development` is retired as an integration branch: nothing branches from it
+and no PR targets it, and it stays on the remote only until an operator deletes it.
 
 ```mermaid
 flowchart LR
-  Branch["feat/* - fix/* - refactor/* - docs/*<br/>chore/* - ci/* - test/*"] --> Dev["development (trunk)"]
-  Dev --> Main["main - production promotion"]
+  Branch["feat/* - fix/* - refactor/* - docs/*<br/>chore/* - ci/* - test/*"] --> Dev["main (trunk)"]
+  Dev --> Main["production image - /latest/ docs alias"]
 ```
 
-1. Update trunk: `git fetch origin && git switch development && git pull --ff-only origin development`
+1. Update trunk: `git fetch origin && git switch main && git pull --ff-only origin main`
 2. Cut the branch from that tip **before your first edit**: `git switch -c <prefix>/<slug>`
-3. Open a PR **into `development`**
+3. Open a PR **into `main`**
 4. Land with a **merge commit**
-5. Delete the branch on merge, and promote to `main` only when the tree is production-ready
+5. Delete the branch on merge
 
 The prefix set is `feat/` `fix/` `refactor/` `docs/` `chore/` `ci/` `test/`, the same seven
 words this repo uses for commit titles, so every branch can carry a conforming commit.
@@ -80,7 +82,7 @@ words this repo uses for commit titles, so every branch can carry a conforming c
 smaller PRs, or deleted. Rebase your own branch when trunk moves; never rebase a branch
 someone else is working on.
 
-Do not commit feature work on `development` or `main`. Do not base a new branch on `main` (hotfix exception lives in AGENTS.md). Environments are not branches: an unfinished change ships behind a flag that defaults off, so trunk stays deployable at every commit.
+Do not commit on `main` directly. Environments are not branches: an unfinished change ships behind a flag that defaults off, so trunk stays deployable at every commit.
 
 The `feature/` prefix is retired and `feat/` replaces it. Remote branches still named
 `feature/...` are the retirement note; they are not a pattern to copy.
@@ -93,7 +95,7 @@ Large work is split so each PR is independently green (`bazelisk run //:validate
 
 ```mermaid
 flowchart TB
-  Dev["development"] --> P1["PR 1 - base development"]
+  Dev["main"] --> P1["PR 1 - base main"]
   P1 --> P2["PR 2 - base may be PR 1's branch while open"]
   P2 --> P3["PR 3 - base may be PR 2's branch while open"]
 ```
@@ -102,20 +104,20 @@ That targeting is for **review**. It is not how you land.
 
 ### Landing rule
 
-1. Merge **PR 1 into `development`** (merge commit).
-2. **Retarget** PR 2's base to `development` (GitHub: Edit -> base). Confirm the Files tab is still PR 2's unique delta.
-3. Merge PR 2 **into `development`**. Repeat down the stack.
+1. Merge **PR 1 into `main`** (merge commit).
+2. **Retarget** PR 2's base to `main` (GitHub: Edit -> base). Confirm the Files tab is still PR 2's unique delta.
+3. Merge PR 2 **into `main`**. Repeat down the stack.
 4. Never click Merge on a PR whose base is still another topic branch.
 5. After each merge, prove the unique commits are ancestors of integration:
 
 ```bash
 git fetch origin
-git merge-base --is-ancestor <pr-head-sha> origin/development
+git merge-base --is-ancestor <pr-head-sha> origin/main
 ```
 
-Exit 0 means the commit is in `development`. Exit 1 means GitHub's Merged badge is not enough - the work is on the old topic branch only.
+Exit 0 means the commit is in `main`. Exit 1 means GitHub's Merged badge is not enough - the work is on the old topic branch only.
 
-Merging the **tip** of the stack into `development` once also works when every unique commit is already on that tip. Merging each stacked PR into its feature-branch base does not.
+Merging the **tip** of the stack into `main` once also works when every unique commit is already on that tip. Merging each stacked PR into its feature-branch base does not.
 
 ### Why this failed once
 
@@ -134,9 +136,9 @@ Examples that did this correctly:
 
 ```mermaid
 flowchart TB
-  A["PR A lands on development"] --> Retarget["Retarget PR B base to development"]
-  Retarget --> B["Merge PR B into development"]
-  B --> Check["merge-base --is-ancestor B-head origin/development"]
+  A["PR A lands on main"] --> Retarget["Retarget PR B base to main"]
+  Retarget --> B["Merge PR B into main"]
+  B --> Check["merge-base --is-ancestor B-head origin/main"]
 ```
 
 ---
@@ -145,9 +147,9 @@ flowchart TB
 
 | Action | When |
 | --- | --- |
-| `git fetch origin && git rebase origin/development` on your topic branch | Before opening a PR, or when `development` moved and you need a clean diff |
-| GitHub "Rebase and merge" | Do not use to land into `development` |
-| `git pull --ff-only origin development` | Updating your local `development` |
+| `git fetch origin && git rebase origin/main` on your topic branch | Before opening a PR, or when `main` moved and you need a clean diff |
+| GitHub "Rebase and merge" | Do not use to land into `main` |
+| `git pull --ff-only origin main` | Updating your local `main` |
 
 Prefer stacked independently-green PRs over one giant change. Tests ship in the same commit as the production files they cover.
 

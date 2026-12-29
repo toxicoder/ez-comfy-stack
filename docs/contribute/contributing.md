@@ -1,6 +1,6 @@
 ---
 title: Contributing
-description: "Start here to open a pull request: branch from development, write the test first, land it green."
+description: "Start here to open a pull request: branch from main, write the test first, land it green."
 tags: [contributing, pr, tdd, docs]
 ---
 
@@ -8,14 +8,14 @@ tags: [contributing, pr, tdd, docs]
 
 **What's on this page**
 
-- **Workflow (from the root file)** - branch, TDD, commit tests with code, PR into `development`
+- **Workflow (from the root file)** - branch, TDD, commit tests with code, PR into `main`
 - **Promote a live graph** - the one command that copies a `_user` graph into `_lab`
 - **PR checklist** - gates, safety impact, and the docs pass
 - **Related** - the rest of the Contribute tab, in reading order
 
 **What this enables**
 
-- **Opening** a PR into `development` without copying the root file into the docs site
+- **Opening** a PR into `main` without copying the root file into the docs site
 - **Finding** style and test gates from the published docs
 - **Keeping** MiniMax graphs out of `_lab`, and Klein 9B / FLUX.2-dev off authored lab UNET pins
 
@@ -40,7 +40,7 @@ export COMFY_PORT="${COMFY_PORT:-8188}"
 export DOWNLOAD_LIMIT="${DOWNLOAD_LIMIT:-auto}"
 ```
 
-Session vars are for operator fences. Contributors still branch from **`development`** (literal name).
+Session vars are for operator fences. Contributors still branch from **`main`** (literal name).
 
 ---
 
@@ -48,21 +48,23 @@ Session vars are for operator fences. Contributors still branch from **`developm
 
 Six steps, in order, for every change:
 
-1. Cut a branch from the tip of `development` **before your first edit**
+1. Cut a branch from the tip of trunk `main` **before your first edit**
 2. Prefer TDD (`bazelisk test //:test-fast`)
 3. **Commit tests with the production files they cover** (same commit)
 4. Run `bazelisk test //:lint --test_tag_filters=manual` and `bazelisk run //docs:docs`
-5. Open a PR into `development`
+5. Open a PR into `main`
 6. Once that PR has merged, delete the branch
 
-`development` is the only long-lived work branch and `main` takes promotion merges from
-it. Branch prefixes are `feat/` `fix/` `refactor/` `docs/` `chore/` `ci/` `test/`, the same
-seven words used for commit titles, with a 14-day lifetime target; rebase your own branch
-when trunk moves and never rebase a shared one. Environments are not branches: unfinished
-work ships behind a flag that defaults off. The `feature/` prefix is retired in favour of
-`feat/`.
+`main` is the trunk and the only long-lived work branch: it is the default branch, it
+publishes the production image and the `/latest/` docs alias, and every change branches from
+it. `development` is retired as an integration branch and stays on the remote only until an
+operator deletes it. Branch prefixes are `feat/` `fix/` `refactor/` `docs/` `chore/` `ci/` `test/`,
+the same seven words used for commit titles, with a 14-day lifetime target; rebase your own
+branch when trunk moves and never rebase a shared one. Environments are not branches:
+unfinished work ships behind a flag that defaults off. The `feature/` prefix is retired in
+favour of `feat/`.
 
-How merge commits, squash, rebase, and stacked PRs work in this repo: [How we land changes](../learn/merges.md). Land each PR **into `development`**. A GitHub Merged badge on a PR whose base is another topic branch does not update `development`.
+How merge commits, squash, rebase, and stacked PRs work in this repo: [How we land changes](../learn/merges.md). Land each PR **into `main`**. A GitHub Merged badge on a PR whose base is another topic branch does not update `main`.
 
 Install Python test tools once: `pip install -r tests/requirements.txt`.
 
@@ -72,10 +74,10 @@ File watchers ignore local runtime dumps (`.models`, `comfy-state`, `output` / `
 
 ```mermaid
 flowchart TB
-  A["Branch from development"] --> B["TDD: red -> green -> refactor"]
+  A["Branch from main"] --> B["TDD: red -> green -> refactor"]
   B --> C["Commit tests + production together"]
   C --> D["bazelisk run //:validate"]
-  D --> E["PR into development"]
+  D --> E["PR into main"]
 ```
 
 Commit titles: `feat`, `fix`, `docs`, `test`, `chore`, `ci`, `refactor`.

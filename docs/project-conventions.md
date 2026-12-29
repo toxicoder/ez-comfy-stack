@@ -14,7 +14,7 @@ tags: [conventions, contributing, safety, shell, google-style]
 - **Shell style** - Google Shell Style Guide, plus the five documented deviations
 - **Docker** - the layer cache contract and the compose policy
 - **Testing** - TDD, the 100% coverage gate, and the shell function inventory
-- **Branches** - branch from `development`, land with a merge commit
+- **Branches** - branch from `main`, land with a merge commit
 - **Docs publish** - the docs build, the site chrome contract, and page formatting
 - **Related** - the pages that expand each of these
 
@@ -283,7 +283,7 @@ contracts; regressing one costs a cold rebuild, or a container that starts itsel
   - BuildKit `# syntax=docker/dockerfile:1`, `COPY --link`, `COPY --chmod`, pip + apt cache mounts
   - Compose bind-mounts ops scripts + `install-comfy/` for zero-rebuild iteration
   - `docker/.dockerignore` is **whitelist-only** (`*` then `!exceptions`). Every `COPY` source from the build context must have a matching `!` line or GHCR/`docker build` fails with `not found`
-- GHCR channel by long-lived branch: publish tags `us-safe-studio` (`main`) and `us-safe-studio-development`; `manage.sh` pulls the tag for the current git branch (every short-lived branch uses the development channel). Old `flux-to-ltx*` tags freeze on the previous image.
+- GHCR channel by long-lived branch: publish tags `us-safe-studio` (`main`) and `us-safe-studio-development`; `manage.sh` pulls the tag for the current git branch (every short-lived branch uses the development channel). The development channel and its `/development/` docs alias retire when an operator deletes the `development` branch. Old `flux-to-ltx*` tags freeze on the previous image.
 - Contributor Dev Container (`.devcontainer/`, `ghcr.io/toxicoder/ez-comfy-devcontainer`) is a separate image - not the Comfy CUDA tags. See [Contributor Dev Container](contribute/devcontainer.md).
 - Scripts as real files (not inline ConfigMap YAML)
 - Host model cache + named volume for Comfy state
@@ -342,23 +342,22 @@ flowchart TB
 
 ## Branches
 
-Trunk-based: `development` is the only long-lived work branch, and `main` is the production
-promotion target that takes merges from `development` alone.
+Trunk-based: `main` is the trunk and the production promotion target that takes merges from
+every change branch. `development` is retired as an integration branch.
 
-- Every change cuts a short-lived branch from the tip of `development` before its first
+- Every change cuts a short-lived branch from the tip of `main` before its first
   edit: `feat/<slug>` `fix/<slug>` `refactor/<slug>` `docs/<slug>` `chore/<slug>` `ci/<slug>`
   `test/<slug>`. The prefix set is the commit-type set. Lifetime target 14 days, deleted on
   merge. The `feature/` prefix is retired; `feat/` replaces it.
 - Rebase your own branch when trunk moves. Never rebase a branch someone else is working on.
 - Environments are not branches: unfinished work ships behind a flag that defaults off.
 - Conventional commit titles
-- PR into `development` first
-- Land with a **merge commit** whose base is `development`. Stacked PRs: retarget each PR to `development` after the PR below it lands. Details: [How we land changes](learn/merges.md)
+- PR into `main` first
+- Land with a **merge commit** whose base is `main`. Stacked PRs: retarget each PR to `main` after the PR below it lands. Details: [How we land changes](learn/merges.md)
 
 ```mermaid
 flowchart LR
-  Feat["feat/* - fix/* - refactor/* - docs/*<br/>chore/* - ci/* - test/*"] --> Dev["development<br/>the trunk"]
-  Dev --> Main["main<br/>production promotion"]
+  Feat["feat/* - fix/* - refactor/* - docs/*<br/>chore/* - ci/* - test/*"] --> Main["main<br/>the trunk"]
 ```
 
 ## Docs publish
@@ -380,7 +379,7 @@ Contributor how-to (scan + voice): [Docs style](contribute/docs-style.md). How d
   - Edit links (`edit/<ref>/docs/`)
   - This-repo GitHub `blob` / `tree` URLs
   - Operator Setup git ref: write `__DOCS_GIT_REF__` in source (e.g. `git clone -b __DOCS_GIT_REF__`); the app stamps `main` or `development` to match the published alias
-- Operator docs that mean "the branch for **these** docs" must use `__DOCS_GIT_REF__`, not a hardcoded long-lived branch name. Contributor workflow text ("branch from `development`") stays literal.
+- Operator docs that mean "the branch for **these** docs" must use `__DOCS_GIT_REF__`, not a hardcoded long-lived branch name. Contributor workflow text ("branch from `main`") stays literal.
 - **Last published** chip (`.ez-published-chip`): site-wide build stamp for the published alias, injected beside the page `h1` by `docs-site/components/published-chip.tsx` (not per-page git history, not the site header). Deploy sets `EZ_DOCS_PUBLISHED_AT` (UTC ISO) in `.github/workflows/deploy-docs.yml`; local / PR `bazelisk run //docs:docs` falls back to `SOURCE_DATE_EPOCH` then git HEAD. Invalid or missing stamps omit the chip - never wall-clock `now()`. The chip rewrites the visible `<time>` to a relative label ("2 days ago"); the `datetime` attribute stays absolute UTC. Do not hide the chip with `display: none`.
 
 ### Docs formatting (human readability)
