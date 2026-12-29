@@ -872,6 +872,56 @@ describe("Custom rung", () => {
       "a retired stamp folds onto the rung it maps to",
     );
   });
+
+  test("a stamped graph whose widgets hold another rung opens on the rung they hold", async () => {
+    const { ext } = await loadOverlay();
+    const graph = makeStudioGraph({
+      occupancy: "klein",
+      authored: {
+        steps: tierField("klein", "final", "steps"),
+        cfg: tierField("klein", "final", "cfg"),
+        unet_name: tierField("klein", "final", "unet_name"),
+        clip_name: tierField("klein", "final", "clip_name"),
+        vae_name: tierField("klein", "final", "vae_name"),
+        clip_type: tierField("klein", "final", "clip_type"),
+      },
+      qualities: ["standard"],
+    });
+    // What the builder ships: a stamp that folds onto standard, over widgets
+    // that hold final. Queue sends the widgets, so the row must name final.
+    graph.extra.lab_quality = { default: "standard" };
+    await mountGraph(graph, ext);
+
+    assert.equal(
+      comboValue(graph.qualityNodes[0]),
+      "final",
+      "the widgets beat a stamp they do not match",
+    );
+  });
+
+  test("a stamp the widgets agree with still opens the graph", async () => {
+    const { ext } = await loadOverlay();
+    const graph = makeStudioGraph({
+      occupancy: "klein",
+      authored: {
+        steps: tierField("klein", "draft", "steps"),
+        cfg: tierField("klein", "draft", "cfg"),
+        unet_name: tierField("klein", "draft", "unet_name"),
+        clip_name: tierField("klein", "draft", "clip_name"),
+        vae_name: tierField("klein", "draft", "vae_name"),
+        clip_type: tierField("klein", "draft", "clip_type"),
+      },
+      qualities: ["standard"],
+    });
+    graph.extra.lab_quality = { default: "draft" };
+    await mountGraph(graph, ext);
+
+    assert.equal(comboValue(graph.qualityNodes[0]), "draft", "the stamp and the widgets agree");
+    assert.ok(
+      !qualityCaption(graph, graph.qualityNodes[0]).startsWith("Edited: "),
+      "nothing diverged from the rung the graph holds",
+    );
+  });
 });
 
 describe("No browser-global memory", () => {
@@ -1011,7 +1061,9 @@ describe("EZModelCheck tier read", () => {
  * optional chain sat after `.widgets` instead of on the node, so the node is
  * now part of what those readers tolerate: a class the graph never built, or a
  * node whose widgets are not there yet, has to read as "no value" rather than
- * throw the whole load.
+ * throw the whole load. `runOnNode()` is the one entry point an outside caller
+ * can hand an undefined to, so it returns before its verdict writes rather than
+ * clearing `setStatus()` only to throw one line later.
  */
 describe("EZModelCheck on nodes with no widgets", () => {
   /**
@@ -1048,5 +1100,19 @@ describe("EZModelCheck on nodes with no widgets", () => {
     assert.deepEqual(hints.clips, [], "no CLIP name is read off a bare node");
     assert.deepEqual(hints.vaes, [], "no VAE name is read off a bare node");
     assert.equal(hints.quality, "standard", "the rung falls back to the default");
+  });
+
+  test("the public entry point takes an unbuilt node without throwing", async () => {
+    const modelCheck = await loadModelCheck();
+    assert.ok(modelCheck?.runOnNode, "the node publishes its check entry point");
+
+    await assert.doesNotReject(
+      modelCheck.runOnNode(undefined),
+      "an undefined node returns before the verdict writes",
+    );
+    await assert.doesNotReject(
+      modelCheck.runOnNode({ widgets: undefined }),
+      "a node with no widgets returns before the verdict writes",
+    );
   });
 });

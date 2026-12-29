@@ -498,10 +498,15 @@ function setStatus(node, text) {
 
 /**
  * Run the check, cache the verdict + hints on the node, paint the node.
- * @param {EzNode} node
+ * @param {EzNode|undefined} node
  * @returns {Promise<void>}
  */
 async function runOnNode(node) {
+  // The cached verdict writes below all dereference the node, so a node the
+  // graph never built returns here instead of throwing one line in.
+  if (!node?.widgets) {
+    return;
+  }
   setStatus(node, "Checking models...");
   try {
     const hints = collectHints(app.graph);

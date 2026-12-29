@@ -6,7 +6,7 @@
  * ez_quality_presets.js, which presets.py generates; this file holds no tier
  * number and no weight filename of its own.
  *
- * The ladder is three rungs: draft, standard, final. standard writes nothing
+ * The ladder is four rungs: draft, standard, final, custom. standard writes
  * and always succeeds (it means "leave the graph exactly as this App ships
  * it"), so draft and final are write-or-refuse: one write that cannot land
  * cancels the whole apply, keeps the rung already in force on the row, and
@@ -2034,9 +2034,9 @@ function isNewlyOpenedGraph(graph) {
 }
 
 /**
- * The rung a newly opened App shows: the stamp the App wrote when it carries
- * one, else the rung the live widgets match when that rung names a level, else
- * the rung every App opens on.
+ * The rung a newly opened App shows: the rung the live widgets match when that
+ * rung names a level, else the stamp the App wrote when it carries one the
+ * widgets do not contradict, else the rung every App opens on.
  * @param {EzGraph} graph
  * @param {string} family
  * @param {string[]} ladder lowercased rungs the family can honor
@@ -2044,6 +2044,13 @@ function isNewlyOpenedGraph(graph) {
  */
 function openRung(graph, family, ladder) {
   const holds = (rung) => !!rung && ladder.includes(rung);
+  // The widgets are what Queue sends, so the rung they hold beats the stamp the
+  // App was built with. Every builder stamp folds onto standard, so reading the
+  // stamp first sealed a graph whose widgets hold draft or final on Standard.
+  const derived = deriveQualityTier(graph, family);
+  if (holds(derived) && !NO_WRITE_RUNGS.includes(derived)) {
+    return derived;
+  }
   const stamped = graph?.extra?.lab_quality?.default;
   if (stamped != null && String(stamped).trim() !== "") {
     const folded = normalizeRung(stamped);
@@ -2054,10 +2061,6 @@ function openRung(graph, family, ladder) {
   // A graph no rung row describes reads as custom, but an App that has applied
   // nothing has diverged from nothing, so it opens on the rung that writes
   // nothing and lets the first edit or pick say otherwise.
-  const derived = deriveQualityTier(graph, family);
-  if (holds(derived) && !NO_WRITE_RUNGS.includes(derived)) {
-    return derived;
-  }
   return holds(RUNG_STANDARD) ? RUNG_STANDARD : String(ladder[0] || "");
 }
 
