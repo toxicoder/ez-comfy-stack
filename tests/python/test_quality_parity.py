@@ -43,7 +43,9 @@ from ez_quality.presets import (  # noqa: E402
     KSAMPLER_STEPS_INDEX,
     LICENSE_LABEL,
     LTX_UNET,
+    NAMED_QUALITY_CHOICES,
     QUALITY_CHOICES,
+    QUALITY_CUSTOM,
     QUALITY_DRAFT,
     QUALITY_FAMILIES,
     QUALITY_FAMILY_KLEIN3,
@@ -118,9 +120,19 @@ _FAMILY_FIXTURES: dict[str, dict[str, str]] = {
         "clip_name": QWEN_TE,
         "vae_name": QWEN_VAE,
     },
-    "wan": {"occupancy": "wan", "unet_name": WAN_5B_UNET, "clip_name": "", "vae_name": ""},
+    "wan": {
+        "occupancy": "wan",
+        "unet_name": WAN_5B_UNET,
+        "clip_name": "",
+        "vae_name": "",
+    },
     "ltx": {"occupancy": "ltx", "unet_name": LTX_UNET, "clip_name": "", "vae_name": ""},
-    "film": {"occupancy": "film", "unet_name": LTX_UNET, "clip_name": "", "vae_name": ""},
+    "film": {
+        "occupancy": "film",
+        "unet_name": LTX_UNET,
+        "clip_name": "",
+        "vae_name": "",
+    },
     "audio": {"occupancy": "audio", "unet_name": "", "clip_name": "", "vae_name": ""},
     "trellis": {
         "occupancy": "trellis",
@@ -214,7 +226,11 @@ def _family_graph(family: str) -> dict[str, Any]:
     node_id = 3
     if fixture["unet_name"]:
         nodes.append(
-            {"id": node_id, "type": "UNETLoader", "widgets_values": [fixture["unet_name"]]}
+            {
+                "id": node_id,
+                "type": "UNETLoader",
+                "widgets_values": [fixture["unet_name"]],
+            }
         )
         node_id += 1
     if fixture["clip_name"]:
@@ -228,7 +244,11 @@ def _family_graph(family: str) -> dict[str, Any]:
         node_id += 1
     if fixture["vae_name"]:
         nodes.append(
-            {"id": node_id, "type": "VAELoader", "widgets_values": [fixture["vae_name"]]}
+            {
+                "id": node_id,
+                "type": "VAELoader",
+                "widgets_values": [fixture["vae_name"]],
+            }
         )
     return {
         "nodes": nodes,
@@ -268,18 +288,26 @@ def _refusal(graph: dict[str, Any], rung: str) -> str | None:
     try:
         channels.extend(rung_refusal_reasons(graph, rung, **catalogs))
     except (TypeError, AttributeError, NameError) as exc:
-        raise AssertionError(f"rung_refusal_reasons broke instead of refusing: {exc!r}") from exc
+        raise AssertionError(
+            f"rung_refusal_reasons broke instead of refusing: {exc!r}"
+        ) from exc
     except Exception as exc:  # any carrier the table raises to refuse
         channels.append(str(exc))
     try:
         apply_to_graph(graph, rung, **catalogs)
     except (TypeError, AttributeError, NameError) as exc:
-        raise AssertionError(f"apply_to_graph broke instead of refusing: {exc!r}") from exc
+        raise AssertionError(
+            f"apply_to_graph broke instead of refusing: {exc!r}"
+        ) from exc
     except Exception as exc:  # the apply may carry the refusal itself
         channels.append(str(exc))
     else:
         live_extra = graph.get("extra") if isinstance(graph.get("extra"), dict) else {}
-        stamp = live_extra.get("lab_quality_caption") if isinstance(live_extra, dict) else None
+        stamp = (
+            live_extra.get("lab_quality_caption")
+            if isinstance(live_extra, dict)
+            else None
+        )
         if isinstance(stamp, str) and stamp and stamp != stamp_before:
             channels.append(stamp)
     text = " | ".join(channel for channel in channels if channel)
@@ -501,12 +529,19 @@ def test_every_sampler_ships_the_loaders_its_family_writes() -> None:
     assert not misses
 
 
-def test_the_table_offers_exactly_the_three_rungs() -> None:
-    """The ladder has three rows per family and no leftover legacy row."""
+def test_the_table_holds_one_row_per_named_rung() -> None:
+    """Every family holds a row for each rung that names a level, and no other.
+
+    The selector offers four values, ``QUALITY_CHOICES``; the table holds the
+    three that name a level, ``NAMED_QUALITY_CHOICES``. ``custom`` is the
+    selectable value that names no level, so it holds no row to drift, no
+    family may grow one, and no leftover legacy row may appear either.
+    """
+    assert set(QUALITY_CHOICES) - set(NAMED_QUALITY_CHOICES) == {QUALITY_CUSTOM}
     table = _rung_table()
     assert set(table) == set(QUALITY_FAMILIES)
     for family, rows in table.items():
-        assert set(rows) == set(QUALITY_CHOICES), family
+        assert set(rows) == set(NAMED_QUALITY_CHOICES), family
 
 
 def test_the_middle_rung_writes_nothing_on_every_family() -> None:
@@ -532,9 +567,11 @@ def _must_refuse(family: str, rung: str) -> bool:
 
     Returns:
         True when the rung names a file a loader cannot offer, or when the
-        family carries no ladder at all for a named rung to write.
+        family carries no ladder at all for a named rung to write. The two
+        rungs that write nothing never refuse: ``standard`` is an all-null row
+        and ``custom`` holds no row at all.
     """
-    if rung == QUALITY_STANDARD:
+    if rung in (QUALITY_STANDARD, QUALITY_CUSTOM):
         return False
     return bool(_rung_files(family, rung)) or not family_owned_fields(family)
 
@@ -578,7 +615,9 @@ def test_a_refusal_names_the_missing_file_and_the_host_command() -> None:
     reason = _refusal(_family_graph("klein"), QUALITY_FINAL)
     assert reason is not None, "klein final names weights, so it must refuse"
     staged = {
-        spec.name: need.cmd for need in rung_needs("klein", QUALITY_FINAL) for spec in need.files
+        spec.name: need.cmd
+        for need in rung_needs("klein", QUALITY_FINAL)
+        for spec in need.files
     }
     for wanted in _rung_files("klein", QUALITY_FINAL):
         assert wanted in reason, (wanted, reason)
@@ -611,7 +650,7 @@ def test_a_rung_with_no_files_behind_it_never_refuses() -> None:
 def test_every_rung_file_is_one_this_app_can_stage() -> None:
     """No rung points at a weight the staging story cannot name."""
     for family in QUALITY_FAMILIES:
-        for rung in QUALITY_CHOICES:
+        for rung in NAMED_QUALITY_CHOICES:
             for wanted in _rung_files(family, rung):
                 assert command_for_filename(wanted), (family, rung, wanted)
     for family in QUALITY_FAMILIES:
