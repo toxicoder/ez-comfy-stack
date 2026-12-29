@@ -463,7 +463,7 @@ function watchTimers(onTimer) {
 describe("ez_outputs tab", () => {
   test("registers the sidebar tab the frontend asks for", async () => {
     const { tab } = await mountOutputs();
-    // Frontend 1.58.5 accepts exactly these keys for a custom tab, so a key it
+    // The frontend accepts exactly these keys for a custom tab, so a key it
     // never reads fails the suite instead of riding along unnoticed.
     assert.deepStrictEqual(Object.keys(tab), [
       "id",
