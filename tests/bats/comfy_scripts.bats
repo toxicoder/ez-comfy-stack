@@ -1506,7 +1506,7 @@ PY
   source "${REPO_ROOT}/docker/install-comfy.sh"
   local cfile
   cfile="${TEST_TMP_DIR}/torch-constraint.txt"
-  install_mock_bin pip 'printf "torch==2.14.1+cu130\ntorchvision==0.25.0+cu130\nrequests==2.0\n"'
+  install_mock_bin pip 'printf "torch==2.16.0+cu132\ntorchvision==0.25.0+cu132\nrequests==2.0\n"'
   run write_torch_pip_constraint "${cfile}"
   [ "${status}" -eq 0 ]
   grep -q '^torch==' "${cfile}"

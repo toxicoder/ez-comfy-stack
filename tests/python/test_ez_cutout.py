@@ -933,7 +933,7 @@ def test_run_masks_carry_a_batch_dim_for_the_stock_join(
 
     Stock ``JoinImageWithAlpha`` at the pinned tag opens with
     ``batch_size = max(len(image), len(alpha))`` and repeats *both* inputs to
-    that batch (``comfy_extras/nodes_compositing.py``, ComfyUI v0.45.0), and
+    that batch (``comfy_extras/nodes_compositing.py``, ComfyUI v0.50.0), and
     stock ``SaveImage`` writes one PNG per entry of dim 0. A rank-2 ``(H, W)``
     alpha is therefore read as a batch of ``H``: the lone cut still is tiled
     ``H`` times and one Queue of ``photos/background-removal`` wrote one file
