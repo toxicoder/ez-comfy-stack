@@ -440,7 +440,17 @@ def normalize_enhance_widgets(graph: dict[str, Any]) -> None:
             family = values[2] if len(values) > 2 else "klein"
             if family not in NEGATIVE_FAMILY_IDS:
                 family = "klein"
-            node["widgets_values"] = [prompt, enhance, family]
+            # The node declares ``catalog`` as its fourth required key, so the
+            # normalizer writes the same slot every other enhance branch here
+            # writes. A 3-wide array makes resolve_goal miss the lane and fall
+            # back to the generic negative.
+            cat = values[3] if len(values) > 3 else catalog
+            node["widgets_values"] = [
+                prompt,
+                enhance,
+                family,
+                _as_catalog_slot(cat, catalog),
+            ]
         elif ntype == "EZRapLyrics":
             if len(values) >= 4:
                 sample, text, enhance, cat = values[0], values[1], values[2], values[3]
@@ -900,6 +910,7 @@ def _link_positive_to_negative(
 
 def insert_negative_enhance(graph: dict[str, Any]) -> None:
     """Wire EZNegativePromptEnhance into every CLIP Negative encoder."""
+    catalog = _catalog_for_graph(graph)
     pending: list[dict[str, Any]] = []
     for clip in graph["nodes"]:
         if clip.get("type") != "CLIPTextEncode":
@@ -943,7 +954,7 @@ def insert_negative_enhance(graph: dict[str, Any]) -> None:
                 }
             ],
             "properties": {"Node name for S&R": "EZNegativePromptEnhance"},
-            "widgets_values": [seed, True, family],
+            "widgets_values": [seed, True, family, _as_catalog_slot("", catalog)],
             "title": "Negative Prompt Enhance",
         }
         graph["nodes"].append(enhance)
@@ -1664,6 +1675,12 @@ def _clone_negative_enhance(
     while len(values) < 3:
         values.append(True if len(values) == 1 else "klein")
     values[1] = True
+    # A clone sits in the same graph as its template, so it inherits the
+    # template's catalog slot rather than recomputing one: the builder clones
+    # before extra.lab_rel exists, and a recomputed slot reads the bare stem.
+    # A 3-wide array makes resolve_goal miss the lane entirely.
+    authored = str(values[3]).strip() if len(values) > 3 else ""
+    values = [*values[:3], authored or _catalog_for_graph(graph)]
     node = _append_node(
         graph,
         {
