@@ -459,8 +459,8 @@ stack_git_branch() {
 
 #######################################
 # Map a git branch name to the published GHCR image tag channel.
-# Aligns with publish-image.yml: main -> us-safe-studio; development ->
-# us-safe-studio-development; feature/other -> development channel.
+# Aligns with publish-image.yml: main -> us-safe-studio; every other branch
+# (trunk development, short-lived feat/*, detached) -> development channel.
 # Globals:
 #   None
 # Arguments:
@@ -477,7 +477,7 @@ stack_image_tag_for_branch() {
       echo "us-safe-studio"
       ;;
     *)
-      # development, feature/*, detached/unknown -> integration channel
+      # trunk development, short-lived feat/*, detached/unknown -> integration channel
       echo "us-safe-studio-development"
       ;;
   esac

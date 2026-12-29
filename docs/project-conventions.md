@@ -283,7 +283,7 @@ contracts; regressing one costs a cold rebuild, or a container that starts itsel
   - BuildKit `# syntax=docker/dockerfile:1`, `COPY --link`, `COPY --chmod`, pip + apt cache mounts
   - Compose bind-mounts ops scripts + `install-comfy/` for zero-rebuild iteration
   - `docker/.dockerignore` is **whitelist-only** (`*` then `!exceptions`). Every `COPY` source from the build context must have a matching `!` line or GHCR/`docker build` fails with `not found`
-- GHCR channel by long-lived branch: publish tags `us-safe-studio` (`main`) and `us-safe-studio-development`; `manage.sh` pulls the tag for the current git branch (feature branches use the development channel). Old `flux-to-ltx*` tags freeze on the previous image.
+- GHCR channel by long-lived branch: publish tags `us-safe-studio` (`main`) and `us-safe-studio-development`; `manage.sh` pulls the tag for the current git branch (every short-lived branch uses the development channel). Old `flux-to-ltx*` tags freeze on the previous image.
 - Contributor Dev Container (`.devcontainer/`, `ghcr.io/toxicoder/ez-comfy-devcontainer`) is a separate image - not the Comfy CUDA tags. See [Contributor Dev Container](contribute/devcontainer.md).
 - Scripts as real files (not inline ConfigMap YAML)
 - Host model cache + named volume for Comfy state
@@ -342,15 +342,23 @@ flowchart TB
 
 ## Branches
 
-- Feature work from `development`: `feature/<short-description>`
+Trunk-based: `development` is the only long-lived work branch, and `main` is the production
+promotion target that takes merges from `development` alone.
+
+- Every change cuts a short-lived branch from the tip of `development` before its first
+  edit: `feat/<slug>` `fix/<slug>` `refactor/<slug>` `docs/<slug>` `chore/<slug>` `ci/<slug>`
+  `test/<slug>`. The prefix set is the commit-type set. Lifetime target 14 days, deleted on
+  merge. The `feature/` prefix is retired; `feat/` replaces it.
+- Rebase your own branch when trunk moves. Never rebase a branch someone else is working on.
+- Environments are not branches: unfinished work ships behind a flag that defaults off.
 - Conventional commit titles
 - PR into `development` first
 - Land with a **merge commit** whose base is `development`. Stacked PRs: retarget each PR to `development` after the PR below it lands. Details: [How we land changes](learn/merges.md)
 
 ```mermaid
 flowchart LR
-  Feat["feature/* - fix/* - chore/* - docs/*"] --> Dev["development"]
-  Dev --> Main["main<br/>production-ready only"]
+  Feat["feat/* - fix/* - refactor/* - docs/*<br/>chore/* - ci/* - test/*"] --> Dev["development<br/>the trunk"]
+  Dev --> Main["main<br/>production promotion"]
 ```
 
 ## Docs publish
