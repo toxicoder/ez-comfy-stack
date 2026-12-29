@@ -17,6 +17,12 @@
     "sample_clause": "Vertical and phone-first: subject held in the middle third, upper band clear for a hook line and lower band clear for captions, faces kept out of both, stacked depth rather than a sideways spread.",
     "negative_block": "Avoid putting the subject or a face in the upper or lower band, and avoid a sideways spread that reads as clutter on a phone."
   },
+  "vertical_thumbnail_hero": {
+    "label": "Vertical thumbnail that has to be read small",
+    "llm_block": "Deliverable goal: a vertical 9:16 thumbnail a viewer decides on in under a second, seen small in a feed and again full-bleed on a phone. Make one subject dominate the frame and read at that small size, with a high-contrast key and clear separation between subject and background, so the silhouette survives being shrunk. Keep the subject in the middle third so platform controls over the top and bottom cannot cover it, and keep faces out of both bands. Push saturation and contrast a step past a photographic still while keeping color honest. Cut detail that turns to mud when scaled down: fine text, busy texture, many small objects. When a person is in frame, give them a readable expressive face and direct eyeline, and compose for a tall read with foreground and background stacked vertically.",
+    "sample_clause": "Vertical thumbnail that reads small: one dominant subject, high-contrast key, clear edge separation from the background, subject held in the middle third with the top and bottom bands clear for platform controls, color a step past natural, detail that survives being shrunk.",
+    "negative_block": "Avoid small or illegible text, a busy background behind where a title will sit, and fine detail that turns to mud once the tile is shrunk, and avoid a face or a key detail under the top or bottom platform bands."
+  },
   "wide_banner_edge_safe": {
     "label": "Wide banner or header",
     "llm_block": "Deliverable goal: a wide banner shown behind a name, handle, or menu, and cropped differently on every device. Keep the center band where a name or menu sits visually calm, and place the subject off center so a crop never cuts it. Keep nothing important in the outer edges, since side cropping is certain. Hold a consistent exposure across the full width so overlaid text reads anywhere on it, and avoid a second competing focal point.",

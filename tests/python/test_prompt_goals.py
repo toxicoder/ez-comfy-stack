@@ -8,6 +8,7 @@ reaches the composed system prompt.
 
 from __future__ import annotations
 
+import re
 from pathlib import Path
 from typing import Any
 from unittest.mock import patch
@@ -147,7 +148,7 @@ def test_goal_ids_leads_with_auto_then_none() -> None:
 def test_goal_for_resolves_the_named_deliverables() -> None:
     cases = {
         "photos/thumbnail": "thumbnail_cover_hero",
-        "social/stills/youtube-shorts-thumb": "vertical_caption_headroom",
+        "social/stills/youtube-shorts-thumb": "vertical_thumbnail_hero",
         "social/stills/pinterest-pin": "vertical_caption_headroom",
         "business/ecommerce/pdp-on-white": "packshot_conversion",
         "business/b2b-saas/webinar-thumb": "thumbnail_cover_hero",
@@ -297,6 +298,18 @@ def test_vertical_lane_gets_caption_headroom_language() -> None:
     assert "captions" in lowered
 
 
+def test_shorts_thumb_lane_gets_thumbnail_readability_language() -> None:
+    """The Shorts thumbnail lane is a cover tile, not a caption plate.
+
+    ``vertical_caption_headroom`` speaks only about platform chrome, which is
+    right for motion and wrong for a tile decided on inside a feed.
+    """
+    lowered = _system_for("social/stills/youtube-shorts-thumb").lower()
+    assert "read at that small size" in lowered
+    assert "middle third" in lowered
+    assert "platform controls" in lowered
+
+
 def test_goalless_lane_stays_model_only() -> None:
     system = _system_for("photos/still-draft")
     assert "Deliverable goal" not in system
@@ -374,3 +387,21 @@ def test_none_widget_reaches_a_model_only_prompt_end_to_end() -> None:
     without_goal = _system_for("photos/thumbnail", goal=samples.GOAL_NONE)
     assert "Deliverable goal" in with_goal
     assert "Deliverable goal" not in without_goal
+
+
+def test_every_goal_is_named_in_the_docs_table() -> None:
+    """The docs table is the operator-facing goal list, so it cannot drift.
+
+    ``docs/prompting.mdx`` carries the human-readable table of goals. A goal
+    added to the registry without a row leaves the docs short by one, and no
+    other gate reads that page, so the omission ships silently.
+    """
+    page = (Path(__file__).resolve().parents[2] / "docs" / "prompting.mdx").read_text(
+        encoding="utf-8"
+    )
+    rows = {
+        match.group(1)
+        for match in re.finditer(r"^\| `([a-z0-9_]+)` \|", page, flags=re.MULTILINE)
+    }
+    assert set(GOALS) - rows == set(), "goals missing from the docs table"
+    assert rows - set(GOALS) == set(), "docs table rows with no goal"
