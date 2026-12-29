@@ -3787,7 +3787,8 @@
       "widgets_values": [
         "game-engine cutscene, Pixar rounded cartoon, illustration, muddy textures, melted geometry, duplicate limbs, watermarks, oversharpen halos, muddy blacks",
         true,
-        "klein"
+        "klein",
+        "photos/dream-house-clay"
       ],
       "title": "Negative Prompt Enhance"
     },
@@ -4510,7 +4511,8 @@
       "widgets_values": [
         "game-engine cutscene, Pixar rounded cartoon, illustration, muddy textures, melted geometry, duplicate limbs, watermarks, oversharpen halos, muddy blacks",
         true,
-        "klein"
+        "klein",
+        "photos/dream-house-clay"
       ],
       "title": "Negative SHOT 02 foyer"
     },
@@ -4598,7 +4600,8 @@
       "widgets_values": [
         "game-engine cutscene, Pixar rounded cartoon, illustration, muddy textures, melted geometry, duplicate limbs, watermarks, oversharpen halos, muddy blacks",
         true,
-        "klein"
+        "klein",
+        "photos/dream-house-clay"
       ],
       "title": "Negative SHOT 03 lounge"
     },
@@ -4686,7 +4689,8 @@
       "widgets_values": [
         "game-engine cutscene, Pixar rounded cartoon, illustration, muddy textures, melted geometry, duplicate limbs, watermarks, oversharpen halos, muddy blacks",
         true,
-        "klein"
+        "klein",
+        "photos/dream-house-clay"
       ],
       "title": "Negative SHOT 04 kitchen"
     },
@@ -4774,7 +4778,8 @@
       "widgets_values": [
         "game-engine cutscene, Pixar rounded cartoon, illustration, muddy textures, melted geometry, duplicate limbs, watermarks, oversharpen halos, muddy blacks",
         true,
-        "klein"
+        "klein",
+        "photos/dream-house-clay"
       ],
       "title": "Negative SHOT 05 dining"
     },
@@ -4862,7 +4867,8 @@
       "widgets_values": [
         "game-engine cutscene, Pixar rounded cartoon, illustration, muddy textures, melted geometry, duplicate limbs, watermarks, oversharpen halos, muddy blacks",
         true,
-        "klein"
+        "klein",
+        "photos/dream-house-clay"
       ],
       "title": "Negative SHOT 06 bedroom"
     },
@@ -4950,7 +4956,8 @@
       "widgets_values": [
         "game-engine cutscene, Pixar rounded cartoon, illustration, muddy textures, melted geometry, duplicate limbs, watermarks, oversharpen halos, muddy blacks",
         true,
-        "klein"
+        "klein",
+        "photos/dream-house-clay"
       ],
       "title": "Negative SHOT 07 bath"
     },
@@ -5038,7 +5045,8 @@
       "widgets_values": [
         "game-engine cutscene, Pixar rounded cartoon, illustration, muddy textures, melted geometry, duplicate limbs, watermarks, oversharpen halos, muddy blacks",
         true,
-        "klein"
+        "klein",
+        "photos/dream-house-clay"
       ],
       "title": "Negative SHOT 08 terrace"
     },
@@ -5126,7 +5134,8 @@
       "widgets_values": [
         "game-engine cutscene, Pixar rounded cartoon, illustration, muddy textures, melted geometry, duplicate limbs, watermarks, oversharpen halos, muddy blacks",
         true,
-        "klein"
+        "klein",
+        "photos/dream-house-clay"
       ],
       "title": "Negative SHOT 09 drone"
     },
@@ -5214,7 +5223,8 @@
       "widgets_values": [
         "game-engine cutscene, Pixar rounded cartoon, illustration, muddy textures, melted geometry, duplicate limbs, watermarks, oversharpen halos, muddy blacks",
         true,
-        "klein"
+        "klein",
+        "photos/dream-house-clay"
       ],
       "title": "Negative SHOT 10 study"
     },
@@ -7126,6 +7136,30 @@
           {
             "description": "Fix to iterate; randomize to explore.",
             "label": "Seed"
+          }
+        ],
+        [
+          25,
+          "sampler_name",
+          {
+            "description": "Sampling algorithm the Run walks with. The Detail ladder moves steps and CFG only, so this stays what the graph was tuned on.",
+            "label": "Sampler"
+          }
+        ],
+        [
+          25,
+          "scheduler",
+          {
+            "description": "Noise schedule under the sampler. The Detail ladder does not change it.",
+            "label": "Scheduler"
+          }
+        ],
+        [
+          25,
+          "denoise",
+          {
+            "description": "How far the Run moves from the latent it is given. 1.0 redraws it from noise; lower keeps more of the image that feeds it.",
+            "label": "Denoise"
           }
         ]
       ],

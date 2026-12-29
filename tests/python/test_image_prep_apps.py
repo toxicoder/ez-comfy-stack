@@ -599,7 +599,10 @@ def test_multi_view_negative_is_rewritten_against_its_own_view() -> None:
         negative = _src(graph, sampler, "negative")
         enhance = _src(graph, negative, "text")
         assert enhance["type"] == "EZNegativePromptEnhance"
-        assert enhance["widgets_values"] == [NEGATIVE, True, "klein"]
+        # Fourth widget is the catalog id the node declares: it is what lets
+        # each split view resolve its own rewrite goal instead of the generic
+        # negative.
+        assert enhance["widgets_values"] == [NEGATIVE, True, "klein", MULTI_VIEW_REL]
         assert _src(graph, negative, "clip")["type"] == "CLIPLoader"
         shot = _src(graph, _src(graph, sampler, "positive"), "conditioning")
         assert _src(graph, enhance, "positive") is _src(graph, shot, "text")

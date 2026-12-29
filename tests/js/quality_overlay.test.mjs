@@ -21,6 +21,7 @@ import { describe, test } from "node:test";
 import {
   EZ_QUALITY_CHOICES,
   EZ_QUALITY_LICENSES,
+  EZ_QUALITY_NAMED,
   EZ_QUALITY_OWNED,
   EZ_QUALITY_TABLE,
   EZ_QUALITY_TIERS,
@@ -60,16 +61,17 @@ const OVERLAY_JS = path.join(
   "ez_quality.js",
 );
 
-/** The three ladder rows, in the order the combo lists them. */
-const RUNGS = ["draft", "standard", "final"];
+/** The four ladder rows, in the order the combo lists them. */
+const RUNGS = ["draft", "standard", "final", "custom"];
 
 /** Families that own a ladder, so their combo offers it. */
 const LADDER_FAMILIES = ["klein", "klein3", "qwen", "wan", "ltx", "film", "audio", "trellis"];
 
-/** Ids the contract retired: never offered, never derived, never stamped. */
+// Ids the contract retired: never offered, never derived, never stamped.
+// custom is not among them any more - it is a selectable rung that names no
+// level, so the tests below assert it as live rather than as retired.
 const RETIRED_IDS = [
   "lab",
-  "custom",
   "high",
   "ultra",
   "max",
@@ -245,7 +247,7 @@ function storedKeys() {
 }
 
 describe("Detail combo", () => {
-  test("the combo lists exactly the three rungs and nothing else", async () => {
+  test("the combo lists exactly the four rungs and nothing else", async () => {
     const { ext } = await loadOverlay();
     for (const family of LADDER_FAMILIES) {
       const graph = makeStudioGraph({ occupancy: family, qualities: ["standard"] });
@@ -253,6 +255,13 @@ describe("Detail combo", () => {
       const options = comboOptions(graph.qualityNodes[0]);
       assert.deepEqual(options, RUNGS, `${family} combo lists the ladder`);
       assert.deepEqual(options, EZ_QUALITY_CHOICES, `${family} matches the table order`);
+      // custom is offered but names no level: the three that write are the ones
+      // the rung table labels, and custom is the row's escape hatch.
+      assert.deepEqual(
+        options.filter((id) => EZ_QUALITY_NAMED.includes(id)),
+        ["draft", "standard", "final"],
+        `${family} offers three rungs that name a level`,
+      );
       for (const retired of RETIRED_IDS) {
         assert.ok(!options.includes(retired), `${family} still offers the retired ${retired}`);
       }
@@ -597,7 +606,7 @@ describe("Detail caption", () => {
     }
   });
 
-  test("a hand edit prefixes Edited: and names the diverging field", async () => {
+  test("a hand edit moves the row to Custom and still names the rung it left", async () => {
     const { ext } = await loadOverlay();
     const graph = makeStudioGraph({
       occupancy: "klein",
@@ -619,7 +628,9 @@ describe("Detail caption", () => {
       caption.includes(String(tierField("klein", "final", "steps"))),
       `caption says what the rung sets: ${caption}`,
     );
-    assert.equal(comboValue(combo), "final", "the row keeps the rung the user chose");
+    // The row has to name what Run sends, and Run now sends the edited widget,
+    // so the row cannot keep claiming the rung the widgets left.
+    assert.equal(comboValue(combo), "custom", "a diverging edit moves the row to Custom");
   });
 
   test("an edit outside the owned set keeps the rung and is not an edit", async () => {
@@ -775,6 +786,144 @@ describe("Write-or-refuse", () => {
   });
 });
 
+describe("Custom rung", () => {
+  test("picking Custom writes nothing on any owned widget", async () => {
+    const { ext } = await loadOverlay();
+    const graph = makeStudioGraph({
+      occupancy: "klein",
+      authored: KLEIN_AUTHORED,
+      samplers: 2,
+      loaders: 2,
+      qualities: ["standard"],
+    });
+    await mountGraph(graph, ext);
+    const combo = graph.qualityNodes[0];
+    const before = snapshotWidgets(graph);
+
+    pickTier(combo, "custom");
+
+    assert.equal(comboValue(combo), "custom", "the row reads Custom");
+    for (const node of graph.nodes) {
+      if (node.type === "EZQuality") {
+        continue;
+      }
+      for (const widget of node.widgets || []) {
+        assert.equal(
+          widget.value,
+          before[`${node.id}:${widget.name}`],
+          `${node.type}.${widget.name} was sent exactly as it was`,
+        );
+      }
+    }
+    assert.ok(
+      !qualityCaption(graph, combo).startsWith("Edited: "),
+      `Custom claims no divergence: ${qualityCaption(graph, combo)}`,
+    );
+  });
+
+  test("a graph whose widgets match final opens on final", async () => {
+    const { ext } = await loadOverlay();
+    const graph = makeStudioGraph({
+      occupancy: "klein",
+      authored: {
+        steps: tierField("klein", "final", "steps"),
+        cfg: tierField("klein", "final", "cfg"),
+        unet_name: tierField("klein", "final", "unet_name"),
+        clip_name: tierField("klein", "final", "clip_name"),
+        vae_name: tierField("klein", "final", "vae_name"),
+        clip_type: tierField("klein", "final", "clip_type"),
+      },
+      qualities: ["standard"],
+    });
+    await mountGraph(graph, ext);
+
+    assert.equal(comboValue(graph.qualityNodes[0]), "final", "the row names the rung it holds");
+    assert.ok(
+      !qualityCaption(graph, graph.qualityNodes[0]).startsWith("Edited: "),
+      "nothing diverged from the rung the graph holds",
+    );
+  });
+
+  test("a graph stamped extra.lab_quality.default opens on that rung", async () => {
+    const { ext } = await loadOverlay();
+    const stamped = makeStudioGraph({
+      occupancy: "klein",
+      authored: KLEIN_AUTHORED,
+      qualities: ["standard"],
+    });
+    stamped.extra.lab_quality = { default: "custom" };
+    await mountGraph(stamped, ext);
+    assert.equal(
+      comboValue(stamped.qualityNodes[0]),
+      "custom",
+      "the App's own stamp is honoured, and Custom writes nothing so nothing flips it",
+    );
+
+    const retired = makeStudioGraph({
+      occupancy: "klein",
+      authored: KLEIN_AUTHORED,
+      qualities: ["standard"],
+    });
+    retired.extra.lab_quality = { default: "lab" };
+    await mountGraph(retired, ext);
+    assert.equal(
+      comboValue(retired.qualityNodes[0]),
+      "standard",
+      "a retired stamp folds onto the rung it maps to",
+    );
+  });
+
+  test("a stamped graph whose widgets hold another rung opens on the rung they hold", async () => {
+    const { ext } = await loadOverlay();
+    const graph = makeStudioGraph({
+      occupancy: "klein",
+      authored: {
+        steps: tierField("klein", "final", "steps"),
+        cfg: tierField("klein", "final", "cfg"),
+        unet_name: tierField("klein", "final", "unet_name"),
+        clip_name: tierField("klein", "final", "clip_name"),
+        vae_name: tierField("klein", "final", "vae_name"),
+        clip_type: tierField("klein", "final", "clip_type"),
+      },
+      qualities: ["standard"],
+    });
+    // What the builder ships: a stamp that folds onto standard, over widgets
+    // that hold final. Queue sends the widgets, so the row must name final.
+    graph.extra.lab_quality = { default: "standard" };
+    await mountGraph(graph, ext);
+
+    assert.equal(
+      comboValue(graph.qualityNodes[0]),
+      "final",
+      "the widgets beat a stamp they do not match",
+    );
+  });
+
+  test("a stamp the widgets agree with still opens the graph", async () => {
+    const { ext } = await loadOverlay();
+    const graph = makeStudioGraph({
+      occupancy: "klein",
+      authored: {
+        steps: tierField("klein", "draft", "steps"),
+        cfg: tierField("klein", "draft", "cfg"),
+        unet_name: tierField("klein", "draft", "unet_name"),
+        clip_name: tierField("klein", "draft", "clip_name"),
+        vae_name: tierField("klein", "draft", "vae_name"),
+        clip_type: tierField("klein", "draft", "clip_type"),
+      },
+      qualities: ["standard"],
+    });
+    graph.extra.lab_quality = { default: "draft" };
+    await mountGraph(graph, ext);
+
+    assert.equal(comboValue(graph.qualityNodes[0]), "draft", "the stamp and the widgets agree");
+    assert.ok(
+      !qualityCaption(graph, graph.qualityNodes[0]).startsWith("Edited: "),
+      "nothing diverged from the rung the graph holds",
+    );
+  });
+});
+
 describe("No browser-global memory", () => {
   test("a newly opened App opens on standard, not on the last rung picked", async () => {
     const { ext } = await loadOverlay();
@@ -843,9 +992,15 @@ describe("No browser-global memory", () => {
     const aliasBlock = /const RUNG_ALIASES = \{[\s\S]*?\n\};/u.exec(source)?.[0] ?? "";
     assert.ok(aliasBlock, "the overlay keeps the accepted-input alias map");
     const outsideAliases = source.replace(aliasBlock, "");
+    for (const id of RETIRED_IDS) {
+      assert.ok(!outsideAliases.includes(`"${id}"`), `the retired ${id} is listed outside the alias map`);
+    }
+    // custom left the retired list and became a rung, so it is declared once as
+    // a rung and the alias map still folds it onto itself, never onto standard.
+    assert.ok(/const RUNG_CUSTOM = "custom";/u.test(source), "custom is a declared rung");
     assert.ok(
-      !RETIRED_IDS.some((id) => outsideAliases.includes(`"${id}"`)),
-      "no retired id is listed outside the alias map",
+      /custom: RUNG_CUSTOM,/u.test(aliasBlock),
+      "the alias map keeps custom on custom, so a hand-set Custom survives",
     );
   });
 });
@@ -894,6 +1049,70 @@ describe("EZModelCheck tier read", () => {
       modelCheck.collectHints(only).quality,
       "standard",
       "a graph with no live combo reports the default rung",
+    );
+  });
+});
+
+/**
+ * The Check models reader against nodes its classes never finished building.
+ *
+ * `widgetValue()`, `firstName()` and `setStatus()` each read `.widgets` off the
+ * node they were handed. A production load died on exactly that read when the
+ * optional chain sat after `.widgets` instead of on the node, so the node is
+ * now part of what those readers tolerate: a class the graph never built, or a
+ * node whose widgets are not there yet, has to read as "no value" rather than
+ * throw the whole load. `runOnNode()` is the one entry point an outside caller
+ * can hand an undefined to, so it returns before its verdict writes rather than
+ * clearing `setStatus()` only to throw one line later.
+ */
+describe("EZModelCheck on nodes with no widgets", () => {
+  /**
+   * Load the Check models node with the globals it expects.
+   * Returns:
+   *   The `window.ezComfyModelCheck` surface the node publishes.
+   */
+  async function loadModelCheck() {
+    Object.defineProperty(globalThis, "window", {
+      configurable: true,
+      writable: true,
+      value: globalThis,
+    });
+    await loadExtension(MODEL_CHECK_JS, "ez_quality.model_check");
+    return globalThis.window.ezComfyModelCheck;
+  }
+
+  test("hints read a graph whose classes carry no widgets", async () => {
+    const modelCheck = await loadModelCheck();
+    assert.ok(modelCheck?.collectHints, "the node publishes its hints builder");
+    const graph = makeStudioGraph({
+      occupancy: "klein",
+      authored: KLEIN_AUTHORED,
+      qualities: ["standard"],
+    });
+    for (const node of graph.nodes) {
+      node.widgets = [];
+      node.widgets_values = [];
+    }
+
+    const hints = modelCheck.collectHints(graph);
+
+    assert.deepEqual(hints.unets, [], "no loader name is read off a bare node");
+    assert.deepEqual(hints.clips, [], "no CLIP name is read off a bare node");
+    assert.deepEqual(hints.vaes, [], "no VAE name is read off a bare node");
+    assert.equal(hints.quality, "standard", "the rung falls back to the default");
+  });
+
+  test("the public entry point takes an unbuilt node without throwing", async () => {
+    const modelCheck = await loadModelCheck();
+    assert.ok(modelCheck?.runOnNode, "the node publishes its check entry point");
+
+    await assert.doesNotReject(
+      modelCheck.runOnNode(undefined),
+      "an undefined node returns before the verdict writes",
+    );
+    await assert.doesNotReject(
+      modelCheck.runOnNode({ widgets: undefined }),
+      "a node with no widgets returns before the verdict writes",
     );
   });
 });

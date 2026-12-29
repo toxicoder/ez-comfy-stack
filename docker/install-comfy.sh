@@ -6,7 +6,7 @@
 #
 # Purpose:
 #   Populate the comfy-state volume on first container start (or when the install
-#   stamp is missing). Clones ComfyUI, creates a venv, installs PyTorch (cu130
+#   stamp is missing). Clones ComfyUI, creates a venv, installs PyTorch (cu132
 #   when available), Comfy requirements, Manager (pip comfyui_manager +
 #   --enable-manager; not a custom_nodes git clone) + Nunchaku nodes (fail-soft),
 #   links $MODELS_ROOT/comfy/* into ComfyUI/models/*, and applies the Spark
@@ -24,8 +24,8 @@
 #
 # Environment:
 #   COMFY_HOME, COMFY_USER, MODELS_ROOT - defaults in install-comfy/common.sh
-#   COMFYUI_REF - ComfyUI git pin (default v0.45.0; empty = default branch)
-#   COMFYUI_MANAGER_REF - Manager pin (default 4.2.2)
+#   COMFYUI_REF - ComfyUI git pin (default v0.50.0; empty = default branch)
+#   COMFYUI_MANAGER_REF - Manager pin (default 4.8)
 #   COMFYUI_NUNCHAKU_NODE_REF - nunchaku node pin (default v1.2.1)
 #   COMFYUI_VHS_REF - VideoHelperSuite git ref (default empty = main; required for LTX MP4)
 #   COMFYUI_MAGCACHE_REF - MagCache commit SHA
@@ -219,7 +219,7 @@ main() {
     phase_venv
     log "step 1 done"
 
-    step 2 "${total}" "Install PyTorch (cu130 when available) - multi-GB; many minutes"
+    step 2 "${total}" "Install PyTorch (cu132 when available) - multi-GB; many minutes"
     phase_torch
     log "step 2 done (elapsed $(install_format_elapsed "$(install_elapsed_s)"))"
 

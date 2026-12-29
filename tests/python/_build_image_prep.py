@@ -853,7 +853,9 @@ def build_multi_view() -> dict[str, Any]:
         title="Negative Prompt Enhance",
         inputs=[_in("positive", "STRING")],
         outputs=[_out("prompt", "STRING")],
-        widgets=[NEGATIVE, True, "klein"],
+        # Fourth widget is the catalog id the node declares, same slot
+        # identity_enhancer writes: without it the split views resolve no goal.
+        widgets=[NEGATIVE, True, "klein", "photos/multi-view"],
         size=(420.0, 280.0),
     )
     negative = canvas.add(

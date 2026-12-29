@@ -7,7 +7,10 @@
  * with `bazelisk run //tests:build_quality_js` after touching presets.py.
  *
  * Shapes:
- *   EZ_QUALITY_CHOICES            the three rungs: draft, standard, final.
+ *   EZ_QUALITY_CHOICES            the four values the combo offers: draft,
+ *                                  standard, final, custom. Only three name a
+ *                                  level; custom writes nothing, exactly as
+ *                                  standard does, and holds no table row.
  *   EZ_QUALITY_DEFAULT            the rung every App opens on (standard).
  *   EZ_QUALITY_TABLE[family][rung] requested value per overlay field, null =
  *                                  leave the authored widget alone. standard is
@@ -20,7 +23,9 @@
  *                                  with an empty list ships no row at all.
  *   EZ_QUALITY_LICENSES[family]   the license word the caption must state.
  *   EZ_QUALITY_STACKS / _UNET_STACKS  human names for the caption.
- *   EZ_QUALITY_RUNG_LABELS        Draft / Standard / Final for the combo.
+ *   EZ_QUALITY_RUNG_LABELS        Draft / Standard / Final / Custom: the combo
+ *                                  caption for all four values. Only draft,
+ *                                  standard, and final name a level.
  *   EZ_QUALITY_FIELD_NAMES        overlay field -> widget name on the node.
  *   EZ_QUALITY_EDITED_PREFIX      prefix the caption carries after a hand edit.
  */
@@ -28,7 +33,8 @@
 export const EZ_QUALITY_CHOICES = [
   "draft",
   "standard",
-  "final"
+  "final",
+  "custom"
 ];
 
 export const EZ_QUALITY_DEFAULT = "standard";
@@ -419,42 +425,50 @@ export const EZ_QUALITY_TIERS = {
   "klein": [
     "draft",
     "standard",
-    "final"
+    "final",
+    "custom"
   ],
   "klein3": [
     "draft",
     "standard",
-    "final"
+    "final",
+    "custom"
   ],
   "qwen": [
     "draft",
     "standard",
-    "final"
+    "final",
+    "custom"
   ],
   "wan": [
     "draft",
     "standard",
-    "final"
+    "final",
+    "custom"
   ],
   "ltx": [
     "draft",
     "standard",
-    "final"
+    "final",
+    "custom"
   ],
   "film": [
     "draft",
     "standard",
-    "final"
+    "final",
+    "custom"
   ],
   "audio": [
     "draft",
     "standard",
-    "final"
+    "final",
+    "custom"
   ],
   "trellis": [
     "draft",
     "standard",
-    "final"
+    "final",
+    "custom"
   ],
   "none": [],
   "llm": []
@@ -498,7 +512,8 @@ export const EZ_QUALITY_UNET_STACKS = {
 export const EZ_QUALITY_RUNG_LABELS = {
   "draft": "Draft",
   "standard": "Standard",
-  "final": "Final"
+  "final": "Final",
+  "custom": "Custom"
 };
 
 export const EZ_QUALITY_FIELD_NAMES = {

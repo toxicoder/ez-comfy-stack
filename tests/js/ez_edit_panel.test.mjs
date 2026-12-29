@@ -532,7 +532,7 @@ function statusText(el) {
 describe("ez_edit panel tab", () => {
   test("registers the sidebar tab the frontend asks for", async () => {
     const { el, tab } = await mountPanel();
-    // Frontend 1.58.5 accepts exactly these keys for a custom tab, so a key it
+    // The frontend accepts exactly these keys for a custom tab, so a key it
     // never reads fails the suite instead of riding along unnoticed.
     assert.deepStrictEqual(Object.keys(tab), [
       "id",

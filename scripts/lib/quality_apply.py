@@ -19,9 +19,9 @@ Arguments:
   --graph      Serialized ComfyUI graph JSON (LiteGraph shape) to read.
   --out        Path to write the overlaid graph to.
   --quality    Rung id from ez_quality.presets.QUALITY_CHOICES (draft,
-               standard, final). A legacy tier id is accepted too and resolves
-               onto a rung. Empty means take the rung the graph records on its
-               own EZQuality node.
+               standard, final, custom). A legacy tier id is accepted too and
+               resolves onto a rung. Empty means take the rung the graph
+               records on its own EZQuality node.
   --comfy-url  ComfyUI base URL used for the loader combo options. Empty (the
                default) skips the on-disk presence check entirely.
 
@@ -80,7 +80,6 @@ DEFAULT_RUNG = normalize_quality("")
 # each lands is owned by the table in ez_quality.presets, never by this file.
 LEGACY_TIER_IDS: tuple[str, ...] = (
     "lab",
-    "custom",
     "high",
     "Free Commercial Use (<$10M)",
     "free_commercial",
@@ -379,8 +378,8 @@ def _cli(argv: list[str] | None = None) -> int:
     parser.add_argument(
         "--quality",
         default="",
-        help="Detail rung (draft, standard, final); a legacy tier id also"
-        " resolves (default: the graph's own)",
+        help="Detail rung (draft, standard, final, custom); a legacy tier id"
+        " also resolves (default: the graph's own)",
     )
     parser.add_argument(
         "--comfy-url",

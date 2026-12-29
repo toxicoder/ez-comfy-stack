@@ -56,9 +56,9 @@ RUN --mount=type=cache,target=/var/cache/apt,sharing=locked \
 
 # Node 22 official tarball (linux-x64 / linux-arm64). ARG scope starts here.
 # Artifacts: node-v*-linux-x64.tar.xz and node-v*-linux-arm64.tar.xz.
-ARG NODE_VERSION=22.23.2
-ARG NODE_SHA256_X64=d60acfe00a2932254bb0ad20e01b0d74397a0875595de719654b214f4b03f307
-ARG NODE_SHA256_ARM64=fff4078c5def658577f92c88db7db3bc0072924bfb93fe52c1e744a54e94abb8
+ARG NODE_VERSION=22.24.0
+ARG NODE_SHA256_X64=d97f6cf3dcda8aac8401ffc168b0e6b6debb387a10816752e40e4bc88de33fa2
+ARG NODE_SHA256_ARM64=2c80687029b236cb3db838be270e061391b6cee0bf32ac9aa303a3f15c405152
 ARG TARGETARCH
 RUN case "${TARGETARCH}" in \
       amd64) narch=x64; nsha="${NODE_SHA256_X64}" ;; \
@@ -75,9 +75,9 @@ RUN case "${TARGETARCH}" in \
     npm --version
 
 # Pinned lint CLIs (bazelisk-linux-${TARGETARCH}). ARG scope starts here.
-ARG BAZELISK_VERSION=v1.25.0
-ARG BUILDIFIER_VERSION=v8.2.1
-ARG SHFMT_ASSET_VERSION=3.10.0
+ARG BAZELISK_VERSION=v1.31.0
+ARG BUILDIFIER_VERSION=v10.3.0
+ARG SHFMT_ASSET_VERSION=3.15.0
 ARG TARGETARCH
 RUN case "${TARGETARCH}" in \
       amd64|arm64) ARCH="${TARGETARCH}" ;; \
@@ -100,7 +100,7 @@ RUN case "${TARGETARCH}" in \
 
 # Grok Build (~170MiB). Last heavy download so version bumps stay cheap.
 # Artifacts: grok-*-linux-x86_64 and grok-*-linux-aarch64 from x.ai/cli.
-ARG GROK_VERSION=1.0.40
+ARG GROK_VERSION=1.0.121
 ARG TARGETARCH
 RUN case "${TARGETARCH}" in \
       amd64) base="https://x.ai/cli/grok-${GROK_VERSION}-linux-x86_64" ;; \

@@ -16,7 +16,7 @@ _EZ_LLAMA_CPP_CPU_LOADED=1
 
 LLAMA_CPP_CPU_INDEX="https://abetlen.github.io/llama-cpp-python/whl/cpu"
 PYPI_SIMPLE_INDEX="https://pypi.org/simple"
-LLAMA_CPP_CPU_VERSION="0.3.35"
+LLAMA_CPP_CPU_VERSION="0.3.38"
 LLAMA_CPP_CPU_PKG="llama-cpp-python==${LLAMA_CPP_CPU_VERSION}"
 
 #######################################
@@ -71,7 +71,7 @@ llama_cpp_cpu_pip_index_args() {
 
 #######################################
 # pip argv to replace a same-version wheel from the GitHub manylinux URL.
-# --no-deps keeps torch 2.14. Empty when the arch has no published wheel.
+# --no-deps keeps torch 2.16. Empty when the arch has no published wheel.
 # Globals:
 #   LLAMA_CPP_CPU_VERSION
 # Arguments:

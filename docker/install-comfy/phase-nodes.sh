@@ -87,7 +87,7 @@ nunchaku_platform_tag() {
 # Arguments:
 #   $1  Platform tag (linux_x86_64, ...)
 #   $2  Python tag (cp312)
-#   $3  CUDA tag (cu13.0)
+#   $3  CUDA tag (cu13.5)
 #   $4  Torch tag (torch2.11)
 # Outputs:
 #   URL on stdout
@@ -152,7 +152,7 @@ install_nunchaku_wheel() {
   torch_mm="$(python -c 'import torch; v=torch.__version__.split("+")[0].split("."); print(f"{v[0]}.{v[1]}")' 2>/dev/null || echo "2.11")"
   # Prefer exact torch minor, then published nunchaku wheel train
   torch_cands=("${torch_mm}" "2.11" "2.10" "2.9")
-  cu_cands=("cu13.0" "cu12.8")
+  cu_cands=("cu13.5" "cu13.0" "cu12.8")
 
   local t c tried=0
   for t in "${torch_cands[@]}"; do
@@ -254,7 +254,7 @@ ensure_lab_manager() {
   mkdir -p "${CUSTOM}"
   remove_legacy_comfyui_manager_custom_node
   req="${COMFY_HOME}/manager_requirements.txt"
-  pin="comfyui_manager==${COMFYUI_MANAGER_REF:-4.2.2}"
+  pin="comfyui_manager==${COMFYUI_MANAGER_REF:-4.8}"
   constraint="$(mktemp)"
   if declare -F write_torch_pip_constraint >/dev/null &&
     write_torch_pip_constraint "${constraint}"; then

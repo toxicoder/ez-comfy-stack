@@ -44,6 +44,7 @@ from ._styles import (
     with_audio_system,
     with_cinema_system,
     with_context_system,
+    with_goal_negative_system,
     with_goal_system,
     with_style_system,
 )
@@ -160,7 +161,7 @@ SIDECAR_OK_OCCUPANCY = frozenset(
 DEFAULT_SIDECAR_PORT = "30000"
 DEFAULT_SIDECAR_NGL = 99
 
-LLAMA_CPP_CPU_VERSION = "0.3.35"
+LLAMA_CPP_CPU_VERSION = "0.3.38"
 LLAMA_CPP_CPU_PKG = f"llama-cpp-python=={LLAMA_CPP_CPU_VERSION}"
 LLAMA_CPP_CPU_INDEX = "https://abetlen.github.io/llama-cpp-python/whl/cpu"
 PYPI_SIMPLE_INDEX = "https://pypi.org/simple"

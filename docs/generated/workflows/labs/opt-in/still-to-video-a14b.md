@@ -110,7 +110,7 @@ flowchart LR
 
 ## Node parameter reference
 
-Every unique node type on this graph. Widgets are in lab JSON order. Choices are ComfyUI v0.45.0 / lab `INPUT_TYPES` - not SD1.5 folklore.
+Every unique node type on this graph. Widgets are in lab JSON order. Choices are ComfyUI v0.50.0 / lab `INPUT_TYPES` - not SD1.5 folklore.
 
 ### `UNETLoader` - Load Diffusion Model
 
@@ -1142,7 +1142,7 @@ Sample-catalog id.
 
 ### `EZNegativePromptEnhance` - Negative Prompt Enhance
 
-Rewrite a negative CLIP seed against the final positive. Stays on when Rewrite prompt is off.
+Rewrite a negative CLIP seed against the final positive, keeping out what the goal cannot survive. Stays on when Rewrite prompt is off.
 
 | Socket | Dir | Type | What it carries |
 | --- | --- | --- | --- |
@@ -1194,6 +1194,16 @@ Which negative family.
 | `longcat` | LongCat-Video. |
 | `dreamx` | DreamX-Creator AV. |
 | `s2v` | Wan S2V; wav owns speech. |
+
+#### `goal`
+
+Type `COMBO`.
+
+What the shot is for, so the rewrite keeps out what that deliverable cannot survive.
+
+**How it affects generation:** auto derives one from the stamped lane; none refuses the lane. Appended between the family prompt and the Cinema Rack addendum.
+
+**This graph:** `labs/opt-in/still-to-video-a14b`
 
 ### `EZModelCheck` - Check models
 

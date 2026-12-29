@@ -629,7 +629,8 @@
       "widgets_values": [
         "stretched and smeared subject, duplicated limbs, duplicated lettering, watermarks, black border vignette, mushy background, oversharpen halos, muddy blacks",
         true,
-        "klein"
+        "klein",
+        "photos/upscale-reframe"
       ],
       "title": "Negative Prompt Enhance"
     },

@@ -52,7 +52,7 @@ Canvas:
 2. The verdict card prints the blocking reason and the sentence that would reopen the row.
 3. The tier table prints all 18 rows with their status and licenses.
 
-Gate notes: Kept in the tier as a card so the verdict stays readable, not as an install path. The weight terms bar distribution, deployment, and production use, which running it inside a product container is. It is also about 98 GB, reported out of memory on a 48 GB card even with every offload flag, and built against CUDA 12.8 with torch 2.7.1 and source-built flash-attn, against this image's CUDA 13.0 with torch 2.14.1. Its refuse token stays in config/model-manifest.yaml.
+Gate notes: Kept in the tier as a card so the verdict stays readable, not as an install path. The weight terms bar distribution, deployment, and production use, which running it inside a product container is. It is also about 98 GB, reported out of memory on a 48 GB card even with every offload flag, and built against CUDA 12.8 with torch 2.7.1 and source-built flash-attn, against this image's CUDA 13.5 with torch 2.16.0. Its refuse token stays in config/model-manifest.yaml.
 Reopen: NVIDIA relicenses the Lyra 2.0 checkpoints so deployment and production use are permitted.
 Verify: bazelisk test //tests:bats_nvidia_lab_test
 
@@ -90,7 +90,7 @@ flowchart LR
 
 ## Node parameter reference
 
-Every unique node type on this graph. Widgets are in lab JSON order. Choices are ComfyUI v0.45.0 / lab `INPUT_TYPES` - not SD1.5 folklore.
+Every unique node type on this graph. Widgets are in lab JSON order. Choices are ComfyUI v0.50.0 / lab `INPUT_TYPES` - not SD1.5 folklore.
 
 ### `Note` - Note
 
@@ -136,7 +136,7 @@ Canvas:
 2. The verdict card prints the blocking reason and the sentence that would reopen the row.
 3. The tier table prints all 18 rows with their status and licenses.
 
-Gate notes: Kept in the tier as a card so the verdict stays readable, not as an install path. The weight terms bar distribution, deployment, and production use, which running it inside a product container is. It is also about 98 GB, reported out of memory on a 48 GB card even with every offload flag, and built against CUDA 12.8 with torch 2.7.1 and source-built flash-attn, against this image's CUDA 13.0 with torch 2.14.1. Its refuse token stays in config/model-manifest.yaml.
+Gate notes: Kept in the tier as a card so the verdict stays readable, not as an install path. The weight terms bar distribution, deployment, and production use, which running it inside a product container is. It is also about 98 GB, reported out of memory on a 48 GB card even with every offload flag, and built against CUDA 12.8 with torch 2.7.1 and source-built flash-attn, against this image's CUDA 13.5 with torch 2.16.0. Its refuse token stays in config/model-manifest.yaml.
 Reopen: NVIDIA relicenses the Lyra 2.0 checkpoints so deployment and production use are permitted.
 Verify: bazelisk test //tests:bats_nvidia_lab_test
 

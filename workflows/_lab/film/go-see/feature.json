@@ -11294,7 +11294,8 @@
       "widgets_values": [
         "morphing, identity drift, warping objects, face melting, flicker, jitter, frame stutter, rubbery motion, melting edges, texture crawl, sudden cuts, watermark, burned-in text, third-person follow, full body from behind, second person in frame, wearer's face, another runner ahead, standing wizard, costume change, lettering on gloves, circular vignette, decorative frame, repeating planter tiles, game-engine lighting, wooden fishing pier, wingsuit handlebar, readable captions, staff, pole, wizard staff, carried object, CGI render, illustration, cartoon shading",
         true,
-        "ltx"
+        "ltx",
+        "film/go-see/feature"
       ],
       "title": "Negative Prompt Enhance"
     },

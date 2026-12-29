@@ -2,7 +2,7 @@
 #
 # ## install-comfy/phase-venv-torch.sh
 #
-# Docker cache phase: create venv and install multi-GB PyTorch (cu130).
+# Docker cache phase: create venv and install multi-GB PyTorch (cu132).
 # Source core.sh (or common.sh) before this file. Torch-stage Dockerfile
 # copies only core.sh + this module.
 #
@@ -76,14 +76,14 @@ snapshot_torch_venv() {
 #   0 on success
 #######################################
 phase_torch() {
-  local ver="${TORCH_VERSION:-2.14.1}"
-  local index="${TORCH_INDEX_URL:-https://download.pytorch.org/whl/cu130}"
+  local ver="${TORCH_VERSION:-2.16.0}"
+  local index="${TORCH_INDEX_URL:-https://download.pytorch.org/whl/cu132}"
   activate_venv
   log "Expect large wheels (torch + cuda toolkit + cudnn); pin torch==${ver}"
   pip_install --upgrade "torch==${ver}" torchvision torchaudio \
     --index-url "${index}" || {
-    warn "cu130 index failed; falling back to default PyPI torch==${ver}"
-    pip_install --upgrade "torch==${ver}" torchvision torchaudio
-  }
+      warn "cu132 index failed; falling back to default PyPI torch==${ver}"
+      pip_install --upgrade "torch==${ver}" torchvision torchaudio
+    }
   snapshot_torch_venv
 }

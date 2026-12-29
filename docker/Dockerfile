@@ -28,13 +28,15 @@
 #   Override CUDA_BASE_IMAGE to a devel tag if you must compile CUDA extensions.
 #   NGC: CUDA_BASE_IMAGE / CUDA_RUNTIME_IMAGE after docker login nvcr.io.
 #
-# Pins (validated 2026-07-29; Comfy bump 2026-11-10; torch bump 2026-10-27):
-#   TORCH_VERSION=2.14.1  (cu130 index)
-#   COMFYUI_REF=v0.45.0  COMFYUI_MANAGER_REF=4.2.2  COMFYUI_NUNCHAKU_NODE_REF=v1.2.1
+# Pins (validated 2026-07-29; Comfy bump 2026-11-10; torch bump 2026-10-27; full refresh 2026-12-28):
+#   TORCH_VERSION=2.16.0  (cu132 index; cu130 wheels stopped at torch 2.14.1)
+#   COMFYUI_REF=v0.50.0  COMFYUI_MANAGER_REF=4.8  COMFYUI_NUNCHAKU_NODE_REF=v1.2.1
 #   COMFYUI_VHS_REF= (empty = VideoHelperSuite main; required for LTX lab MP4)
+# Manager note: ComfyUI v0.50.0 bundles Manager 4.7; the 4.8 pip pin is a
+#   deliberate forward pin - compatibility risk to verify on a real build.
 
-ARG CUDA_BASE_IMAGE=nvidia/cuda:13.0.0-runtime-ubuntu24.04
-ARG CUDA_RUNTIME_IMAGE=nvidia/cuda:13.0.0-runtime-ubuntu24.04
+ARG CUDA_BASE_IMAGE=nvidia/cuda:13.5.1-runtime-ubuntu24.04
+ARG CUDA_RUNTIME_IMAGE=nvidia/cuda:13.5.1-runtime-ubuntu24.04
 
 # ── builder-base: runtime CUDA + compilers (not the ~8GB devel toolkit) ─────
 FROM ${CUDA_BASE_IMAGE} AS builder-base
@@ -64,12 +66,12 @@ RUN --mount=type=cache,target=/var/cache/apt,sharing=locked \
 
 WORKDIR /opt/ez-comfy
 
-# ── torch: multi-GB cu130 wheels (no Comfy/node pin ARGs in this stage) ─────
+# ── torch: multi-GB cu132 wheels (no Comfy/node pin ARGs in this stage) ─────
 FROM builder-base AS torch
 
 ARG EZ_COMFY_PREBUILD=1
-ARG TORCH_VERSION=2.14.1
-ARG TORCH_INDEX_URL=https://download.pytorch.org/whl/cu130
+ARG TORCH_VERSION=2.16.0
+ARG TORCH_INDEX_URL=https://download.pytorch.org/whl/cu132
 ENV TORCH_VERSION=${TORCH_VERSION} \
     TORCH_INDEX_URL=${TORCH_INDEX_URL}
 
@@ -95,7 +97,7 @@ RUN --mount=type=cache,target=/root/.cache/pip \
 FROM torch AS comfy
 
 ARG EZ_COMFY_PREBUILD=1
-ARG COMFYUI_REF=v0.45.0
+ARG COMFYUI_REF=v0.50.0
 ENV COMFYUI_REF=${COMFYUI_REF}
 
 RUN --mount=type=cache,target=/root/.cache/pip \
@@ -117,7 +119,7 @@ RUN --mount=type=cache,target=/root/.cache/pip \
 FROM comfy AS nodes
 
 ARG EZ_COMFY_PREBUILD=1
-ARG COMFYUI_MANAGER_REF=4.2.2
+ARG COMFYUI_MANAGER_REF=4.8
 ARG COMFYUI_NUNCHAKU_NODE_REF=v1.2.1
 ARG COMFYUI_VHS_REF=
 ARG COMFYUI_MAGCACHE_REF=47bdd2aca97e568087c4e92d2d2f0426bdce7a37

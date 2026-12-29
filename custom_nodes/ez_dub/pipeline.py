@@ -237,8 +237,8 @@ TRANSLATE_LLAMA_STATUS = (
     "llama.cpp unavailable - Llama did not import. "
     "docker exec ez-comfy-studio /comfy-state/ComfyUI/.venv/bin/python -m pip install "
     "--force-reinstall --no-deps --only-binary=:all: "
-    "https://github.com/abetlen/llama-cpp-python/releases/download/v0.3.35/"
-    "llama_cpp_python-0.3.35-py3-none-manylinux2014_aarch64.manylinux_2_17_aarch64.whl"
+    "https://github.com/abetlen/llama-cpp-python/releases/download/v0.3.38/"
+    "llama_cpp_python-0.3.38-py3-none-manylinux2014_aarch64.manylinux_2_17_aarch64.whl"
 )
 TRANSLATE_BLOCKING_MARKERS = (
     "llama.cpp unavailable",

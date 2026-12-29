@@ -8,15 +8,78 @@ reaches the composed system prompt.
 
 from __future__ import annotations
 
+import re
 from pathlib import Path
 from typing import Any
 from unittest.mock import patch
 
 import pytest
+from _lab_paths import cached_lab_graph_rows
 from ez_prompt_enhance import _styles, client, samples
 from ez_prompt_enhance.nodes import EZKleinPromptEnhance
 
 GOALS = samples.load_goals()
+
+# Lanes that ship no goal on purpose: their graph carries no prompt rewriter, or
+# their output is a mesh asset, an album assembly, a tool run, or an edit of an
+# operator-supplied file rather than a generated image, video, or audio.
+NO_GOAL_LANES = frozenset(
+    {
+        "3d/blockout-mesh",
+        "3d/character-batch",
+        "3d/hero-from-photos",
+        "3d/multi-image-asset",
+        "3d/prop-variants",
+        "3d/set-dressing",
+        "3d/shot-to-prop",
+        "3d/still-to-mesh",
+        "3d/trellis2",
+        "3d/world-elements",
+        "audio/albums/drive-through/afterparty/album",
+        "audio/albums/drive-through/headliner/album",
+        "audio/albums/drive-through/hour-1/album",
+        "audio/albums/drive-through/hour-2/album",
+        "audio/albums/drive-through/my-coder/album",
+        "audio/albums/drive-through/secret-homage/album",
+        "audio/albums/nill-bye/citation-needed/album",
+        "audio/albums/nill-bye/duty-switch/album",
+        "audio/albums/nill-bye/false-drop/album",
+        "audio/albums/nill-bye/frozen-ercot/album",
+        "audio/albums/nill-bye/lone-star-tab/album",
+        "audio/albums/nill-bye/pardon-flood/album",
+        "audio/albums/nill-bye/peer-review/album",
+        "audio/albums/nill-bye/thirty-four-counts/album",
+        "audio/albums/nill-bye/winterize-wells/album",
+        "audio/stem-mix",
+        "labs/assist/app-forge",
+        "labs/assist/audio-rack",
+        "labs/assist/beat-sheet",
+        "labs/assist/cinema-rack",
+        "labs/assist/prompt-forge",
+        "labs/assist/research-chat",
+        "labs/nvidia/3dgrut",
+        "labs/nvidia/3dgrut-artifixer-fork",
+        "labs/nvidia/artifixer",
+        "labs/nvidia/asset-harvester",
+        "labs/nvidia/cosmos-drive-dreams",
+        "labs/nvidia/dlss5-enhancer",
+        "labs/nvidia/dvlt",
+        "labs/nvidia/gamma-world",
+        "labs/nvidia/gen3c",
+        "labs/nvidia/infinicube",
+        "labs/nvidia/instant-nurec",
+        "labs/nvidia/luxdit",
+        "labs/nvidia/lyra-1",
+        "labs/nvidia/lyra-2",
+        "labs/nvidia/nurec-ga",
+        "labs/nvidia/pixelumm",
+        "labs/nvidia/splatpainting",
+        "labs/nvidia/vk-gaussian-splatting",
+        "photos/background-removal",
+        "photos/cutout",
+        "photos/still-draft",
+    }
+)
 
 
 def _system_for(
@@ -57,6 +120,10 @@ def test_goal_registry_shape() -> None:
         assert entry.get("label"), gid
         assert len(str(entry.get("llm_block", "")).split()) >= 20, gid
         assert entry.get("sample_clause"), gid
+        negative = str(entry.get("negative_block", ""))
+        assert negative.strip(), gid
+        assert negative.isascii(), gid
+        assert len(negative.split()) >= 6, gid
 
 
 def test_goal_registry_is_ascii() -> None:
@@ -81,7 +148,7 @@ def test_goal_ids_leads_with_auto_then_none() -> None:
 def test_goal_for_resolves_the_named_deliverables() -> None:
     cases = {
         "photos/thumbnail": "thumbnail_cover_hero",
-        "social/stills/youtube-shorts-thumb": "vertical_caption_headroom",
+        "social/stills/youtube-shorts-thumb": "vertical_thumbnail_hero",
         "social/stills/pinterest-pin": "vertical_caption_headroom",
         "business/ecommerce/pdp-on-white": "packshot_conversion",
         "business/b2b-saas/webinar-thumb": "thumbnail_cover_hero",
@@ -91,9 +158,43 @@ def test_goal_for_resolves_the_named_deliverables() -> None:
         assert samples.goal_for_rel(rel) == want, rel
 
 
-def test_goal_for_leaves_tools_and_motion_goalless() -> None:
-    for rel in ("", "video/av/hook-av", "audio/music/rap-draft", "nope/nope"):
+def test_goal_for_leaves_the_allow_listed_lanes_goalless() -> None:
+    for rel in ("", "3d/trellis2", "labs/nvidia/gen3c", "audio/stem-mix", "nope/nope"):
         assert samples.goal_for_rel(rel) == samples.GOAL_NONE, rel
+
+
+def test_motion_and_audio_lanes_resolve_to_their_goal() -> None:
+    """The lanes that used to resolve to none now carry deliverable language."""
+    cases = {
+        "photos/image-studio": "thumbnail_cover_hero",
+        "photos/storyboard-6up": "story_shot_craft",
+        "video/av/hook-av": "hook_paced_motion",
+        "video/av/broll-ambient": "ambient_broll_calm",
+        "video/av/dialogue-8s": "talking_head_lipfit",
+        "video/av/talking-head": "talking_head_lipfit",
+        "audio/dub/clone-translate": "talking_head_lipfit",
+        "audio/music/rap-full": "music_structure_tags",
+        "audio/albums/drive-through/afterparty/01-brake-fade": "music_structure_tags",
+        "film/breakwater/act-01": "story_shot_craft",
+    }
+    for rel, want in cases.items():
+        assert samples.goal_for_rel(rel) == want, rel
+
+
+def test_every_lab_lane_is_mapped_or_allow_listed() -> None:
+    """Every ``_lab`` lane id is either in the index or on the allow-list.
+
+    The allow-list is the only place a lane may stay goalless, so a lane that
+    grows a deliverable without a goal fails here rather than resolving to
+    ``none`` silently.
+    """
+    lanes = {rel for rel, _, _ in cached_lab_graph_rows()}
+    assert lanes, "workflows/_lab must ship graphs"
+    index = samples.load_goal_index()
+    unmapped = lanes - set(index)
+    assert unmapped <= NO_GOAL_LANES, sorted(unmapped - NO_GOAL_LANES)
+    stale = NO_GOAL_LANES - lanes
+    assert stale == set(), sorted(stale)
 
 
 def test_goal_for_normalises_separators() -> None:
@@ -147,7 +248,7 @@ def test_resolve_goal_ignores_an_unknown_pick() -> None:
 
 def test_resolve_goal_defaults_to_none() -> None:
     assert samples.resolve_goal("") == samples.GOAL_NONE
-    assert samples.resolve_goal("", catalog="video/av/hook-av") == samples.GOAL_NONE
+    assert samples.resolve_goal("", catalog="3d/trellis2") == samples.GOAL_NONE
 
 
 def test_resolve_goal_auto_derives_and_none_opts_out() -> None:
@@ -195,6 +296,18 @@ def test_vertical_lane_gets_caption_headroom_language() -> None:
     lowered = system.lower()
     assert "middle third" in lowered
     assert "captions" in lowered
+
+
+def test_shorts_thumb_lane_gets_thumbnail_readability_language() -> None:
+    """The Shorts thumbnail lane is a cover tile, not a caption plate.
+
+    ``vertical_caption_headroom`` speaks only about platform chrome, which is
+    right for motion and wrong for a tile decided on inside a feed.
+    """
+    lowered = _system_for("social/stills/youtube-shorts-thumb").lower()
+    assert "read at that small size" in lowered
+    assert "middle third" in lowered
+    assert "platform controls" in lowered
 
 
 def test_goalless_lane_stays_model_only() -> None:
@@ -274,3 +387,21 @@ def test_none_widget_reaches_a_model_only_prompt_end_to_end() -> None:
     without_goal = _system_for("photos/thumbnail", goal=samples.GOAL_NONE)
     assert "Deliverable goal" in with_goal
     assert "Deliverable goal" not in without_goal
+
+
+def test_every_goal_is_named_in_the_docs_table() -> None:
+    """The docs table is the operator-facing goal list, so it cannot drift.
+
+    ``docs/prompting.mdx`` carries the human-readable table of goals. A goal
+    added to the registry without a row leaves the docs short by one, and no
+    other gate reads that page, so the omission ships silently.
+    """
+    page = (Path(__file__).resolve().parents[2] / "docs" / "prompting.mdx").read_text(
+        encoding="utf-8"
+    )
+    rows = {
+        match.group(1)
+        for match in re.finditer(r"^\| `([a-z0-9_]+)` \|", page, flags=re.MULTILINE)
+    }
+    assert set(GOALS) - rows == set(), "goals missing from the docs table"
+    assert rows - set(GOALS) == set(), "docs table rows with no goal"

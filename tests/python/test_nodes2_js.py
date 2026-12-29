@@ -343,8 +343,9 @@ def test_quality_js_combo_matches_the_queued_prompt() -> None:
     tier = _fn(body, "function deriveQualityTier(graph, family) {")
     assert "const seen = overlayValues(graph, family, instances);" in tier
     assert "sameTierValue(seen.observed[field], row[field])" in tier
-    # standard writes nothing, so it can never be read back off the widgets
-    assert "if (rung === RUNG_STANDARD) {" in tier
+    # standard and custom both write nothing, so neither reads back off widgets
+    assert "const NO_WRITE_RUNGS = [RUNG_STANDARD, RUNG_CUSTOM];" in body
+    assert "if (NO_WRITE_RUNGS.includes(rung)) {" in tier
     # instances of one class that disagree match no rung
     assert "DIVERGENT" in body
     assert "return DIVERGENT" in _fn(body, "function agreeOn(entries, read) {")
@@ -901,3 +902,17 @@ def test_app_mode_labels_cover_every_input_the_shipped_graphs_surface() -> None:
         f"the sweep found {seen} App Mode rows; it is not reading the corpus"
     )
     assert not raw, f"App Mode shows a raw widget name: {sorted(raw)}"
+
+
+def test_open_rung_lets_the_widgets_beat_the_stamp() -> None:
+    body = QUALITY_JS.read_text(encoding="utf-8")
+    opened = _fn(body, "function openRung(graph, family, ladder) {")
+    assert "const derived = deriveQualityTier(graph, family);" in opened
+    assert "if (holds(derived) && !NO_WRITE_RUNGS.includes(derived)) {" in opened
+    # the stamp is read only after the widgets are measured, so a builder stamp
+    # that folds onto standard cannot seal a graph whose widgets hold another
+    assert opened.index("deriveQualityTier(graph, family)") < opened.index(
+        "graph?.extra?.lab_quality?.default"
+    )
+    assert "const RUNGS = [RUNG_DRAFT, RUNG_STANDARD, RUNG_FINAL, RUNG_CUSTOM];" in body
+    assert "three rungs" not in body

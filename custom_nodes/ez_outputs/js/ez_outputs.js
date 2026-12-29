@@ -151,8 +151,8 @@ import { app } from "../../scripts/app.js";
  */
 
 /**
- * The tab descriptor registerSidebarTab takes. Frontend 1.58.5 still accepts
- * exactly these keys for a tab this file renders.
+ * The tab descriptor registerSidebarTab takes. The frontend accepts exactly
+ * these keys for a tab this file renders.
  * @typedef {Object} EzTabDescriptor
  * @property {string} id Stable tab id.
  * @property {string} icon PrimeIcons class the sidebar shows.

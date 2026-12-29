@@ -146,7 +146,8 @@
       "widgets_values": [
         "overexposed, static, subtitles, extra fingers, still picture, watermark",
         true,
-        "longcat"
+        "longcat",
+        "labs/opt-in/longcat-video"
       ],
       "title": "Negative Prompt Enhance"
     },

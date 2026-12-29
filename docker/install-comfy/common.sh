@@ -15,11 +15,12 @@ _INSTALL_COMFY_COMMON_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 source "${_INSTALL_COMFY_COMMON_DIR}/core.sh"
 
 INSTALL_T0="${INSTALL_T0:-}"
-COMFYUI_REPO="${COMFYUI_REPO:-https://github.com/comfyanonymous/ComfyUI.git}"
+COMFYUI_REPO="${COMFYUI_REPO:-https://github.com/Comfy-Org/ComfyUI.git}"
 # Validated pins (see docs/models-and-cache.md). Empty COMFYUI_REF floats default branch.
 # Not in core.sh: bumping these must not bust the torch COPY layer.
-COMFYUI_REF="${COMFYUI_REF:-v0.45.0}"
-COMFYUI_MANAGER_REF="${COMFYUI_MANAGER_REF:-4.2.2}"
+# Manager 4.8 is a deliberate forward pin: ComfyUI v0.50.0 bundles 4.7.
+COMFYUI_REF="${COMFYUI_REF:-v0.50.0}"
+COMFYUI_MANAGER_REF="${COMFYUI_MANAGER_REF:-4.8}"
 COMFYUI_NUNCHAKU_NODE_REF="${COMFYUI_NUNCHAKU_NODE_REF:-v1.2.1}"
 # Empty = clone default branch (main). Set to a tag/branch/SHA branch name when available.
 COMFYUI_VHS_REF="${COMFYUI_VHS_REF:-}"

@@ -6,7 +6,7 @@
  * ez_quality_presets.js, which presets.py generates; this file holds no tier
  * number and no weight filename of its own.
  *
- * The ladder is three rungs: draft, standard, final. standard writes nothing
+ * The ladder is four rungs: draft, standard, final, custom. standard writes
  * and always succeeds (it means "leave the graph exactly as this App ships
  * it"), so draft and final are write-or-refuse: one write that cannot land
  * cancels the whole apply, keeps the rung already in force on the row, and
@@ -147,12 +147,15 @@ import * as EZ_PRESETS from "./ez_quality_presets.js";
  * @property {string=} name Node class the hook matches.
  */
 
-// The three rungs, in the order the row lists them. standard is the rung that
-// writes nothing and the one every App opens on.
+// The four rungs, in the order the row lists them. standard and custom write
+// nothing: custom means "send the widgets exactly as they are".
 const RUNG_DRAFT = "draft";
 const RUNG_STANDARD = "standard";
 const RUNG_FINAL = "final";
-const RUNGS = [RUNG_DRAFT, RUNG_STANDARD, RUNG_FINAL];
+const RUNG_CUSTOM = "custom";
+const RUNGS = [RUNG_DRAFT, RUNG_STANDARD, RUNG_FINAL, RUNG_CUSTOM];
+// Rungs that write nothing on every family, so neither reads back off widgets.
+const NO_WRITE_RUNGS = [RUNG_STANDARD, RUNG_CUSTOM];
 // Row label and caption prefix for the ladder (was Quality).
 const DETAIL_LABEL = "Detail";
 
@@ -161,7 +164,7 @@ const DETAIL_LABEL = "Detail";
 // the same input onto the same rung.
 const RUNG_ALIASES = {
   "": RUNG_STANDARD,
-  custom: RUNG_STANDARD,
+  custom: RUNG_CUSTOM,
   lab: RUNG_STANDARD,
   standard: RUNG_STANDARD,
   high: RUNG_FINAL,
@@ -624,9 +627,10 @@ function graphHasQwenWeights(graph) {
 }
 
 /**
- * Fold any accepted input onto one of the three rungs. Retired ids land on the
- * rung the contract maps them to; anything unknown, including a frozen custom
- * or lab left by an old graph, lands on the rung that writes nothing.
+ * Fold any accepted input onto one of the four rungs. Retired ids land on the
+ * rung the contract maps them to; anything unknown, including a frozen lab left
+ * by an old graph, lands on the rung that writes nothing. custom stays custom:
+ * it is selectable, and folding it back would rename the operator's pick.
  * @param {EzWidgetValue} value
  * @returns {string}
  */
@@ -768,10 +772,11 @@ function tierRow(family, rung) {
 /**
  * True when one family can actually carry one rung.
  *
- * standard is honored on every ladder family because writing nothing is what
- * it means. Any other rung must have at least one field the family writes: a
- * rung whose row is all-null for this family would stamp its name on the row
- * while changing no widget, which is the failure this guard closes.
+ * standard and custom are honored on every ladder family because writing
+ * nothing is what they mean. Any other rung must have at least one field the
+ * family writes: a rung whose row is all-null for this family would stamp its
+ * name on the row while changing no widget, which is the failure this guard
+ * closes.
  * @param {string} family
  * @param {string} rung
  * @returns {boolean}
@@ -780,7 +785,7 @@ function rungIsHonored(family, rung) {
   if (!rungsForFamily(family).map((item) => item.toLowerCase()).includes(rung)) {
     return false;
   }
-  if (rung === RUNG_STANDARD) {
+  if (NO_WRITE_RUNGS.includes(rung)) {
     return true;
   }
   const row = tierRow(family, rung);
@@ -1039,26 +1044,26 @@ function overlayValues(graph, family, instances) {
 
 /**
  * The rung the live widgets actually hold: the rung whose row every owned field
- * matches. Empty when no rung describes the graph, which is the honest answer
- * for a hand-edited one; the row keeps what the operator picked and the caption
- * says Edited.
+ * matches, on every live instance of it. standard and custom write nothing, so
+ * neither can be read back off the widgets; a graph no rung row describes is
+ * custom, the honest answer for a hand-edited one. Mirrors presets.match_tier.
  * @param {EzGraph|undefined} graph
  * @param {string} family
- * @returns {string} rung id, or "" when none matches
+ * @returns {string} rung id, or RUNG_CUSTOM when no rung row describes it
  */
 function deriveQualityTier(graph, family) {
   if (!graph) {
-    return "";
+    return RUNG_CUSTOM;
   }
   const owned = ownedFields(family);
   if (!owned.length) {
-    return "";
+    return RUNG_CUSTOM;
   }
   const instances = collectOverlayInstances(graph, family);
   const seen = overlayValues(graph, family, instances);
   for (const rung of rungsForFamily(family)) {
-    // standard writes nothing, so it can never be read back off the widgets.
-    if (rung === RUNG_STANDARD) {
+    // standard and custom write nothing, so neither reads back off widgets.
+    if (NO_WRITE_RUNGS.includes(rung)) {
       continue;
     }
     const row = tierRow(family, rung);
@@ -1066,7 +1071,7 @@ function deriveQualityTier(graph, family) {
       return rung;
     }
   }
-  return "";
+  return RUNG_CUSTOM;
 }
 
 /**
@@ -1492,9 +1497,11 @@ function rungTerms(graph, family, rung) {
       return term;
     }
     edited = true;
-    // standard writes nothing, so its baseline is what the App ships, not
-    // something the rung set.
-    const says = rung === RUNG_STANDARD ? `App ships ${render(expected[field])}` : `${who} sets ${render(expected[field])}`;
+    // standard and custom write nothing, so their baseline is what the App
+    // ships, not something the rung set.
+    const says = NO_WRITE_RUNGS.includes(rung)
+      ? `App ships ${render(expected[field])}`
+      : `${who} sets ${render(expected[field])}`;
     return `${term} (${says})`;
   };
 
@@ -1560,15 +1567,38 @@ function deriveQualityCaption(graph, family, rung, refusal) {
 }
 
 /**
- * Rung currently in force: the last apply that landed whole, else the rung
- * every App opens on.
+ * Rung the caption measures the live widgets against: the last apply that
+ * landed whole, else the rung every App opens on. A hand edit does not erase
+ * that record, so the caption can still name what the rung set.
+ * @param {EzGraph|undefined} graph
+ * @returns {string}
+ */
+function appliedRung(graph) {
+  const applied = graph && appliedRungs.get(graph);
+  const rung = String((applied && applied.rung) || RUNG_STANDARD);
+  return RUNGS.includes(rung) ? rung : RUNG_STANDARD;
+}
+
+/**
+ * Rung the row shows: the applied rung while the widgets it wrote still hold
+ * it, and custom the moment one stops matching, because custom is what Queue
+ * sends in that state. standard and custom write nothing, so they claim no
+ * widget and nothing can move them off.
  * @param {EzGraph|undefined} graph
  * @returns {string}
  */
 function rungInForce(graph) {
   const applied = graph && appliedRungs.get(graph);
-  const rung = String((applied && applied.rung) || RUNG_STANDARD);
-  return RUNGS.includes(rung) ? rung : RUNG_STANDARD;
+  if (!applied) {
+    // Nothing has been applied on this graph, so the seeded rung stands.
+    return RUNG_STANDARD;
+  }
+  const rung = appliedRung(graph);
+  const family = graphFamily(graph);
+  if (NO_WRITE_RUNGS.includes(rung) || !rungsForFamily(family).length) {
+    return rung;
+  }
+  return deriveQualityTier(graph, family) === rung ? rung : RUNG_CUSTOM;
 }
 
 /**
@@ -1768,10 +1798,12 @@ function applyQuality(choice, qualityNode) {
 }
 
 /**
- * Read the rung back off the live widgets and caption it on every combo.
+ * Move the row onto the rung the live widgets hold and caption it.
  *
- * The row is the operator's selection, so this never moves it: a graph whose
- * widgets drifted says so in the caption instead of silently renaming the row.
+ * The row names what Queue sends, so a hand edit that left the applied rung
+ * moves it onto custom instead of leaving a rung the widgets no longer hold.
+ * The caption is measured against the rung that was applied, which the edit
+ * did not erase, so it still names what that rung set.
  * @param {EzGraph|undefined} graph
  * @returns {void}
  */
@@ -1792,7 +1824,12 @@ function syncQualityFromGraph(graph) {
       return;
     }
     const rung = rungInForce(graph);
-    stampQualityCaption(graph, deriveQualityCaption(graph, family, rung), tierLabelFor(family, rung));
+    setQualityOnAll(graph, rung);
+    stampQualityCaption(
+      graph,
+      deriveQualityCaption(graph, family, appliedRung(graph)),
+      tierLabelFor(family, rung),
+    );
   } finally {
     syncingByGraph.set(graph, false);
   }
@@ -1997,8 +2034,40 @@ function isNewlyOpenedGraph(graph) {
 }
 
 /**
- * Open a newly loaded App on standard: the rung that writes nothing, so the
- * graph queues exactly as this App ships it. No browser-global selects a rung.
+ * The rung a newly opened App shows: the rung the live widgets match when that
+ * rung names a level, else the stamp the App wrote when it carries one the
+ * widgets do not contradict, else the rung every App opens on.
+ * @param {EzGraph} graph
+ * @param {string} family
+ * @param {string[]} ladder lowercased rungs the family can honor
+ * @returns {string} rung id, or "" when the family holds no rung at all
+ */
+function openRung(graph, family, ladder) {
+  const holds = (rung) => !!rung && ladder.includes(rung);
+  // The widgets are what Queue sends, so the rung they hold beats the stamp the
+  // App was built with. Every builder stamp folds onto standard, so reading the
+  // stamp first sealed a graph whose widgets hold draft or final on Standard.
+  const derived = deriveQualityTier(graph, family);
+  if (holds(derived) && !NO_WRITE_RUNGS.includes(derived)) {
+    return derived;
+  }
+  const stamped = graph?.extra?.lab_quality?.default;
+  if (stamped != null && String(stamped).trim() !== "") {
+    const folded = normalizeRung(stamped);
+    if (holds(folded)) {
+      return folded;
+    }
+  }
+  // A graph no rung row describes reads as custom, but an App that has applied
+  // nothing has diverged from nothing, so it opens on the rung that writes
+  // nothing and lets the first edit or pick say otherwise.
+  return holds(RUNG_STANDARD) ? RUNG_STANDARD : String(ladder[0] || "");
+}
+
+/**
+ * Seed the row of a newly loaded App onto the rung its widgets actually hold.
+ * No browser-global selects a rung, and no apply runs here: the seeded record
+ * carries no write, so the authored values stay the caption's baseline.
  * @param {EzGraph} graph
  * @param {EzWidget|undefined} widget
  * @returns {boolean} true when the row was seeded
@@ -2008,10 +2077,8 @@ function seedStandardOnOpen(graph, widget) {
     return false;
   }
   const family = graphFamily(graph);
-  const ladder = rungsForFamily(family);
-  const rung = ladder.map((item) => item.toLowerCase()).includes(RUNG_STANDARD)
-    ? RUNG_STANDARD
-    : String(ladder[0] || "");
+  const ladder = rungsForFamily(family).map((item) => String(item).toLowerCase());
+  const rung = openRung(graph, family, ladder);
   appliedRungs.set(graph, { rung: rung || RUNG_STANDARD, writes: new Map() });
   overlayWrites.set(graph, new Map());
   rowMoved.set(graph, false);

@@ -32,8 +32,9 @@ class EZQuality:
                         "default": QUALITY_DEFAULT,
                         "tooltip": "Pick the detail rung: draft is the quick "
                         "look, standard writes nothing so the graph keeps what "
-                        "it was authored with, and final is the best this "
-                        "App's own stack can do. A rung is not the download "
+                        "it was authored with, final is the best this "
+                        "App's own stack can do, and Custom sends the widgets "
+                        "exactly as they are. A rung is not the download "
                         "tier.",
                     },
                 ),
@@ -47,10 +48,11 @@ class EZQuality:
     CATEGORY = CATEGORY
     OUTPUT_NODE = True
     DESCRIPTION = (
-        "Three rungs. draft is the quick look, standard is what this App ships "
-        "tuned for, final is the best this App's own stack can do. standard "
-        "writes nothing on any family, so the graph keeps exactly what it was "
-        "authored with. "
+        "Three rungs, and Custom. draft is the quick look, standard is what "
+        "this App ships tuned for, final is the best this App's own stack can "
+        "do, and Custom sends the widgets exactly as they are. standard and "
+        "Custom write nothing on any family, so the graph keeps exactly what it "
+        "was authored with. "
         "Klein: draft 4 steps CFG 1.0 on the NVFP4 UNET, final 24 steps CFG 3.5 "
         "on the base FP8 UNET - Apache-2.0. Wan / LTX / film / audio / trellis "
         "write steps only, and trellis writes the guided stages only. "

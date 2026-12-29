@@ -489,7 +489,9 @@ def test_prompt_nodes_helpers_and_wan_vace() -> None:
         side_effect=FileNotFoundError("missing"),
     ):
         miss = EZNegativePromptEnhance().run("watermarks", True, "klein", "")
-    assert miss["ui"]["passthrough"][0] == "passthrough"
+    # A family with no shipped negative prompt has to say which stem is
+    # missing; a bare passthrough reads as a clean run under the preview.
+    assert miss["ui"]["passthrough"][0] == "negative prompt missing: negative_klein"
     with patch(
         "ez_prompt_enhance.nodes.complete",
         return_value=("", "empty"),

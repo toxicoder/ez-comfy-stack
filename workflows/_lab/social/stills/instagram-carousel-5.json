@@ -1452,7 +1452,8 @@
       "widgets_values": [
         "game-engine cutscene, Pixar rounded cartoon, illustration, muddy textures, melted geometry, duplicate limbs, watermarks, oversharpen halos, muddy blacks",
         true,
-        "klein"
+        "klein",
+        "social/stills/instagram-carousel-5"
       ],
       "title": "Negative Prompt Enhance"
     },
@@ -1929,7 +1930,8 @@
       "widgets_values": [
         "game-engine cutscene, Pixar rounded cartoon, illustration, muddy textures, melted geometry, duplicate limbs, watermarks, oversharpen halos, muddy blacks",
         true,
-        "klein"
+        "klein",
+        "social/stills/instagram-carousel-5"
       ],
       "title": "Negative SHOT BEAT"
     },
@@ -2017,7 +2019,8 @@
       "widgets_values": [
         "game-engine cutscene, Pixar rounded cartoon, illustration, muddy textures, melted geometry, duplicate limbs, watermarks, oversharpen halos, muddy blacks",
         true,
-        "klein"
+        "klein",
+        "social/stills/instagram-carousel-5"
       ],
       "title": "Negative SHOT DETAIL"
     },
@@ -2105,7 +2108,8 @@
       "widgets_values": [
         "game-engine cutscene, Pixar rounded cartoon, illustration, muddy textures, melted geometry, duplicate limbs, watermarks, oversharpen halos, muddy blacks",
         true,
-        "klein"
+        "klein",
+        "social/stills/instagram-carousel-5"
       ],
       "title": "Negative SHOT WIDE"
     },
@@ -2193,7 +2197,8 @@
       "widgets_values": [
         "game-engine cutscene, Pixar rounded cartoon, illustration, muddy textures, melted geometry, duplicate limbs, watermarks, oversharpen halos, muddy blacks",
         true,
-        "klein"
+        "klein",
+        "social/stills/instagram-carousel-5"
       ],
       "title": "Negative SHOT CLOSE"
     },
@@ -3159,6 +3164,30 @@
           {
             "description": "How many stills in one Run. Large canvases stay at 1.",
             "label": "Batch"
+          }
+        ],
+        [
+          12,
+          "sampler_name",
+          {
+            "description": "Sampling algorithm the Run walks with. The Detail ladder moves steps and CFG only, so this stays what the graph was tuned on.",
+            "label": "Sampler"
+          }
+        ],
+        [
+          12,
+          "scheduler",
+          {
+            "description": "Noise schedule under the sampler. The Detail ladder does not change it.",
+            "label": "Scheduler"
+          }
+        ],
+        [
+          12,
+          "denoise",
+          {
+            "description": "How far the Run moves from the latent it is given. 1.0 redraws it from noise; lower keeps more of the image that feeds it.",
+            "label": "Denoise"
           }
         ]
       ],

@@ -26,6 +26,7 @@ from _stamp_app_mode import (
     infer_suite_outputs,
     linear_input_node_id,
     stamp_app_mode,
+    stamp_negative_catalog,
     suite_json_paths,
     video_format_runs_wan,
     widget_config,
@@ -224,6 +225,46 @@ def test_still_studio_exposes_format_look_and_size() -> None:
     assert "steps" in names
     assert "cfg" in names
     assert names.index("look") < names.index("seed")
+
+
+def test_no_app_panel_carries_a_loader_row() -> None:
+    """No App row offers a weight, encoder, or VAE picked off disk.
+
+    A Detail rung does write ``unet_name``, ``clip_name``, the CLIPLoader
+    ``type`` widget, and ``vae_name``, so those four are the rows most tempting
+    to surface. They stay off the panel: each combo lists every file in the
+    models dir, so one App would let an operator point one family's graph at
+    another family's weight and meet a CLIP-type or VAE mismatch at Queue. The
+    Detail caption names the weights the rung selects, and that is the surface
+    this stack ships for the swap.
+    """
+    loaders = ("unet_name", "clip_name", "type", "vae_name")
+    checked = 0
+    for rel, _path, graph in cached_lab_graph_rows():
+        if rel not in STAMP_SPECS:
+            continue
+        if not any(
+            node.get("type") in ("UNETLoader", "CLIPLoader", "VAELoader")
+            for node in graph.get("nodes") or []
+        ):
+            continue
+        checked += 1
+        names = _widget_names(graph)
+        for widget in loaders:
+            assert widget not in names, (rel, widget)
+    assert checked >= 100, checked
+
+
+def test_the_sampler_rows_name_what_the_run_walks_with() -> None:
+    """Steps and CFG have the Detail caption; these three have nothing.
+
+    Queue sends sampler, scheduler and denoise on every Run, and no row carried
+    them, so 1552 KSampler nodes showed the operator none of the three.
+    """
+    names = _widget_names(_load("photos/still-draft.json"))
+    for widget in ("sampler_name", "scheduler", "denoise"):
+        assert widget in names, widget
+    assert names.index("seed") < names.index("sampler_name")
 
 
 def test_no_app_spec_exposes_a_loader_widget() -> None:
@@ -964,3 +1005,34 @@ def test_shipped_app_rows_are_what_the_stamper_derives() -> None:
             assert got == want, (rel, derived[0], widget, got, want)
             compared += 1
     assert compared >= 9000, f"the label comparison read only {compared} rows"
+
+
+def test_negative_enhance_carries_the_graph_catalog_slot() -> None:
+    """The fourth widget is the catalog id the positives of this graph carry."""
+    nodes: list[dict[str, object]] = [
+        {
+            "id": 7,
+            "type": "EZNegativePromptEnhance",
+            "widgets_values": ["muddy textures", True, "klein"],
+        },
+        {
+            "id": 9,
+            "type": "EZNegativePromptEnhance",
+            "widgets_values": ["oversharpen halos", False, "wan"],
+        },
+        {"id": 11, "type": "KSampler", "widgets_values": [1, "fixed", 20]},
+    ]
+    graph: dict[str, object] = {
+        "id": "photos/hook-still",
+        "nodes": nodes,
+        "extra": {"lab_rel": "photos/hook-still"},
+    }
+    assert stamp_negative_catalog(graph) is True
+    for node in nodes:
+        if node["type"] != "EZNegativePromptEnhance":
+            assert node["widgets_values"] == [1, "fixed", 20]
+            continue
+        values = node["widgets_values"]
+        assert isinstance(values, list)
+        assert len(values) == 4, values
+        assert values[3] == "photos/hook-still", values

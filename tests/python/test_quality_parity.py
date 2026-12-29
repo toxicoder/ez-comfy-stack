@@ -43,7 +43,9 @@ from ez_quality.presets import (  # noqa: E402
     KSAMPLER_STEPS_INDEX,
     LICENSE_LABEL,
     LTX_UNET,
+    NAMED_QUALITY_CHOICES,
     QUALITY_CHOICES,
+    QUALITY_CUSTOM,
     QUALITY_DRAFT,
     QUALITY_FAMILIES,
     QUALITY_FAMILY_KLEIN3,
@@ -501,12 +503,19 @@ def test_every_sampler_ships_the_loaders_its_family_writes() -> None:
     assert not misses
 
 
-def test_the_table_offers_exactly_the_three_rungs() -> None:
-    """The ladder has three rows per family and no leftover legacy row."""
+def test_the_table_holds_one_row_per_named_rung() -> None:
+    """Every family holds a row for each rung that names a level, and no other.
+
+    The selector offers four values, ``QUALITY_CHOICES``; the table holds the
+    three that name a level, ``NAMED_QUALITY_CHOICES``. ``custom`` is the
+    selectable value that names no level, so it holds no row to drift, no
+    family may grow one, and no leftover legacy row may appear either.
+    """
+    assert set(QUALITY_CHOICES) - set(NAMED_QUALITY_CHOICES) == {QUALITY_CUSTOM}
     table = _rung_table()
     assert set(table) == set(QUALITY_FAMILIES)
     for family, rows in table.items():
-        assert set(rows) == set(QUALITY_CHOICES), family
+        assert set(rows) == set(NAMED_QUALITY_CHOICES), family
 
 
 def test_the_middle_rung_writes_nothing_on_every_family() -> None:
@@ -532,9 +541,11 @@ def _must_refuse(family: str, rung: str) -> bool:
 
     Returns:
         True when the rung names a file a loader cannot offer, or when the
-        family carries no ladder at all for a named rung to write.
+        family carries no ladder at all for a named rung to write. The two
+        rungs that write nothing never refuse: ``standard`` is an all-null row
+        and ``custom`` holds no row at all.
     """
-    if rung == QUALITY_STANDARD:
+    if rung in (QUALITY_STANDARD, QUALITY_CUSTOM):
         return False
     return bool(_rung_files(family, rung)) or not family_owned_fields(family)
 
@@ -611,7 +622,7 @@ def test_a_rung_with_no_files_behind_it_never_refuses() -> None:
 def test_every_rung_file_is_one_this_app_can_stage() -> None:
     """No rung points at a weight the staging story cannot name."""
     for family in QUALITY_FAMILIES:
-        for rung in QUALITY_CHOICES:
+        for rung in NAMED_QUALITY_CHOICES:
             for wanted in _rung_files(family, rung):
                 assert command_for_filename(wanted), (family, rung, wanted)
     for family in QUALITY_FAMILIES:

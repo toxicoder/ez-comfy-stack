@@ -159,9 +159,9 @@ quality_apply_graph() {
     python3 "${REPO_ROOT}/scripts/lib/quality_apply.py" \
     --graph "${graph}" --out "${out}" "${tier_args[@]}" \
     --comfy-url "${COMFY_URL}" || {
-    err "Detail ladder overlay failed for ${graph}"
-    return 1
-  }
+      err "Detail ladder overlay failed for ${graph}"
+      return 1
+    }
   printf '%s\n' "${out}"
 }
 

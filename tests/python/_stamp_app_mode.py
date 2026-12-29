@@ -251,6 +251,15 @@ ENHANCE_TYPES = (
     "EZAppForge",
 )
 
+LOADER_NODE_TYPES = ("UNETLoader", "CLIPLoader", "VAELoader")
+"""Loader node types a Detail rung writes widgets onto.
+
+No App panel row is built for any of them: a loader combo lists every file in
+the models dir, so surfacing one would let an App point a family's graph at
+another family's weight. ``test_no_app_panel_carries_a_loader_row`` in
+``tests/python/test_app_mode_stamp.py`` is the guard that keeps them off.
+"""
+
 
 def _graph_hides_sample(graph: Mapping[str, Any]) -> bool:
     extra = graph.get("extra") or {}
@@ -282,6 +291,7 @@ WIDGET_ORDER = (
     "prompt",
     "other_characters",
     "background_characters",
+    "family",
     "format",
     "size_mode",
     "duration_s",
@@ -364,7 +374,9 @@ WIDGET_ORDER = (
     "batch_size",
     "steps",
     "cfg",
-    "unet_name",
+    "sampler_name",
+    "scheduler",
+    "denoise",
     "filename",
 )
 HIDDEN_APP_WIDGETS = frozenset({"shot", "inventory", "lock", "catalog"})
@@ -391,6 +403,7 @@ GENERIC_LABELS = {
     "prompt": "Prompt",
     "other_characters": "Other characters",
     "background_characters": "Background characters",
+    "family": "Model family",
     "size_mode": "Output size",
     "upscale": "Upscale",
     "enable": "Describe image",
@@ -450,7 +463,11 @@ GENERIC_LABELS = {
     "batch_size": "Batch",
     "steps": "Steps",
     "cfg": "CFG",
-    "unet_name": "Image model",
+    "sampler_name": "Sampler",
+    # One word for every family: UNETLoader carries Klein, Wan 5B, LTX-2.5 and
+    # TRELLIS weights depending on the graph, so an "Image model" label would be
+    # a lie on the video and 3D Apps.
+    "unet_name": "Model weights",
     "mode": "Mode",
     "duration_hint": "Duration / framing",
     "value": "Shot card",
@@ -562,7 +579,21 @@ DEFAULT_WIDGET_DESCRIPTIONS = {
     "batch_size": "How many stills in one Run.",
     "steps": "Sampler steps. Distilled Klein stays at 4 unless you swapped to base.",
     "cfg": "Guidance. Distilled Klein stays at 1.0 unless you swapped to base.",
-    "unet_name": "Click to swap Klein 4B distilled / NVFP4 / base.",
+    "sampler_name": (
+        "Sampling algorithm the Run walks with. The Detail ladder moves steps "
+        "and CFG only, so this stays what the graph was tuned on."
+    ),
+    "scheduler": (
+        "Noise schedule under the sampler. The Detail ladder does not change it."
+    ),
+    "denoise": (
+        "How far the Run moves from the latent it is given. 1.0 redraws it from "
+        "noise; lower keeps more of the image that feeds it."
+    ),
+    "unet_name": (
+        "The weights this Run samples with. The Detail ladder swaps these: the "
+        "rung you pick names the file Queue sends."
+    ),
     "mode": "Rewrite family for this encoder.",
     "duration_hint": "Aspect or duration the rewriter should target.",
     "value": "Shot card. Paste into workflows/shorts/<slug>.shots.yaml.",
@@ -1139,6 +1170,10 @@ def widget_description(name: str, node: Mapping[str, Any] | None = None) -> str 
         }.get(name)
     if ntype == "EZVideoFormat":
         return {
+            "family": (
+                "The clip model family this App runs: Wan 5B for silent motion, "
+                "LTX-2.5 when the clip carries audio."
+            ),
             "format": (
                 "Aspect or named platform job. Sets clip width and height on the "
                 "Wan div16 or LTX div32 grid. Custom uses Width x Height. Length stays "
@@ -1361,9 +1396,10 @@ def _spec(
     primitive_strings: bool = False,
     hide_images: bool = False,
     ace_instrumental_score: bool = False,
-    expose_look: bool = False,
     hide_style: bool = False,
     clip_chain_widgets: bool = False,
+    hide_sampler_plumbing: bool = False,
+    expose_look: bool = False,
 ) -> dict[str, Any]:
     return {
         "occupancy": occupancy,
@@ -1381,9 +1417,10 @@ def _spec(
         "primitive_strings": primitive_strings,
         "hide_images": hide_images,
         "ace_instrumental_score": ace_instrumental_score,
-        "expose_look": expose_look,
         "hide_style": hide_style,
         "clip_chain_widgets": clip_chain_widgets,
+        "hide_sampler_plumbing": hide_sampler_plumbing,
+        "expose_look": expose_look,
     }
 
 
@@ -1476,8 +1513,8 @@ STAMP_SPECS: dict[str, dict[str, Any]] = {
         "motion/silent/still-to-video-5s",
         "motion/av/still-to-video-8s",
         "stills/text-swap",
-        expose_look=True,
         sampler_steps_cfg=True,
+        expose_look=True,
     ),
     "stills/image-studio": _spec(
         "klein",
@@ -1485,8 +1522,8 @@ STAMP_SPECS: dict[str, dict[str, Any]] = {
         "motion/av/still-to-video-8s",
         "stills/text-swap",
         "stills/still-studio",
-        expose_look=True,
         sampler_steps_cfg=True,
+        expose_look=True,
     ),
     "stills/still-hero": _spec(
         "klein",
@@ -1552,6 +1589,7 @@ STAMP_SPECS: dict[str, dict[str, Any]] = {
     "stills/upscale-reframe": _spec(
         "klein",
         "motion/silent/still-to-video-5s",
+        hide_sampler_plumbing=True,
     ),
     "stills/platform-pack": _spec(
         "klein",
@@ -2216,6 +2254,9 @@ def _collect_raw_inputs(
         elif ntype == "EZImageFormat":
             raw.append((nid, "format", node))
             raw.append((nid, "size_mode", node))
+            # The look starter is a graph-view knob everywhere except the two
+            # Apps whose test names it as part of their panel, so the row is
+            # opt-in rather than "wherever the wire carries the node".
             if spec.get("expose_look"):
                 raw.append((nid, "look", node))
             raw.extend(
@@ -2243,6 +2284,10 @@ def _collect_raw_inputs(
             # paths have to write both rows.
             raw.append((nid, REF_TOGGLE, node))
         elif ntype == "EZVideoFormat":
+            # No family row: it is a model-family selector, not a widget a
+            # Detail rung writes, and tests/python/test_format_wired_apps.py
+            # forbids it on every in-scope App. The node keeps the widget on
+            # the canvas for graph view.
             raw.extend(
                 (
                     (nid, "format", node),
@@ -2275,6 +2320,24 @@ def _collect_raw_inputs(
                         (nid, "cfg", node),
                     )
                 )
+            # One panel row per graph, off the first KSampler only: 1552
+            # KSampler nodes sit under the 677 App graphs that carry one and
+            # 667 of those graphs emit the row, so 885 samplers stay off the
+            # panel. Steps and CFG stay behind the flag because the Detail
+            # caption already names them; the other three have no caption to
+            # stand in for them, so the panel has to carry them or the Run's
+            # sampler is invisible on the App. hide_sampler_plumbing is not a
+            # rule the fleet meets: 676 of those graphs keep the rows and
+            # stills/upscale-reframe sets it because that App keeps its own
+            # panel as designed.
+            if not spec.get("hide_sampler_plumbing"):
+                raw.extend(
+                    (
+                        (nid, "sampler_name", node),
+                        (nid, "scheduler", node),
+                        (nid, "denoise", node),
+                    )
+                )
             saw_seed = True
         elif ntype == "EZDCCLoadGuideStill":
             raw.extend(
@@ -2302,9 +2365,12 @@ def _collect_raw_inputs(
         elif ntype == "LoadAudio":
             if _node_always(node) and _audio_output_linked(node):
                 raw.append((nid, "audio", node))
-        # A loader widget is never an App input. Its combo lists every weight in
-        # the models dir, so an App that showed it would let one graph reach
-        # another stack's weights; the Quality combo is the stack-scoped swap.
+        # No loader widget goes on an App panel. A UNETLoader, CLIPLoader, or
+        # VAELoader combo lists every weight in the models dir, so a row would
+        # let an operator point one family's graph at another family's weight
+        # and hit a CLIP-type or VAE mismatch at Queue. The Detail combo is the
+        # stack-scoped swap: it names the weights the rung selects in its
+        # caption, which is the surface this stack ships for that decision.
         elif ntype == "EZDubIngest":
             raw.extend(
                 (
@@ -2438,6 +2504,9 @@ def _clip_chain_input_specs(
         specs.append((node_ref, name, cfg))
     specs.extend(
         [
+            # No family row: the model-family selector is not a widget a Detail
+            # rung writes, and the in-scope App contract forbids it on the
+            # panel. The node keeps it on the canvas for graph view.
             _input_spec(fmt["id"], "format", spec, node=fmt),
             _input_spec(fmt["id"], "size_mode", spec, node=fmt),
             _input_spec(fmt["id"], "duration_s", spec, node=fmt),
@@ -2723,6 +2792,39 @@ def _lane_for(rel: str) -> str:
     return lane
 
 
+def stamp_negative_catalog(graph: dict[str, Any]) -> bool:
+    """Write this graph's catalog id onto every negative-enhance node.
+
+    ``EZNegativePromptEnhance`` carries the positives' hidden ``catalog``
+    widget as its fourth required key, so it stores the same slot the positive
+    Enhance nodes of this graph carry. The normalizer and the node creators
+    write the slot themselves; this is the repair path for a graph that still
+    reaches the stamp three-wide.
+
+    Args:
+        graph: Serialized lab graph (mutated in place).
+
+    Returns:
+        True when a node's ``widgets_values`` changed.
+    """
+    from _wire_prompt_enhance import _as_catalog_slot, _catalog_for_graph
+
+    catalog = _catalog_for_graph(graph)
+    changed = False
+    for node in graph.get("nodes") or []:
+        if node.get("type") != "EZNegativePromptEnhance":
+            continue
+        values = list(node.get("widgets_values") or [])
+        if len(values) < 3:
+            continue
+        authored = str(values[3]) if len(values) > 3 else ""
+        stamped = [*values[:3], _as_catalog_slot(authored, catalog)]
+        if stamped != values:
+            node["widgets_values"] = stamped
+            changed = True
+    return changed
+
+
 def stamp_suite_graph(graph: dict) -> dict:
     """Stamp a known suite graph. No-op when graph id is not in STAMP_SPECS."""
     from _lab_ids import rel_id
@@ -2741,6 +2843,7 @@ def stamp_suite_graph(graph: dict) -> dict:
         from _wire_prompt_enhance import apply_enhance_policy, normalize_enhance_widgets
 
         normalize_enhance_widgets(graph)
+        stamp_negative_catalog(graph)
         apply_enhance_policy(graph)
         return apply_lab_completeness_flags(graph)
     outputs = infer_suite_outputs(graph, spec)
@@ -2763,6 +2866,7 @@ def stamp_suite_graph(graph: dict) -> dict:
     from _wire_prompt_enhance import apply_enhance_policy, normalize_enhance_widgets
 
     normalize_enhance_widgets(graph)
+    stamp_negative_catalog(graph)
     apply_enhance_policy(graph)
     return apply_lab_completeness_flags(graph)
 
@@ -2801,6 +2905,11 @@ def stamp_all_suite_files(root: Any | None = None) -> None:
             # whatever chain the graph already records.
             handoff = (graph.get("extra", {}).get("lab_app_mode") or {}).get("handoff")
             ensure_handoff_note(graph, [str(item) for item in handoff or ()])
+            # Builder-owned graphs carry no STAMP_SPECS row, so this is the only
+            # place their negative nodes learn the lane the positives already
+            # carry. Without it those graphs keep a 3-wide widget array and the
+            # goal never resolves.
+            stamp_negative_catalog(graph)
             apply_lab_completeness_flags(graph)
             label = "flagged"
         path.write_text(json.dumps(graph, indent=2) + "\n", encoding="utf-8")

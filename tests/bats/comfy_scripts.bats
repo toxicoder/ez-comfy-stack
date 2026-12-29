@@ -34,7 +34,7 @@ teardown() {
   [ "${status}" -eq 0 ]
   run grep -F 'https://abetlen.github.io/llama-cpp-python/whl/cpu' "${helper}"
   [ "${status}" -eq 0 ]
-  run grep -F 'LLAMA_CPP_CPU_VERSION="0.3.35"' "${helper}"
+  run grep -F 'LLAMA_CPP_CPU_VERSION="0.3.38"' "${helper}"
   [ "${status}" -eq 0 ]
   run grep -F 'llama-cpp-python==' "${helper}"
   [ "${status}" -eq 0 ]
@@ -72,7 +72,7 @@ teardown() {
   [[ ${output} == *"pass through"* || ${output} == *"failed"* || ${output} == *"Queue"* ]]
   grep -q 'extra-index-url' "${TEST_TMP_DIR}/pip_llama.log"
   grep -q 'index-url' "${TEST_TMP_DIR}/pip_llama.log"
-  grep -q 'llama-cpp-python==0.3.35' "${TEST_TMP_DIR}/pip_llama.log"
+  grep -q 'llama-cpp-python==0.3.38' "${TEST_TMP_DIR}/pip_llama.log"
   grep -q 'only-binary' "${TEST_TMP_DIR}/pip_llama.log"
   grep -q -- '--force-reinstall' "${TEST_TMP_DIR}/pip_llama.log"
   grep -q -- '--no-deps' "${TEST_TMP_DIR}/pip_llama.log"
@@ -233,7 +233,7 @@ teardown() {
   echo pyproject >"${COMFY_HOME}/custom_nodes/ComfyUI-Manager/pyproject.toml"
   echo leftover >"${COMFY_HOME}/custom_nodes/comfyui-manager/README.md"
   echo keep >"${COMFY_HOME}/custom_nodes/_user/mine.py"
-  echo 'comfyui_manager==4.2.2' >"${COMFY_HOME}/manager_requirements.txt"
+  echo 'comfyui_manager==4.8' >"${COMFY_HOME}/manager_requirements.txt"
   : >"${TEST_TMP_DIR}/pip_mgr.log"
   pip_install() {
     printf '%s\n' "$*" >>"${TEST_TMP_DIR}/pip_mgr.log"
@@ -241,7 +241,7 @@ teardown() {
   }
   activate_venv() { return 0; }
   write_torch_pip_constraint() {
-    echo 'torch==2.14.1+cu130' >"$1"
+    echo 'torch==2.16.0+cu132' >"$1"
     return 0
   }
   run ensure_lab_manager
@@ -263,7 +263,7 @@ teardown() {
   }
   activate_venv() { return 0; }
   write_torch_pip_constraint() { return 1; }
-  echo 'comfyui_manager==4.2.2' >"${COMFY_HOME}/manager_requirements.txt"
+  echo 'comfyui_manager==4.8' >"${COMFY_HOME}/manager_requirements.txt"
   run ensure_lab_manager
   [ "${status}" -eq 0 ]
   grep -q 'manager_requirements.txt' "${TEST_TMP_DIR}/pip_mgr.log"
@@ -283,7 +283,7 @@ teardown() {
   }
   activate_venv() { return 0; }
   write_torch_pip_constraint() {
-    echo 'torch==2.14.1+cu130' >"$1"
+    echo 'torch==2.16.0+cu132' >"$1"
     return 0
   }
   run ensure_lab_manager
@@ -294,11 +294,11 @@ teardown() {
 
 @test "ensure_lab_manager is fail-soft when pip fails" {
   mkdir -p "${COMFY_HOME}/custom_nodes"
-  echo 'comfyui_manager==4.2.2' >"${COMFY_HOME}/manager_requirements.txt"
+  echo 'comfyui_manager==4.8' >"${COMFY_HOME}/manager_requirements.txt"
   pip_install() { return 1; }
   activate_venv() { return 0; }
   write_torch_pip_constraint() {
-    echo 'torch==2.14.1+cu130' >"$1"
+    echo 'torch==2.16.0+cu132' >"$1"
     return 0
   }
   run ensure_lab_manager
@@ -1506,7 +1506,7 @@ PY
   source "${REPO_ROOT}/docker/install-comfy.sh"
   local cfile
   cfile="${TEST_TMP_DIR}/torch-constraint.txt"
-  install_mock_bin pip 'printf "torch==2.14.1+cu130\ntorchvision==0.25.0+cu130\nrequests==2.0\n"'
+  install_mock_bin pip 'printf "torch==2.16.0+cu132\ntorchvision==0.25.0+cu132\nrequests==2.0\n"'
   run write_torch_pip_constraint "${cfile}"
   [ "${status}" -eq 0 ]
   grep -q '^torch==' "${cfile}"
@@ -1533,7 +1533,7 @@ PY
   [[ ${#COMFYUI_MAGCACHE_REF} -ge 7 ]]
   [[ ${#COMFYUI_LTX_DIRECTOR_REF} -ge 7 ]]
   [[ -n ${TORCH_VERSION} ]]
-  [[ ${TORCH_INDEX_URL} == *cu130* ]]
+  [[ ${TORCH_INDEX_URL} == *cu132* ]]
 }
 
 @test "every COMFYUI_REF pin site matches the Dockerfile ARG" {

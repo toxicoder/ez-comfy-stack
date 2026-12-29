@@ -668,7 +668,8 @@
       "widgets_values": [
         "morphing, identity drift, warping objects, face melting, flicker, jitter, frame stutter, rubbery motion, melting edges, texture crawl, sudden cuts, watermark, burned-in text",
         true,
-        "wan"
+        "wan",
+        "business/fashion-beauty/look-full"
       ],
       "title": "Negative Prompt Enhance"
     },
@@ -1247,6 +1248,30 @@
           {
             "description": "Latent height in pixels. Used when Format is Custom; otherwise the preset wins.",
             "label": "Height"
+          }
+        ],
+        [
+          10,
+          "sampler_name",
+          {
+            "description": "Sampling algorithm the Run walks with. The Detail ladder moves steps and CFG only, so this stays what the graph was tuned on.",
+            "label": "Sampler"
+          }
+        ],
+        [
+          10,
+          "scheduler",
+          {
+            "description": "Noise schedule under the sampler. The Detail ladder does not change it.",
+            "label": "Scheduler"
+          }
+        ],
+        [
+          10,
+          "denoise",
+          {
+            "description": "How far the Run moves from the latent it is given. 1.0 redraws it from noise; lower keeps more of the image that feeds it.",
+            "label": "Denoise"
           }
         ]
       ],

@@ -970,7 +970,8 @@
       "widgets_values": [
         "morphing, identity drift, warping objects, face melting, flicker, jitter, frame stutter, rubbery motion, melting edges, texture crawl, sudden cuts, watermark, burned-in text",
         true,
-        "ltx"
+        "ltx",
+        "video/av/clip-chain"
       ],
       "title": "Beat 1 negative enhance"
     },
@@ -1691,7 +1692,8 @@
       "widgets_values": [
         "morphing, identity drift, warping objects, face melting, flicker, jitter, frame stutter, rubbery motion, melting edges, texture crawl, sudden cuts, watermark, burned-in text",
         true,
-        "ltx"
+        "ltx",
+        "video/av/clip-chain"
       ],
       "title": "Beat 2 negative enhance"
     },
@@ -2412,7 +2414,8 @@
       "widgets_values": [
         "morphing, identity drift, warping objects, face melting, flicker, jitter, frame stutter, rubbery motion, melting edges, texture crawl, sudden cuts, watermark, burned-in text",
         true,
-        "ltx"
+        "ltx",
+        "video/av/clip-chain"
       ],
       "title": "Beat 3 negative enhance"
     },
@@ -3133,7 +3136,8 @@
       "widgets_values": [
         "morphing, identity drift, warping objects, face melting, flicker, jitter, frame stutter, rubbery motion, melting edges, texture crawl, sudden cuts, watermark, burned-in text",
         true,
-        "ltx"
+        "ltx",
+        "video/av/clip-chain"
       ],
       "title": "Beat 4 negative enhance"
     },

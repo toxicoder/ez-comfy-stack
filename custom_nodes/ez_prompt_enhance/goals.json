@@ -2,41 +2,85 @@
   "thumbnail_cover_hero": {
     "label": "Thumbnail, cover, or hero",
     "llm_block": "Deliverable goal: a cover tile a person decides on in under a second, often 120 to 320 pixels wide. Make one subject dominate the frame and read at that size. Keep a high-contrast key with clear separation between subject and background, so the silhouette survives being shrunk. Reserve a quiet band, usually the lower third, where a title can sit later, and keep the subject's eyes in the upper third. Push saturation and contrast a step past a photographic still while keeping color honest. Cut detail that turns to mud when scaled down: fine text, busy texture, many small objects. When a person is in frame, give them a readable expressive face and direct eyeline. Keep the frame uncluttered enough that the subject is identifiable before the details are.",
-    "sample_clause": "Reads at thumbnail size: one dominant subject, high-contrast key, clear edge separation from the background, color a step past natural, detail that survives being shrunk, eyes in the upper third, quiet lower band for a title later."
+    "sample_clause": "Reads at thumbnail size: one dominant subject, high-contrast key, clear edge separation from the background, color a step past natural, detail that survives being shrunk, eyes in the upper third, quiet lower band for a title later.",
+    "negative_block": "Avoid small or illegible text, a busy background behind where a title will sit, and fine detail that turns to mud once the tile is shrunk."
   },
   "title_safe_negative_space": {
     "label": "Plate for overlaid title or type",
     "llm_block": "Deliverable goal: a background plate that has to carry type added later. Compose the subject to one side and hold a deliberate quiet region for the type. Keep that region low-detail and even in luminance, so light and dark text both stay legible on it, and keep it free of faces, edges, and high-contrast texture. Give the frame a clear optical center that is not where the type will land. Preserve smooth gradient or soft falloff through the plate area rather than busy background detail.",
-    "sample_clause": "Built to carry type later: subject pushed to one side, a deliberate low-detail quiet region with even luminance for the title, no face or hard edge where text will sit."
+    "sample_clause": "Built to carry type later: subject pushed to one side, a deliberate low-detail quiet region with even luminance for the title, no face or hard edge where text will sit.",
+    "negative_block": "Avoid faces, hard edges, and high-contrast texture inside the quiet region, and avoid uneven luminance that makes overlaid type hard to read."
   },
   "vertical_caption_headroom": {
     "label": "Vertical frame with caption headroom",
     "llm_block": "Deliverable goal: a full-bleed vertical frame watched on a phone with platform controls over the top and bottom. Keep the subject in the middle third so interface chrome cannot cover it. Leave the upper area clear for a hook line and the lower area clear for captions, and keep faces out of both bands. Compose for a tall read: foreground and background stacked vertically rather than spread side to side. Make the subject identifiable in the first half-second.",
-    "sample_clause": "Vertical and phone-first: subject held in the middle third, upper band clear for a hook line and lower band clear for captions, faces kept out of both, stacked depth rather than a sideways spread."
+    "sample_clause": "Vertical and phone-first: subject held in the middle third, upper band clear for a hook line and lower band clear for captions, faces kept out of both, stacked depth rather than a sideways spread.",
+    "negative_block": "Avoid putting the subject or a face in the upper or lower band, and avoid a sideways spread that reads as clutter on a phone."
+  },
+  "vertical_thumbnail_hero": {
+    "label": "Vertical thumbnail that has to be read small",
+    "llm_block": "Deliverable goal: a vertical 9:16 thumbnail a viewer decides on in under a second, seen small in a feed and again full-bleed on a phone. Make one subject dominate the frame and read at that small size, with a high-contrast key and clear separation between subject and background, so the silhouette survives being shrunk. Keep the subject in the middle third so platform controls over the top and bottom cannot cover it, and keep faces out of both bands. Push saturation and contrast a step past a photographic still while keeping color honest. Cut detail that turns to mud when scaled down: fine text, busy texture, many small objects. When a person is in frame, give them a readable expressive face and direct eyeline, and compose for a tall read with foreground and background stacked vertically.",
+    "sample_clause": "Vertical thumbnail that reads small: one dominant subject, high-contrast key, clear edge separation from the background, subject held in the middle third with the top and bottom bands clear for platform controls, color a step past natural, detail that survives being shrunk.",
+    "negative_block": "Avoid small or illegible text, a busy background behind where a title will sit, and fine detail that turns to mud once the tile is shrunk, and avoid a face or a key detail under the top or bottom platform bands."
   },
   "wide_banner_edge_safe": {
     "label": "Wide banner or header",
     "llm_block": "Deliverable goal: a wide banner shown behind a name, handle, or menu, and cropped differently on every device. Keep the center band where a name or menu sits visually calm, and place the subject off center so a crop never cuts it. Keep nothing important in the outer edges, since side cropping is certain. Hold a consistent exposure across the full width so overlaid text reads anywhere on it, and avoid a second competing focal point.",
-    "sample_clause": "Wide banner that survives any crop: subject placed off center, calm center band for a name or menu, nothing important at the edges, even exposure across the full width."
+    "sample_clause": "Wide banner that survives any crop: subject placed off center, calm center band for a name or menu, nothing important at the edges, even exposure across the full width.",
+    "negative_block": "Avoid a name, a face, or a key detail in the outer edges or in the center band, and avoid an exposure shift across the width."
   },
   "trust_portrait": {
     "label": "Portrait that has to earn trust",
     "llm_block": "Deliverable goal: a portrait a stranger judges for credibility, used small beside a name. Make the eyes sharp, evenly lit, and near the upper third, with a direct approachable eyeline to camera. Give an open, relaxed expression rather than a posed fashion look. Use a soft flattering key with true skin tone and a catchlight, and keep the background plain, uncluttered, and a step behind the subject in focus so nothing competes with the face. Frame so the head is not cropped at a joint and the face stays readable at small size. Name the hands positively and keep them relaxed or out of frame.",
-    "sample_clause": "Trust portrait: eyes sharp and lit with a catchlight, direct approachable eyeline, open relaxed expression, true skin tone under a soft key, plain background a step behind focus, head uncropped and face readable small."
+    "sample_clause": "Trust portrait: eyes sharp and lit with a catchlight, direct approachable eyeline, open relaxed expression, true skin tone under a soft key, plain background a step behind focus, head uncropped and face readable small.",
+    "negative_block": "Avoid a cropped joint, a harsh unflattering key, a cluttered or busy background, and a posed expression that reads as closed."
   },
   "packshot_conversion": {
     "label": "Product shot that has to sell",
     "llm_block": "Deliverable goal: a product image a buyer decides on, usually in a small grid cell. Put the product on a clean seamless field and let it fill most of the frame. Use a three-quarter view that shows the form and one defining detail. Keep color true to the physical item so the listing does not mislead, and give a soft honest contact shadow so the product sits rather than floats. Remove props, hands, scenery, and reflection clutter. Keep the label or logo area clean and unoccluded, and control specular hotspots so material reads correctly.",
-    "sample_clause": "Selling product shot: product filling the frame on a clean seamless field, three-quarter view showing the form, true-to-item color, soft honest contact shadow, no props or hands, label unoccluded, highlights controlled."
+    "sample_clause": "Selling product shot: product filling the frame on a clean seamless field, three-quarter view showing the form, true-to-item color, soft honest contact shadow, no props or hands, label unoccluded, highlights controlled.",
+    "negative_block": "Avoid props, hands, scenery, and reflection clutter, avoid color that drifts from the physical item, and avoid specular hotspots that hide the material."
   },
   "food_appeal": {
     "label": "Food that has to look appetizing",
     "llm_block": "Deliverable goal: a dish photographed to make someone order it. Shoot close enough that the texture of the dish is the subject, at a slight downward angle that shows the surface and the height of the stack. Keep moisture, steam, glaze, and crumbs visible, since those are what read as fresh and hot. Use a soft directional key that gives sheen without blowing out highlights, and keep garnish crisp rather than wilted. Keep the plate rim clean and the table simple so the dish stays the only focal point.",
-    "sample_clause": "Appetite-first food: close enough that texture leads, slight downward angle showing surface and height, steam and glaze and crumbs intact, soft directional key giving sheen, crisp garnish, clean plate rim, simple table."
+    "sample_clause": "Appetite-first food: close enough that texture leads, slight downward angle showing surface and height, steam and glaze and crumbs intact, soft directional key giving sheen, crisp garnish, clean plate rim, simple table.",
+    "negative_block": "Avoid wilted garnish, blown-out highlights, a cluttered table, and a plate rim crowded with crumbs or sauce smears."
   },
   "place_credibility": {
     "label": "Space that has to be booked or bought",
     "llm_block": "Deliverable goal: a room or building photographed so someone trusts it enough to enquire, tour, or book. Shoot at standing eye height, not low and not drone-high, so the space reads the way it feels to walk into. Keep verticals true and lines straight, since a tilted wall reads as a misleading listing. Light it bright and even, mixing daylight with the room's own practicals so no corner goes black, and show the full depth of the room from foreground to far wall. Declutter surfaces completely: no bin, cable, clutter, signage, or stray personal item. Keep color neutral and honest about materials so the floor, wall, and finish tones match the real place.",
-    "sample_clause": "Space that has to be trusted: standing eye height, true verticals and straight lines, bright even light mixing daylight with practicals, full depth from foreground to far wall, surfaces fully decluttered, neutral honest material color."
+    "sample_clause": "Space that has to be trusted: standing eye height, true verticals and straight lines, bright even light mixing daylight with practicals, full depth from foreground to far wall, surfaces fully decluttered, neutral honest material color.",
+    "negative_block": "Avoid tilted verticals, blacked-out corners, cluttered surfaces, and props or signage that make the space read as staged."
+  },
+  "hook_paced_motion": {
+    "label": "Short-form motion that has to land a hook",
+    "llm_block": "Deliverable goal: a short motion clip whose opening second decides whether the viewer stays. Start on the subject or the motion already moving rather than on an empty establishing frame, and put the clearest read of it inside the first half-second. Give the clip one idea and one beat, with a visible change of state, camera move, or reveal that lands before the clip runs out. Keep the frame readable on a phone at small size and hold the subject clear of the top and bottom bands where platform controls sit. End on a resolved shape rather than a fade, so the clip can loop or cut cleanly.",
+    "sample_clause": "Short-form motion that lands a hook: motion already under way in the first frame, one idea and one beat, a visible change of state inside the first half-second, subject clear of the platform bands, resolved ending.",
+    "negative_block": "Avoid an empty or slow establishing opener, more than one idea in a clip, a subject hidden in the platform bands, and a fade-out ending that leaves the clip nowhere to cut to."
+  },
+  "ambient_broll_calm": {
+    "label": "Ambient or B-roll motion that has to stay calm",
+    "llm_block": "Deliverable goal: ambient or B-roll motion that sits under narration, text, or a music bed without demanding attention. Hold one steady slow move, a drift, a push, or a pan, and keep it smooth enough that no frame reads as a jolt. Let atmosphere carry the shot: weather, changing light, steam, water, fabric, or a slow turn of a subject, rather than action or camera acrobatics. Keep the frame calm and uncluttered, with no fast cuts, no whip pans, and no subject moving toward or away from camera at speed. Leave generous quiet areas so overlaid type or a voice stays legible.",
+    "sample_clause": "Ambient B-roll that stays calm: one slow steady move, atmosphere instead of action, no fast cuts or whip pans, quiet areas left for overlaid type or narration.",
+    "negative_block": "Avoid fast cuts, whip pans, and a subject rushing camera, and avoid busy detail across the area where type or narration will sit."
+  },
+  "talking_head_lipfit": {
+    "label": "Talking head or dub that has to lip-fit",
+    "llm_block": "Deliverable goal: a talking head or a dubbed line whose mouth movement has to match the audio and whose framing has to stay compact enough to read small. Frame the face large and centred with the mouth clearly visible and unobstructed, and keep the head inside the frame for the whole line so a cut never lands mid-phrase. Give the face an even flattering key with true skin tone and no shadow across the mouth or chin. Keep the background plain and a step behind focus. Leave the upper band clear for a title and the lower band clear for captions, and keep the delivery compact: one idea per clip, with no dead air at the head or the tail.",
+    "sample_clause": "Lip-fit talking head: face large and centred with the mouth visible and unobstructed, even key with no shadow across mouth or chin, plain background, upper band clear for a title and lower band clear for captions, one compact idea per clip.",
+    "negative_block": "Avoid a mouth hidden by a hand, prop, or shadow, a head that drifts out of frame mid-line, and dead air at the head or tail of the clip."
+  },
+  "music_structure_tags": {
+    "label": "Track with structure and tag discipline",
+    "llm_block": "Deliverable goal: a track that arrives at a usable structure and stays inside the tags it was asked for. State genre, tempo, key feel, and instrumentation as concrete tags rather than mood words, and keep the arrangement explicit: intro, verse, pre-chorus, chorus, bridge, and outro with the bar counts you want. Put the hook or the strongest idea early enough that a listener meets it before the first minute is out. Keep the vocal or lead line forward and the arrangement out of its way. Name the mix intent once, dense or sparse and dry or wide, and do not repeat contradictory tags later in the prompt.",
+    "sample_clause": "Track with structure and tag discipline: genre, tempo, and instrumentation as concrete tags, an explicit arrangement with bar counts, the hook early, the lead line forward, one consistent mix intent, and no contradictory tags.",
+    "negative_block": "Avoid mood words standing in for genre, tempo, and instrumentation tags, an arrangement with no named sections, and contradictory tags that fight each other later in the prompt."
+  },
+  "story_shot_craft": {
+    "label": "Story shot that has to hold the cut",
+    "llm_block": "Deliverable goal: a story shot that has to hold its place in a cut. Stage the beat the scene needs, who is in it, what they want, and what changes, and compose so the audience reads that without dialogue. Keep the lens, height, and movement consistent with the coverage around it, and leave room at the head and the tail for a cut in and out. Hold the subject's eyeline and screen direction so the next shot can match on action. Light for the moment's tone rather than for a still image, and keep the frame free of clutter that would pull the eye off the beat.",
+    "sample_clause": "Story shot that holds the cut: the beat staged and readable without dialogue, lens and movement consistent with the coverage, room at the head and tail for a cut, eyeline and screen direction matched, light set for the moment's tone.",
+    "negative_block": "Avoid a beat that needs dialogue to read, a lens or movement that fights the surrounding coverage, and clutter that pulls the eye off the subject."
   }
 }

@@ -1210,7 +1210,7 @@ seed_comfy_vue_nodes_settings() {
     ep_log "WARN: python3 missing - skip Vue nodes settings seed"
     return 0
   fi
-  if python3 - "${settings}" <<'PY'; then
+  if python3 - "${settings}" <<'PY'
 import json
 import sys
 from pathlib import Path
@@ -1238,6 +1238,7 @@ if changed:
     path.write_text(json.dumps(data, indent=2) + "\n", encoding="utf-8")
 sys.exit(0)
 PY
+  then
     ep_log "Vue nodes settings seeded in ${settings}"
   else
     ep_log "WARN: Vue nodes settings seed failed"
@@ -1793,7 +1794,7 @@ main() {
     ${install_cmd}
   elif [[ -f ${stamp} && -x ${venv}/bin/python ]]; then
     vol_pin="$(tr -d '\n' <"${comfy_home}/.lab-comfyui-ref" 2>/dev/null || true)"
-    want="${COMFYUI_REF:-v0.45.0}"
+    want="${COMFYUI_REF:-v0.50.0}"
     if [[ ${vol_pin} != "${want}" ]]; then
       ep_log "Comfy pin needs sync (${vol_pin:-unset} -> ${want})"
       if prebuilt_ready; then

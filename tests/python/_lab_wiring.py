@@ -70,8 +70,9 @@ def _terminal_types() -> frozenset[str]:
 # Input sockets ComfyUI marks required: the node raises at Queue when one is
 # unwired. Kept to classes whose core semantics are settled, so the gate never
 # needs an optionality debate to stay green. Saver sockets are read off the
-# pinned ComfyUI v0.45.0 schemas (nodes_audio.py:208 and :237, nodes_images.py:364
-# and :401, nodes_save_3d.py:541) and VHS nodes.py:252, where only images is in
+# pinned ComfyUI v0.50.0 schemas (SaveAudio and SaveAudioMP3 in nodes_audio.py,
+# SaveAnimatedWEBP and SaveAnimatedPNG in nodes_images.py, SaveGLB in
+# nodes_save_3d.py) and VHS nodes.py:252, where only images is in
 # required and audio / meta_batch / vae sit in optional.
 REQUIRED_INPUTS: dict[str, frozenset[str]] = {
     "CLIPTextEncode": frozenset({"clip"}),
