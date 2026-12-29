@@ -342,15 +342,18 @@ flowchart TB
 
 ## Branches
 
-- Feature work from `development`: `feature/<short-description>`
+- Every change cuts a short-lived branch from the tip of `development` before its first
+  edit: `feat/<slug>` `fix/<slug>` `refactor/<slug>` `docs/<slug>` `chore/<slug>` `ci/<slug>`
+  `test/<slug>` `perf/<slug>` `build/<slug>`. Lifetime target 14 days, deleted on merge.
+  The `feature/` prefix is retired; `feat/` replaces it.
 - Conventional commit titles
 - PR into `development` first
 - Land with a **merge commit** whose base is `development`. Stacked PRs: retarget each PR to `development` after the PR below it lands. Details: [How we land changes](learn/merges.md)
 
 ```mermaid
 flowchart LR
-  Feat["feature/* - fix/* - chore/* - docs/*"] --> Dev["development"]
-  Dev --> Main["main<br/>production-ready only"]
+  Feat["feat/* - fix/* - refactor/* - docs/*<br/>chore/* - ci/* - test/* - perf/* - build/*"] --> Dev["development<br/>the trunk"]
+  Dev --> Main["main<br/>production promotion"]
 ```
 
 ## Docs publish

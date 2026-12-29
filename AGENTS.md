@@ -77,12 +77,21 @@ Prefer relative paths. Operator actions go through `./scripts/manage.sh`.
 
 ## Branching
 
-- Integrate on `development`. `main` is production promotion only.
-- Every change: fetch, checkout `development`, `git pull --ff-only`, then `feature/...` `fix/...` `chore/...` `docs/...`
-- PR into `development`. Do not commit on `development` or `main`.
+- Trunk-based. `development` is the only long-lived work branch; `main` is production
+  promotion only and takes merges from `development` alone.
+- Every change: fetch, checkout `development`, `git pull --ff-only`, then cut
+  `feat/...` `fix/...` `refactor/...` `docs/...` `chore/...` `ci/...` `test/...` `perf/...`
+  `build/...` from that tip **before the first edit**. The `feature/...` prefix is retired.
+- PR into `development`, land with a merge commit, delete the branch on merge.
+- Lifetime target 14 days: at 14 days a branch is merged, split, or deleted. Rebase your own
+  branch when trunk moves; never rebase a shared one.
+- Environments are not branches. Unfinished work ships behind a flag that defaults off, so
+  trunk stays deployable at every commit.
+- Do not commit on `development` or `main`.
 - Do not base work on `main` except an explicit production hotfix (say so in the PR).
 - No force-push on `development` or `main`.
 - Commits: `feat:|fix:|docs:|test:|chore:|ci:|refactor:` + imperative summary.
+- This model is audited by the `/ez-trunk-based-repo` slash command.
 
 ## Tests
 

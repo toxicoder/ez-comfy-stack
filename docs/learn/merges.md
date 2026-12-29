@@ -51,27 +51,39 @@ flowchart LR
   Button --> Base["base branch named on the PR"]
 ```
 
-The important noun is **base**. GitHub merges into whatever base the PR currently names. If that base is another `feature/*` / `fix/*` / `feat/*` branch, `development` does not move, even though the PR shows **Merged**.
+The important noun is **base**. GitHub merges into whatever base the PR currently names. If that base is another `feat/*` / `fix/*` topic branch, `development` does not move, even though the PR shows **Merged**.
 
 ---
 
 ## This repo's integration shape
 
-Two long-lived branches, and one direction of flow. Follow these five steps for every change:
+One long-lived trunk, `development`, and one promotion target, `main`. Every change
+is a short-lived branch cut from the tip of trunk before its first edit and merged back
+by pull request within days.
 
 ```mermaid
 flowchart LR
-  Feat["feature/* - fix/* - chore/* - docs/*"] --> Dev["development"]
-  Dev --> Main["main - production-ready only"]
+  Branch["feat/* - fix/* - refactor/* - docs/*<br/>chore/* - ci/* - test/* - perf/* - build/*"] --> Dev["development (trunk)"]
+  Dev --> Main["main - production promotion"]
 ```
 
-1. Update integration: `git fetch origin && git checkout development && git pull --ff-only origin development`
-2. Branch `feature/...`, `fix/...`, `chore/...`, or `docs/...` from that tip
+1. Update trunk: `git fetch origin && git switch development && git pull --ff-only origin development`
+2. Cut the branch from that tip **before your first edit**: `git switch -c <prefix>/<slug>`
 3. Open a PR **into `development`**
 4. Land with a **merge commit**
-5. Promote to `main` only when the tree is production-ready
+5. Delete the branch on merge, and promote to `main` only when the tree is production-ready
 
-Do not commit feature work on `development` or `main`. Do not base a new branch on `main` (hotfix exception lives in AGENTS.md).
+The prefix set is `feat/` `fix/` `refactor/` `docs/` `chore/` `ci/` `test/` `perf/`
+`build/`, matching the commit types below.
+
+**Lifetime target: 14 days.** A branch that reaches 14 days old is merged, split into
+smaller PRs, or deleted. Rebase your own branch when trunk moves; never rebase a branch
+someone else is working on.
+
+Do not commit feature work on `development` or `main`. Do not base a new branch on `main` (hotfix exception lives in AGENTS.md). Environments are not branches: an unfinished change ships behind a flag that defaults off, so trunk stays deployable at every commit.
+
+The `feature/` prefix is retired and `feat/` replaces it. Remote branches still named
+`feature/...` are the retirement note; they are not a pattern to copy.
 
 ---
 

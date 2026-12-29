@@ -5,7 +5,7 @@ Thanks for improving **ez-comfy-stack**.
 ## Workflow
 
 1. Bootstrap the host once: `bash scripts/setup-host.sh` (or `bazelisk run //:setup-host`) - it installs bazelisk plus the linters `//:lint` shells out to, so a skipped linter is a defect, not a silent pass
-2. Branch from latest `development`: fetch, `git checkout development`, `git pull --ff-only`, then `feature/...` `fix/...` `chore/...` `docs/...`
+2. Cut a short-lived branch from the tip of trunk `development` **before your first edit**: fetch, `git switch development`, `git pull --ff-only`, then `git switch -c <prefix>/<slug>`. Prefixes: `feat/` `fix/` `refactor/` `docs/` `chore/` `ci/` `test/` `perf/` `build/`
 3. Prefer TDD (`bazelisk test //:test-fast`)
 4. **Commit tests with the production files they cover** (same commit)
 5. Run the gates through bazelisk: `bazelisk run //:validate`, `bazelisk test //:lint --test_tag_filters=manual`, `bazelisk run //:fix`, and `bazelisk run //docs:docs` (the `make` targets are shims over these)
@@ -13,9 +13,24 @@ Thanks for improving **ez-comfy-stack**.
 7. Commit as `<type>: <imperative summary>` using `feat`, `fix`, `docs`, `test`, `chore`, `ci`, `refactor`
 8. Open a PR into `development`
 
-Integrate on `development`; `main` is production promotion only. Do not commit on
-`development` or `main`, and do not base work on `main` except an explicit production hotfix.
-No force-push on either.
+## Trunk-based model
+
+`development` is the only long-lived work branch. `main` is the production promotion
+target and takes merges from `development` alone.
+
+- Cut every branch from the tip of `development` before the first edit; never commit on
+  `development` or `main` directly, and never base a branch on `main` except an explicit
+  production hotfix.
+- Merge by pull request, land with a merge commit, then delete the branch on merge.
+- **Lifetime target: 14 days.** At 14 days a branch is merged, split, or deleted.
+- Rebase your own branch when trunk moves. Never rebase a branch someone else is on.
+- No force-push on `development` or `main`.
+- Environments are not branches. An unfinished change ships behind a flag that defaults
+  off (see `EZ_EDIT_ENABLED` in `.env.example`), so trunk stays deployable at every commit.
+- The `feature/` prefix is retired; `feat/` replaces it.
+
+This model is written down by `/ez-trunk-based-repo`, the command that audits the tree
+against it.
 
 How merge commits, squash, rebase, and stacked PRs work: [docs/learn/merges.md](docs/learn/merges.md). Land each PR **into `development`**. A GitHub Merged badge on a PR whose base is another topic branch does not update `development`.
 
