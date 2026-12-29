@@ -670,7 +670,8 @@
       "widgets_values": [
         "morphing, identity drift, warping objects, face melting, flicker, jitter, frame stutter, rubbery motion, melting edges, texture crawl, sudden cuts, watermark, burned-in text",
         true,
-        "wan"
+        "wan",
+        "labs/opt-in/still-to-video-a14b"
       ],
       "title": "Negative Prompt Enhance"
     },

@@ -668,7 +668,8 @@
       "widgets_values": [
         "morphing, identity drift, warping objects, face melting, flicker, jitter, frame stutter, rubbery motion, melting edges, texture crawl, sudden cuts, watermark, burned-in text",
         true,
-        "wan"
+        "wan",
+        "business/local-business/hours-bed"
       ],
       "title": "Negative Prompt Enhance"
     },

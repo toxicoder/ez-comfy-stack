@@ -681,7 +681,8 @@
       "widgets_values": [
         "morphing, identity drift, warping objects, face melting, flicker, jitter, frame stutter, rubbery motion, melting edges, texture crawl, sudden cuts, watermark, burned-in text",
         true,
-        "wan"
+        "wan",
+        "guides/first-last-from-guide"
       ],
       "title": "Negative Prompt Enhance"
     },

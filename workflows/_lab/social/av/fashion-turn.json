@@ -901,7 +901,8 @@
       "widgets_values": [
         "morphing, identity drift, warping objects, face melting, flicker, jitter, frame stutter, rubbery motion, melting edges, texture crawl, sudden cuts, watermark, burned-in text",
         true,
-        "ltx"
+        "ltx",
+        "social/av/fashion-turn"
       ],
       "title": "Negative Prompt Enhance"
     },

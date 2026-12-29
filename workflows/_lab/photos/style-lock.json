@@ -1225,7 +1225,8 @@
       "widgets_values": [
         "game-engine cutscene, Pixar rounded cartoon, illustration, muddy textures, melted geometry, duplicate limbs, watermarks, oversharpen halos, muddy blacks",
         true,
-        "klein"
+        "klein",
+        "photos/style-lock"
       ],
       "title": "Negative Prompt Enhance"
     },
@@ -1638,7 +1639,8 @@
       "widgets_values": [
         "game-engine cutscene, Pixar rounded cartoon, illustration, muddy textures, melted geometry, duplicate limbs, watermarks, oversharpen halos, muddy blacks",
         true,
-        "klein"
+        "klein",
+        "photos/style-lock"
       ],
       "title": "Negative SHOT LIVING"
     },
@@ -1726,7 +1728,8 @@
       "widgets_values": [
         "game-engine cutscene, Pixar rounded cartoon, illustration, muddy textures, melted geometry, duplicate limbs, watermarks, oversharpen halos, muddy blacks",
         true,
-        "klein"
+        "klein",
+        "photos/style-lock"
       ],
       "title": "Negative SHOT TERRACE"
     },
@@ -1814,7 +1817,8 @@
       "widgets_values": [
         "game-engine cutscene, Pixar rounded cartoon, illustration, muddy textures, melted geometry, duplicate limbs, watermarks, oversharpen halos, muddy blacks",
         true,
-        "klein"
+        "klein",
+        "photos/style-lock"
       ],
       "title": "Negative SHOT RAIN"
     },

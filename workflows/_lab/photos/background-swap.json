@@ -500,7 +500,8 @@
       "widgets_values": [
         "duplicate limbs, watermarks, oversharpen halos, muddy blacks, melted geometry, muddy textures",
         true,
-        "klein"
+        "klein",
+        "photos/background-swap"
       ],
       "title": "Negative Prompt Enhance"
     },

@@ -1801,6 +1801,16 @@ Which negative family.
 | `dreamx` | DreamX-Creator AV. |
 | `s2v` | Wan S2V; wav owns speech. |
 
+#### `goal`
+
+Type `COMBO`.
+
+What the shot is for, so the rewrite keeps out what that deliverable cannot survive.
+
+**How it affects generation:** auto derives one from the stamped lane; none refuses the lane. Appended between the family prompt and the Cinema Rack addendum.
+
+**This graph:** `film/glasshouse/act-05`
+
 ### `EZPromptBundle` - Prompt Bundle
 
 Join final shot prompts for one shared film negative. No LLM.

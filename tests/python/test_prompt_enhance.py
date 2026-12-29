@@ -476,7 +476,7 @@ def test_negative_prompt_enhance_uses_positive_context() -> None:
     assert types["optional"]["positive"][1]["forceInput"] is True
     assert node.OUTPUT_NODE is True
     watercolor = "Transparent watercolor on paper. A rooftop, wet-into-wet, paper tooth."
-    off = node.run(_KLEIN_NEG_SEED, False, "klein", watercolor)
+    off = node.run(_KLEIN_NEG_SEED, False, "klein", positive=watercolor)
     assert off["ui"]["passthrough"][0] == "enhance off"
     assert "illustration" not in off["result"][0].lower()
     assert "watermark" in off["result"][0].lower()
@@ -484,7 +484,7 @@ def test_negative_prompt_enhance_uses_positive_context() -> None:
         "ez_prompt_enhance.nodes.complete",
         return_value=("illustration, watermarks", None),
     ) as mock:
-        on = node.run(_KLEIN_NEG_SEED, True, "wan", watercolor)
+        on = node.run(_KLEIN_NEG_SEED, True, "wan", positive=watercolor)
     assert mock.call_args.kwargs.get("max_tokens") == 200
     system, user = mock.call_args[0][0], mock.call_args[0][1]
     assert "POSITIVE:" in user
@@ -497,7 +497,7 @@ def test_negative_prompt_enhance_uses_positive_context() -> None:
         "ez_prompt_enhance.nodes.complete",
         return_value=("", "GGUF missing"),
     ):
-        miss = node.run(_KLEIN_NEG_SEED, True, "ltx", watercolor)
+        miss = node.run(_KLEIN_NEG_SEED, True, "ltx", positive=watercolor)
     assert miss["ui"]["passthrough"][0]
     assert "watermark" in miss["result"][0].lower()
     assert "illustration" not in miss["result"][0].lower()
@@ -2324,7 +2324,14 @@ PACK_WIDGETS: dict[str, tuple[str, ...]] = {
         "goal",
         "image_desc",
     ),
-    "EZNegativePromptEnhance": ("prompt", "enhance", "family", "positive", "goal"),
+    "EZNegativePromptEnhance": (
+        "prompt",
+        "enhance",
+        "family",
+        "catalog",
+        "positive",
+        "goal",
+    ),
     "EZPromptBundle": tuple(f"text_{index:02d}" for index in range(1, 25)),
     "EZPromptJoin": ("identity", "shot", "inventory", "lock"),
     "EZContextJoin": (

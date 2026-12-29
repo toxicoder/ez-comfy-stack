@@ -1446,7 +1446,8 @@
       "widgets_values": [
         "game-engine cutscene, Pixar rounded cartoon, illustration, muddy textures, melted geometry, duplicate limbs, watermarks, oversharpen halos, muddy blacks",
         true,
-        "klein"
+        "klein",
+        "social/stills/brand-kit-4"
       ],
       "title": "Negative Prompt Enhance"
     },
@@ -1859,7 +1860,8 @@
       "widgets_values": [
         "game-engine cutscene, Pixar rounded cartoon, illustration, muddy textures, melted geometry, duplicate limbs, watermarks, oversharpen halos, muddy blacks",
         true,
-        "klein"
+        "klein",
+        "social/stills/brand-kit-4"
       ],
       "title": "Negative SHOT COOL"
     },
@@ -1990,7 +1992,8 @@
       "widgets_values": [
         "game-engine cutscene, Pixar rounded cartoon, illustration, muddy textures, melted geometry, duplicate limbs, watermarks, oversharpen halos, muddy blacks",
         true,
-        "klein"
+        "klein",
+        "social/stills/brand-kit-4"
       ],
       "title": "Negative SHOT NIGHT"
     },
@@ -2121,7 +2124,8 @@
       "widgets_values": [
         "game-engine cutscene, Pixar rounded cartoon, illustration, muddy textures, melted geometry, duplicate limbs, watermarks, oversharpen halos, muddy blacks",
         true,
-        "klein"
+        "klein",
+        "social/stills/brand-kit-4"
       ],
       "title": "Negative SHOT HIGH"
     },

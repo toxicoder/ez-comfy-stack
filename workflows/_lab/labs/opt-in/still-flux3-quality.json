@@ -509,7 +509,8 @@
       "widgets_values": [
         "game-engine cutscene, Pixar rounded cartoon, illustration, muddy textures, melted geometry, duplicate limbs, watermarks, oversharpen halos, muddy blacks",
         true,
-        "klein"
+        "klein",
+        "labs/opt-in/still-flux3-quality"
       ],
       "title": "Negative Prompt Enhance"
     },

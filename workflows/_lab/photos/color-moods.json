@@ -1446,7 +1446,8 @@
       "widgets_values": [
         "game-engine cutscene, Pixar rounded cartoon, illustration, muddy textures, melted geometry, duplicate limbs, watermarks, oversharpen halos, muddy blacks",
         true,
-        "klein"
+        "klein",
+        "photos/color-moods"
       ],
       "title": "Negative Prompt Enhance"
     },
@@ -1859,7 +1860,8 @@
       "widgets_values": [
         "game-engine cutscene, Pixar rounded cartoon, illustration, muddy textures, melted geometry, duplicate limbs, watermarks, oversharpen halos, muddy blacks",
         true,
-        "klein"
+        "klein",
+        "photos/color-moods"
       ],
       "title": "Negative SHOT COOL"
     },
@@ -1990,7 +1992,8 @@
       "widgets_values": [
         "game-engine cutscene, Pixar rounded cartoon, illustration, muddy textures, melted geometry, duplicate limbs, watermarks, oversharpen halos, muddy blacks",
         true,
-        "klein"
+        "klein",
+        "photos/color-moods"
       ],
       "title": "Negative SHOT MUTED"
     },
@@ -2121,7 +2124,8 @@
       "widgets_values": [
         "game-engine cutscene, Pixar rounded cartoon, illustration, muddy textures, melted geometry, duplicate limbs, watermarks, oversharpen halos, muddy blacks",
         true,
-        "klein"
+        "klein",
+        "photos/color-moods"
       ],
       "title": "Negative SHOT HIGH KEY"
     },

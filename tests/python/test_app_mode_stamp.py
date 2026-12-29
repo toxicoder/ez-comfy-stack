@@ -26,6 +26,7 @@ from _stamp_app_mode import (
     infer_suite_outputs,
     linear_input_node_id,
     stamp_app_mode,
+    stamp_negative_catalog,
     suite_json_paths,
     video_format_runs_wan,
     widget_config,
@@ -1004,3 +1005,32 @@ def test_shipped_app_rows_are_what_the_stamper_derives() -> None:
             assert got == want, (rel, derived[0], widget, got, want)
             compared += 1
     assert compared >= 9000, f"the label comparison read only {compared} rows"
+
+
+def test_negative_enhance_carries_the_graph_catalog_slot() -> None:
+    """The fourth widget is the catalog id the positives of this graph carry."""
+    graph = {
+        "id": "photos/hook-still",
+        "nodes": [
+            {
+                "id": 7,
+                "type": "EZNegativePromptEnhance",
+                "widgets_values": ["muddy textures", True, "klein"],
+            },
+            {
+                "id": 9,
+                "type": "EZNegativePromptEnhance",
+                "widgets_values": ["oversharpen halos", False, "wan"],
+            },
+            {"id": 11, "type": "KSampler", "widgets_values": [1, "fixed", 20]},
+        ],
+        "extra": {"lab_rel": "photos/hook-still"},
+    }
+    assert stamp_negative_catalog(graph) is True
+    for node in graph["nodes"]:
+        if node["type"] != "EZNegativePromptEnhance":
+            assert node["widgets_values"] == [1, "fixed", 20]
+            continue
+        values = node["widgets_values"]
+        assert len(values) == 4, values
+        assert values[3] == "photos/hook-still", values

@@ -1679,7 +1679,8 @@
       "widgets_values": [
         "game-engine cutscene, Pixar rounded cartoon, illustration, muddy textures, melted geometry, duplicate limbs, watermarks, oversharpen halos, muddy blacks",
         true,
-        "klein"
+        "klein",
+        "social/stills/moodboard-6up"
       ],
       "title": "Negative Prompt Enhance"
     },
@@ -2220,7 +2221,8 @@
       "widgets_values": [
         "game-engine cutscene, Pixar rounded cartoon, illustration, muddy textures, melted geometry, duplicate limbs, watermarks, oversharpen halos, muddy blacks",
         true,
-        "klein"
+        "klein",
+        "social/stills/moodboard-6up"
       ],
       "title": "Negative SHOT WIDE"
     },
@@ -2308,7 +2310,8 @@
       "widgets_values": [
         "game-engine cutscene, Pixar rounded cartoon, illustration, muddy textures, melted geometry, duplicate limbs, watermarks, oversharpen halos, muddy blacks",
         true,
-        "klein"
+        "klein",
+        "social/stills/moodboard-6up"
       ],
       "title": "Negative SHOT DETAIL"
     },
@@ -2396,7 +2399,8 @@
       "widgets_values": [
         "game-engine cutscene, Pixar rounded cartoon, illustration, muddy textures, melted geometry, duplicate limbs, watermarks, oversharpen halos, muddy blacks",
         true,
-        "klein"
+        "klein",
+        "social/stills/moodboard-6up"
       ],
       "title": "Negative SHOT PROP"
     },
@@ -2484,7 +2488,8 @@
       "widgets_values": [
         "game-engine cutscene, Pixar rounded cartoon, illustration, muddy textures, melted geometry, duplicate limbs, watermarks, oversharpen halos, muddy blacks",
         true,
-        "klein"
+        "klein",
+        "social/stills/moodboard-6up"
       ],
       "title": "Negative SHOT PLACE"
     },
@@ -2572,7 +2577,8 @@
       "widgets_values": [
         "game-engine cutscene, Pixar rounded cartoon, illustration, muddy textures, melted geometry, duplicate limbs, watermarks, oversharpen halos, muddy blacks",
         true,
-        "klein"
+        "klein",
+        "social/stills/moodboard-6up"
       ],
       "title": "Negative SHOT CLOSE"
     },

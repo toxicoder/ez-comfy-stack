@@ -1004,6 +1004,16 @@ Which negative family.
 | `dreamx` | DreamX-Creator AV. |
 | `s2v` | Wan S2V; wav owns speech. |
 
+#### `goal`
+
+Type `COMBO`.
+
+What the shot is for, so the rewrite keeps out what that deliverable cannot survive.
+
+**How it affects generation:** auto derives one from the stamped lane; none refuses the lane. Appended between the family prompt and the Cinema Rack addendum.
+
+**This graph:** `social/stills/instagram-reel-cover`
+
 ### `EZQuality` - Detail
 
 Per-graph Detail ladder. Three named rungs (Draft / Standard / Final) plus Custom; JS writes family-specific sampler, UNET, CLIP, and VAE widgets, or refuses the apply.

@@ -902,7 +902,8 @@
       "widgets_values": [
         "plastic skin, melted geometry, duplicate limbs, watermarks, oversharpen halos, muddy blacks",
         true,
-        "klein"
+        "klein",
+        "photos/before-after"
       ],
       "title": "Negative Prompt Enhance"
     },
@@ -1187,7 +1188,8 @@
       "widgets_values": [
         "plastic skin, melted geometry, duplicate limbs, watermarks, oversharpen halos, muddy blacks",
         true,
-        "klein"
+        "klein",
+        "photos/before-after"
       ],
       "title": "Negative SHOT AFTER"
     },

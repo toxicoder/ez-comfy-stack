@@ -1099,6 +1099,16 @@ Which negative family.
 | `dreamx` | DreamX-Creator AV. |
 | `s2v` | Wan S2V; wav owns speech. |
 
+#### `goal`
+
+Type `COMBO`.
+
+What the shot is for, so the rewrite keeps out what that deliverable cannot survive.
+
+**How it affects generation:** auto derives one from the stamped lane; none refuses the lane. Appended between the family prompt and the Cinema Rack addendum.
+
+**This graph:** `photos/upscale-reframe`
+
 ### `EZSnapImage` - Snap image (div 16)
 
 Scale a still to the largest width and height that fit inside the source and are multiples of 16.

@@ -252,13 +252,12 @@ ENHANCE_TYPES = (
 )
 
 LOADER_NODE_TYPES = ("UNETLoader", "CLIPLoader", "VAELoader")
-"""Node types whose Detail-rung widgets the App panel lists.
+"""Loader node types a Detail rung writes widgets onto.
 
-Keep in step with ``OVERLAY_NODE_TYPES`` in
-``custom_nodes/ez_quality/presets.py``: a Detail rung writes those nodes and
-nothing else, so a row on each one is what stops the panel and the wire from
-disagreeing about the weights a Run sends. ``KSampler`` is the fourth type
-there; its rows come from the sampler branch.
+No App panel row is built for any of them: a loader combo lists every file in
+the models dir, so surfacing one would let an App point a family's graph at
+another family's weight. ``test_no_app_panel_carries_a_loader_row`` in
+``tests/python/test_app_mode_stamp.py`` is the guard that keeps them off.
 """
 
 
@@ -378,10 +377,6 @@ WIDGET_ORDER = (
     "sampler_name",
     "scheduler",
     "denoise",
-    "unet_name",
-    "clip_name",
-    "vae_name",
-    "type",
     "filename",
 )
 HIDDEN_APP_WIDGETS = frozenset({"shot", "inventory", "lock", "catalog"})
@@ -991,18 +986,6 @@ def display_label(
             "include_announcer": "Include announcer",
             "speed": "Speaking speed",
         }.get(name, generic)
-    if ntype in LOADER_NODE_TYPES:
-        # Two VAELoaders on one graph (LTX video + audio, TRELLIS shape +
-        # texture) are told apart by the title the builder typed, and that title
-        # already reads as words a person would read. ``unet_name`` keeps the
-        # shared table's wording.
-        if collide and title:
-            return title
-        return {
-            "clip_name": "CLIP model",
-            "vae_name": "VAE",
-            "type": "CLIP type",
-        }.get(name, generic)
     if ntype == "EZAceStepPromptEnhance":
         kind = ""
         if "sting" in title_l:
@@ -1131,28 +1114,6 @@ def widget_description(name: str, node: Mapping[str, Any] | None = None) -> str 
             "as_app": "On: write *.app.json for the Apps sidebar. Off: graph-only *.json.",
             "overwrite": "On: replace an existing _user file with this slug.",
         }.get(name)
-    if ntype in LOADER_NODE_TYPES:
-        # Class-scoped because ``type`` is a word any node could own. The row
-        # says the Detail ladder moves it: the combo names a weight, the rung
-        # decides which one Queue sends. ``unet_name`` keeps its copy in the
-        # shared table.
-        copy = {
-            "clip_name": (
-                "The text encoder that reads the prompt. The Detail ladder swaps "
-                "this with the model: the rung you pick names the file Queue "
-                "sends."
-            ),
-            "vae_name": (
-                "Decodes latents into pixels. The Detail ladder swaps this with "
-                "the model, so the rung you pick names the file Queue sends."
-            ),
-            "type": (
-                "Encoder family the CLIP file expects (wan, ltxv, flux2, "
-                "qwen_image). The Detail ladder sets it with clip_name."
-            ),
-        }.get(name)
-        if copy:
-            return copy
     if name == "mode" and ntype == "EZAceStepPromptEnhance":
         return (
             "Vocal vs instrumental. Instrumental forces no-vocals tags and "
@@ -2359,12 +2320,16 @@ def _collect_raw_inputs(
                         (nid, "cfg", node),
                     )
                 )
-            # Steps and CFG stay behind the flag because the Detail caption
-            # already names them. The other three have no caption to stand in
-            # for them, so the panel has to carry them or the Run's sampler is
-            # invisible on the App. An App whose own Quality and Check nodes
-            # already carry the look decisions sets hide_sampler_plumbing and
-            # keeps them off its panel.
+            # One panel row per graph, off the first KSampler only: 1552
+            # KSampler nodes sit under the 677 App graphs that carry one and
+            # 667 of those graphs emit the row, so 885 samplers stay off the
+            # panel. Steps and CFG stay behind the flag because the Detail
+            # caption already names them; the other three have no caption to
+            # stand in for them, so the panel has to carry them or the Run's
+            # sampler is invisible on the App. hide_sampler_plumbing is not a
+            # rule the fleet meets: 676 of those graphs keep the rows and
+            # stills/upscale-reframe sets it because that App keeps its own
+            # panel as designed.
             if not spec.get("hide_sampler_plumbing"):
                 raw.extend(
                     (
@@ -2827,6 +2792,38 @@ def _lane_for(rel: str) -> str:
     return lane
 
 
+def stamp_negative_catalog(graph: dict[str, Any]) -> bool:
+    """Write this graph's catalog id onto every negative-enhance node.
+
+    ``EZNegativePromptEnhance`` carries the positives' hidden ``catalog``
+    widget as its fourth required key, so it stores the same slot the positive
+    Enhance nodes of this graph carry. ``normalize_enhance_widgets`` has to run
+    first: it is what leaves every negative node 3-wide.
+
+    Args:
+        graph: Serialized lab graph (mutated in place).
+
+    Returns:
+        True when a node's ``widgets_values`` changed.
+    """
+    from _wire_prompt_enhance import _as_catalog_slot, _catalog_for_graph
+
+    catalog = _catalog_for_graph(graph)
+    changed = False
+    for node in graph.get("nodes") or []:
+        if node.get("type") != "EZNegativePromptEnhance":
+            continue
+        values = list(node.get("widgets_values") or [])
+        if len(values) < 3:
+            continue
+        authored = str(values[3]) if len(values) > 3 else ""
+        stamped = [*values[:3], _as_catalog_slot(authored, catalog)]
+        if stamped != values:
+            node["widgets_values"] = stamped
+            changed = True
+    return changed
+
+
 def stamp_suite_graph(graph: dict) -> dict:
     """Stamp a known suite graph. No-op when graph id is not in STAMP_SPECS."""
     from _lab_ids import rel_id
@@ -2845,6 +2842,7 @@ def stamp_suite_graph(graph: dict) -> dict:
         from _wire_prompt_enhance import apply_enhance_policy, normalize_enhance_widgets
 
         normalize_enhance_widgets(graph)
+        stamp_negative_catalog(graph)
         apply_enhance_policy(graph)
         return apply_lab_completeness_flags(graph)
     outputs = infer_suite_outputs(graph, spec)
@@ -2867,6 +2865,7 @@ def stamp_suite_graph(graph: dict) -> dict:
     from _wire_prompt_enhance import apply_enhance_policy, normalize_enhance_widgets
 
     normalize_enhance_widgets(graph)
+    stamp_negative_catalog(graph)
     apply_enhance_policy(graph)
     return apply_lab_completeness_flags(graph)
 

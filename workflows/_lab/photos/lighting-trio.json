@@ -1174,7 +1174,8 @@
       "widgets_values": [
         "game-engine cutscene, Pixar rounded cartoon, illustration, muddy textures, melted geometry, duplicate limbs, watermarks, oversharpen halos, muddy blacks",
         true,
-        "klein"
+        "klein",
+        "photos/lighting-trio"
       ],
       "title": "Negative Prompt Enhance"
     },
@@ -1523,7 +1524,8 @@
       "widgets_values": [
         "game-engine cutscene, Pixar rounded cartoon, illustration, muddy textures, melted geometry, duplicate limbs, watermarks, oversharpen halos, muddy blacks",
         true,
-        "klein"
+        "klein",
+        "photos/lighting-trio"
       ],
       "title": "Negative SHOT WINDOW"
     },
@@ -1654,7 +1656,8 @@
       "widgets_values": [
         "game-engine cutscene, Pixar rounded cartoon, illustration, muddy textures, melted geometry, duplicate limbs, watermarks, oversharpen halos, muddy blacks",
         true,
-        "klein"
+        "klein",
+        "photos/lighting-trio"
       ],
       "title": "Negative SHOT NIGHT LAMP"
     },

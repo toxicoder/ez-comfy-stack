@@ -46,13 +46,40 @@ def test_negative_node_offers_a_goal_widget() -> None:
     assert tuple(spec["optional"]) == ("positive", "goal")
 
 
+def test_negative_node_ships_the_hidden_catalog_widget() -> None:
+    """Catalog rides last among the required widgets, right after ``family``."""
+    spec = EZNegativePromptEnhance.INPUT_TYPES()
+    assert tuple(spec["required"]) == ("prompt", "enhance", "family", "catalog")
+    catalog = spec["required"]["catalog"]
+    assert catalog == nodes._CATALOG_INPUT
+    tip = catalog[1]["tooltip"]
+    assert tip.endswith(".") and tip.isascii()
+
+
+def test_auto_goal_derives_from_the_catalog_widget() -> None:
+    """Shipped graphs leave goal on auto; the catalog widget carries the lane."""
+    lane = "photos/thumbnail"
+    derived = samples.goal_for_rel(lane)
+    assert derived != samples.GOAL_NONE
+    node = EZNegativePromptEnhance()
+    with (
+        patch.object(samples, "goal_field", return_value=KEEP_OUT),
+        patch.object(nodes, "complete", side_effect=_rewrite) as mock,
+    ):
+        out = node.run(SEED, True, "klein", lane, positive=POSITIVE)
+    system = str(mock.call_args[0][0])
+    assert KEEP_OUT in system
+    assert f"\n\nGoal: {samples.goal_label(derived)}\n{KEEP_OUT}" in system
+    assert out["result"][0] == "blur, watermark"
+
+
 def test_goal_negative_text_reaches_the_negative_system() -> None:
     node = EZNegativePromptEnhance()
     with (
         patch.object(samples, "goal_field", return_value=KEEP_OUT),
         patch.object(nodes, "complete", side_effect=_rewrite) as mock,
     ):
-        out = node.run(SEED, True, "klein", POSITIVE, goal=GOAL_ID)
+        out = node.run(SEED, True, "klein", positive=POSITIVE, goal=GOAL_ID)
     system = str(mock.call_args[0][0])
     assert KEEP_OUT in system
     assert f"\n\nGoal: {samples.goal_label(GOAL_ID)}\n{KEEP_OUT}" in system
@@ -67,9 +94,11 @@ def test_goal_without_negative_block_leaves_the_prompt_unchanged() -> None:
         patch.object(samples, "goal_field", return_value=""),
         patch.object(nodes, "complete", side_effect=_rewrite) as mock,
     ):
-        goalless = node.run(SEED, True, "klein", POSITIVE, goal=GOAL_ID)
+        goalless = node.run(SEED, True, "klein", positive=POSITIVE, goal=GOAL_ID)
     with patch.object(nodes, "complete", side_effect=_rewrite) as plain:
-        none_goal = node.run(SEED, True, "klein", POSITIVE, goal=samples.GOAL_NONE)
+        none_goal = node.run(
+            SEED, True, "klein", positive=POSITIVE, goal=samples.GOAL_NONE
+        )
     assert goalless["result"] == none_goal["result"]
     assert str(mock.call_args[0][0]) == str(plain.call_args[0][0])
     assert "Goal: " not in str(mock.call_args[0][0])
@@ -100,7 +129,7 @@ def test_s2v_family_reads_the_prompt_that_ships() -> None:
         assert (client.PROMPTS_DIR / f"{stem}.txt").is_file(), stem
     node = EZNegativePromptEnhance()
     with patch.object(nodes, "complete", side_effect=_rewrite) as mock:
-        out = node.run(SEED, True, "s2v", POSITIVE)
+        out = node.run(SEED, True, "s2v", positive=POSITIVE)
     assert out["ui"]["passthrough"][0] == ""
     assert out["result"][0] == "blur, watermark"
     assert str(mock.call_args[0][0]).startswith(
@@ -112,12 +141,12 @@ def test_missing_negative_prompt_says_so_instead_of_passing_through() -> None:
     node = EZNegativePromptEnhance()
     missing = FileNotFoundError("negative_klein.txt")
     with patch.object(nodes, "load_system_prompt", side_effect=missing):
-        out = node.run(SEED, True, "klein", POSITIVE)
+        out = node.run(SEED, True, "klein", positive=POSITIVE)
     status = out["ui"]["passthrough"][0]
     assert status == "negative prompt missing: negative_klein"
     assert "watermark" in out["result"][0], "the complement still runs"
     with patch.object(nodes, "load_system_prompt", return_value=""):
-        empty = node.run(SEED, True, "klein", POSITIVE)
+        empty = node.run(SEED, True, "klein", positive=POSITIVE)
     assert empty["ui"]["passthrough"][0] == "passthrough"
 
 

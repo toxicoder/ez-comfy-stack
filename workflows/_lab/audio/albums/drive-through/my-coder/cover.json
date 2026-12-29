@@ -508,7 +508,8 @@
       "widgets_values": [
         "game-engine cutscene, Pixar rounded cartoon, illustration, muddy textures, melted geometry, duplicate limbs, watermarks, oversharpen halos, muddy blacks",
         true,
-        "klein"
+        "klein",
+        "audio/albums/drive-through/my-coder/cover"
       ],
       "title": "Negative Prompt Enhance"
     },

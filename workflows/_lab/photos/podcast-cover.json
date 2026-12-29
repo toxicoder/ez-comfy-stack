@@ -508,7 +508,8 @@
       "widgets_values": [
         "plastic skin, melted geometry, duplicate limbs, watermarks, oversharpen halos, muddy blacks",
         true,
-        "klein"
+        "klein",
+        "photos/podcast-cover"
       ],
       "title": "Negative Prompt Enhance"
     },

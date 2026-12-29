@@ -1539,6 +1539,7 @@ class EZNegativePromptEnhance:
                         "each one gets its own exclusion wording.",
                     },
                 ),
+                "catalog": _CATALOG_INPUT,
             },
             "optional": {
                 "positive": (
@@ -1589,6 +1590,7 @@ class EZNegativePromptEnhance:
         prompt: WidgetValue,
         enhance: WidgetValue,
         family: WidgetValue = "klein",
+        catalog: WidgetValue = "",
         positive: WidgetValue = "",
         goal: WidgetValue = GOAL_AUTO,
     ) -> EnhanceUiResult:
@@ -1598,6 +1600,7 @@ class EZNegativePromptEnhance:
             prompt: Negative seed textarea.
             enhance: BOOLEAN; off still runs deterministic complement.
             family: Negative prompt family (klein/wan/ltx/...).
+            catalog: Hidden catalog widget.
             positive: Optional CLIP-bound positive STRING.
             goal: Goal combo widget; ``none`` refuses it, and ``auto`` derives
                 one only when a catalog widget names the lane.
@@ -1622,7 +1625,9 @@ class EZNegativePromptEnhance:
                 status = f"negative prompt missing: {stem}"
                 system = ""
             if system:
-                system = with_goal_negative_system(system, resolve_goal(goal))
+                system = with_goal_negative_system(
+                    system, resolve_goal(goal, catalog=catalog)
+                )
                 system = with_cinema_system(system, stem)
                 user = compose_negative_user(original, pos)
                 rewritten, reason = complete(

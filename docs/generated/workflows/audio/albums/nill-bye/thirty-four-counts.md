@@ -6443,6 +6443,7 @@ A photoreal still of a tropical coastal city rooftop terrace at golden hour. An 
 | 0 | `game-engine cutscene, Pixar rounded cartoon, illustration, muddy textures, melt...` |
 | 1 | `true` |
 | 2 | `klein` |
+| 3 | `audio/albums/nill-bye/thirty-four-counts/cover` |
 
 ```text
 game-engine cutscene, Pixar rounded cartoon, illustration, muddy textures, melted geometry, duplicate limbs, watermarks, oversharpen halos, muddy blacks
@@ -8543,6 +8544,16 @@ Which negative family.
 | `longcat` | LongCat-Video. |
 | `dreamx` | DreamX-Creator AV. |
 | `s2v` | Wan S2V; wav owns speech. |
+
+#### `goal`
+
+Type `COMBO`.
+
+What the shot is for, so the rewrite keeps out what that deliverable cannot survive.
+
+**How it affects generation:** auto derives one from the stamped lane; none refuses the lane. Appended between the family prompt and the Cinema Rack addendum.
+
+**This graph:** `audio/albums/nill-bye/thirty-four-counts/cover`
 
 ### `EZImageFormat` - Format / platform
 

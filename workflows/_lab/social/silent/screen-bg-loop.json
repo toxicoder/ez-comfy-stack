@@ -660,7 +660,8 @@
       "widgets_values": [
         "morphing, identity drift, warping objects, face melting, flicker, jitter, frame stutter, rubbery motion, melting edges, texture crawl, sudden cuts, watermark, burned-in text",
         true,
-        "wan"
+        "wan",
+        "social/silent/screen-bg-loop"
       ],
       "title": "Negative Prompt Enhance"
     },
