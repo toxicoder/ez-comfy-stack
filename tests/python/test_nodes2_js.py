@@ -343,8 +343,9 @@ def test_quality_js_combo_matches_the_queued_prompt() -> None:
     tier = _fn(body, "function deriveQualityTier(graph, family) {")
     assert "const seen = overlayValues(graph, family, instances);" in tier
     assert "sameTierValue(seen.observed[field], row[field])" in tier
-    # standard writes nothing, so it can never be read back off the widgets
-    assert "if (rung === RUNG_STANDARD) {" in tier
+    # standard and custom both write nothing, so neither reads back off widgets
+    assert "const NO_WRITE_RUNGS = [RUNG_STANDARD, RUNG_CUSTOM];" in body
+    assert "if (NO_WRITE_RUNGS.includes(rung)) {" in tier
     # instances of one class that disagree match no rung
     assert "DIVERGENT" in body
     assert "return DIVERGENT" in _fn(body, "function agreeOn(entries, read) {")

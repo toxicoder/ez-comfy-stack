@@ -1655,12 +1655,12 @@ def match_tier(
 ) -> str:
     """Return the rung the live widgets actually hold, or ``custom``.
 
-    Mirror of ``deriveQualityTier`` in ``ez_quality.js``, which answers the same
-    question with the empty string. ``standard`` and ``custom`` write nothing, so
-    neither can be read back off the widgets and both are skipped. Every owned
-    field of a rung row has to match, on every live instance of it, or the graph
-    belongs to that rung; a hand-edited graph matches none and reads as
-    ``custom``, the honest answer.
+    Mirror of ``deriveQualityTier`` in ``ez_quality.js``, which answers the
+    same question with the ``custom`` rung id. ``standard`` and ``custom``
+    write nothing, so neither can be read back off the widgets and both are
+    skipped. Every owned field of a rung row has to match, on every live
+    instance of it, or the graph belongs to that rung; a hand-edited graph
+    matches none and reads as ``custom``, the honest answer.
 
     Args:
         graph_or_nodes: Serialized Comfy graph, or its ``nodes`` list.
