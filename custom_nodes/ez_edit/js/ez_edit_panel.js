@@ -449,12 +449,15 @@ let ui = null;
 /**
  * The App Mode chrome handles. The pane can leave the document with the widgets
  * host that took it, so the handles are the second guard behind the id lookup,
- * and the observer is held so destroy can stop re-mounting what it removed.
+ * and the watcher and the graph listener are held so destroy can stop both, and
+ * a second setup cannot arm a second of either.
  * @typedef {Object} EzAppChrome
  * @property {HTMLElement|null} launch The fixed launcher, null in graph mode.
  * @property {HTMLElement|null} pane The docked pane, null in graph mode.
  * @property {MutationObserver|null} observer The watcher that re-checks the host.
+ * @property {(() => void)|null} listener The graph `configured` listener.
  * @property {boolean} filled True once the pane body has been rendered.
+ * @property {boolean} destroyed True once destroy has taken the chrome down.
  */
 /**
  * What the panel publishes for an operator to take the chrome down again.
@@ -464,7 +467,14 @@ let ui = null;
 /**
  * @type {EzAppChrome}
  */
-const appChrome = { launch: null, pane: null, observer: null, filled: false };
+const appChrome = {
+  launch: null,
+  pane: null,
+  observer: null,
+  listener: null,
+  filled: false,
+  destroyed: false,
+};
 
 /** Pool of one detached <video> per clip id, reused across plays. */
 const videoPool = new Map();
@@ -3648,20 +3658,30 @@ function appHost() {
 }
 
 /**
- * Anchor the pane as a fixed left column under the header, the anchor the
- * Outputs dock settled on. It is inline, the way that dock anchors itself, so
- * the pane stays legible when ez_edit.css never loads; the stacking order
- * stays in the sheet, where the rest of the chrome lives.
+ * Place the pane where it landed. Inside the widgets host it is part of the App
+ * Mode form, so it goes static there; only the body fallback keeps the fixed
+ * left column under the header, the anchor the Outputs dock settled on. Both
+ * are inline, the way that dock anchors itself, so the pane stays legible when
+ * ez_edit.css never loads; the stacking order stays in the sheet.
  * @param {HTMLElement} pane The pane element.
+ * @param {Element|null} host The widgets host it was placed in, when there is one.
  * @returns {void}
  */
-function anchorAppPane(pane) {
+function anchorAppPane(pane, host) {
   const style = pane.style;
+  if (host) {
+    // Inline style beats the sheet, so the fallback's anchor has to come off:
+    // left here it would stand the pane over the app's own widget form.
+    style.setProperty("position", "static");
+    style.removeProperty("left");
+    style.removeProperty("top");
+    style.removeProperty("bottom");
+    return;
+  }
   style.setProperty("position", "fixed");
   style.setProperty("left", "16px");
   style.setProperty("top", "56px");
   style.setProperty("bottom", "16px");
-  style.setProperty("width", "min(420px, 92vw)");
 }
 
 /**
@@ -3682,6 +3702,9 @@ function ensureAppPane() {
   pane.setAttribute("aria-label", "EZ editing lane");
   pane.style.setProperty("display", "flex");
   pane.style.setProperty("flex-direction", "column");
+  // The width and the readable-text properties are the same in both placements,
+  // so they live here; the placement itself belongs to anchorAppPane().
+  pane.style.setProperty("width", "min(420px, 92vw)");
   pane.style.setProperty("background", "var(--comfy-menu-bg, #1e1e1e)");
   pane.style.setProperty("color", "var(--fg-color, #e8e8e8)");
   const bar = makeEl("div", "ez-edit-app-pane-bar");
@@ -3747,6 +3770,11 @@ function toggleAppPane() {
  * @returns {void}
  */
 function refreshAppChrome() {
+  if (appChrome.destroyed) {
+    // destroy() is the operator's take-down, so a later graph event has to
+    // leave the page alone rather than build the chrome back up.
+    return;
+  }
   const host = appHost();
   if (!host) {
     removeAppChrome();
@@ -3757,7 +3785,7 @@ function refreshAppChrome() {
   if (pane.parentNode !== host) {
     host.appendChild(pane);
   }
-  anchorAppPane(pane);
+  anchorAppPane(pane, host);
 }
 
 /**
@@ -3767,13 +3795,17 @@ function refreshAppChrome() {
  * @returns {void}
  */
 function installAppChrome() {
+  appChrome.destroyed = false;
   refreshAppChrome();
-  if (app.graph && typeof app.graph.addEventListener === "function") {
-    app.graph.addEventListener("configured", () => {
+  // setup() can run twice in one session, and each watcher is held by one
+  // handle: arming a second would leave destroy() able to stop only the newest.
+  if (!appChrome.listener && app.graph && typeof app.graph.addEventListener === "function") {
+    appChrome.listener = () => {
       refreshAppChrome();
-    });
+    };
+    app.graph.addEventListener("configured", appChrome.listener);
   }
-  if (typeof MutationObserver === "function" && document.body) {
+  if (!appChrome.observer && typeof MutationObserver === "function" && document.body) {
     appChrome.observer = new MutationObserver(() => {
       refreshAppChrome();
     });
@@ -3799,14 +3831,20 @@ function removeAppChrome() {
 }
 
 /**
- * Take the App Mode chrome off the page and stop watching for a host.
+ * Take the App Mode chrome off the page and stop watching for a host, so a
+ * later graph event cannot bring it back.
  * @returns {void}
  */
 function destroyAppChrome() {
+  appChrome.destroyed = true;
   if (appChrome.observer) {
     appChrome.observer.disconnect();
     appChrome.observer = null;
   }
+  if (appChrome.listener && app.graph && typeof app.graph.removeEventListener === "function") {
+    app.graph.removeEventListener("configured", appChrome.listener);
+  }
+  appChrome.listener = null;
   removeAppChrome();
 }
 

@@ -346,10 +346,17 @@ def test_outputs_js_app_mode_mount_is_gated_on_the_widgets_host() -> None:
     assert "if (!appHostOrNull()) {" in body
     assert "function dropAppMount()" in body
     assert "function destroyAppMount()" in body
-    # The pane copies dockFallback()'s anchor, spelled the way it is there.
-    assert 'el.style.setProperty("left", "16px");' in body
-    assert 'el.style.setProperty("top", "56px");' in body
-    assert 'el.style.setProperty("bottom", "16px");' in body
+    # The pane lands in the host as part of the form, so the placement it
+    # carries is static and it anchors nothing itself. Scoped to mountAppPane()
+    # because the dock's holder and the launcher each anchor fixed elsewhere.
+    mount = body[
+        body.index("function mountAppPane") : body.index("function setAppPaneOpen")
+    ]
+    assert 'el.style.setProperty("position", "static");' in mount
+    assert "host.appendChild(el);" in mount
+    assert '"fixed"' not in mount
+    assert 'setProperty("left"' not in mount
+    assert 'setProperty("top"' not in mount
     assert 'el.style.setProperty("width", "min(420px, 92vw)");' in body
     # Re-evaluated on the graph event and on a body change, because entering or
     # leaving App Mode does not always raise a graph event.

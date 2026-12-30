@@ -575,6 +575,36 @@ function enterAppMode(doc, observers) {
 }
 
 /**
+ * A graph whose listener list behaves like the real event target's.
+ *
+ * `makeGraph` pushes handlers into a list nothing can take back out, so the
+ * leak a teardown has to close is invisible in it. This records what the chrome
+ * adds, drops what it removes, and fires only what is still on the list.
+ * @param {string} labRel Graph the chrome reads the App Mode context from.
+ * @returns {object} `{graph, count}` - the graph, and the live listener count.
+ */
+function trackedGraph(labRel) {
+  const graph = makeGraph({ lab_rel: labRel });
+  const live = [];
+  graph.addEventListener = (type, handler) => {
+    live.push([type, handler]);
+  };
+  graph.removeEventListener = (type, handler) => {
+    const at = live.findIndex(([kept, fn]) => kept === type && fn === handler);
+    if (at >= 0) {
+      live.splice(at, 1);
+    }
+  };
+  graph.dispatchEvent = (event) => {
+    live
+      .slice()
+      .filter(([type]) => type === event?.type)
+      .forEach(([, handler]) => handler(event));
+  };
+  return { graph, count: () => live.length };
+}
+
+/**
  * Mount the real panel against the real frontend stub and a fake core.
  * @param {object} core The object published as `window.EzFeedback`.
  * @param {Array<Array<*>>|null} [pairs] Context pairs the chrome pack gives.
@@ -1242,5 +1272,45 @@ describe("ez_feedback panel in App Mode", () => {
     assert.equal(countById(doc, APP_LAUNCH_ID), 0);
     assert.equal(countById(doc, APP_PANE_ID), 0);
     assert.equal(observers[0].disconnected, true);
+  });
+
+  test("a destroyed chrome stays down when the graph fires configured", async () => {
+    const tracked = trackedGraph("photos/image-studio.json");
+    const { doc, ext, observers } = await mountPanel(fakeCore(), STUDIO_PAIRS, {
+      graph: tracked.graph,
+    });
+    enterAppMode(doc, observers);
+    tracked.graph.dispatchEvent({ type: "configured" });
+    assert.equal(countById(doc, APP_LAUNCH_ID), 1);
+    assert.equal(tracked.count(), 1, "the chrome holds one graph listener");
+
+    ext.destroyAppChrome();
+
+    assert.equal(tracked.count(), 0, "the teardown hands the listener back");
+    tracked.graph.dispatchEvent({ type: "configured" });
+    observers[0].callback([], observers[0]);
+    assert.equal(countById(doc, APP_LAUNCH_ID), 0, "a stray event rebuilds nothing");
+    assert.equal(countById(doc, APP_PANE_ID), 0);
+  });
+
+  test("each destroy and rebuild leaves one watcher and one listener", async () => {
+    const tracked = trackedGraph("photos/image-studio.json");
+    const { doc, ext, observers } = await mountPanel(fakeCore(), STUDIO_PAIRS, {
+      graph: tracked.graph,
+    });
+    enterAppMode(doc, observers);
+    const armed = () => observers.filter((observer) => !observer.disconnected).length;
+
+    for (let cycle = 1; cycle <= 3; cycle += 1) {
+      ext.destroyAppChrome();
+      await ext.setup();
+      tracked.graph.dispatchEvent({ type: "configured" });
+
+      assert.equal(armed(), 1, `cycle ${cycle}: one live body watcher, never two`);
+      assert.equal(tracked.count(), 1, `cycle ${cycle}: one graph listener, never two`);
+      assert.equal(observers.length, cycle + 1, `cycle ${cycle}: one watcher armed per cycle`);
+      assert.equal(countById(doc, APP_LAUNCH_ID), 1, `cycle ${cycle}: one launcher`);
+      assert.equal(countById(doc, APP_PANE_ID), 1, `cycle ${cycle}: one pane`);
+    }
   });
 });

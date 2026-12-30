@@ -355,9 +355,10 @@
 
 /* App Mode chrome: the fixed launcher and the pane that stands in for the
  * sidebar rail, which the graph view owns. Both are built only while the
- * widgets host is on screen. The pane carries its dock anchor inline (the way
- * the Outputs dock anchors its fallback), so these rules hold the stacking,
- * the theme, and the shape. The pane body is an `.ez-edit` root and takes its
+ * widgets host is on screen. The pane carries its dock anchor inline in the
+ * body fallback only (the way the Outputs dock anchors its fallback), and is
+ * static inside the host, so these rules hold the stacking, the theme, and the
+ * shape. The pane body is an `.ez-edit` root and takes its
  * tokens from there; the bar and the launcher sit outside that subtree and
  * name their own fallbacks, like the topbar button does. */
 .ez-edit-app-launch {

@@ -12,7 +12,7 @@
 import { describe, test } from "node:test";
 import assert from "node:assert/strict";
 import path from "node:path";
-import { loadExtension, REPO_ROOT } from "./harness.mjs";
+import { loadExtension, makeGraph, REPO_ROOT } from "./harness.mjs";
 
 const PANEL_JS = path.join(
   REPO_ROOT,
@@ -1015,7 +1015,10 @@ describe("ez_edit App Mode chrome", () => {
     assert.equal(launch.parentNode, document.body, "launcher hangs off the body");
     assert.equal(launch.style.getPropertyValue("position"), "fixed", "launcher is fixed");
     assert.equal(pane.parentNode, host, "the pane is inside the host");
-    assert.equal(pane.style.getPropertyValue("left"), "16px", "the dock anchor is on the pane");
+    // Inside the host the pane is part of the widget form, so an inline overlay
+    // anchor would lay it over the app's own widgets.
+    assert.equal(pane.style.getPropertyValue("position"), "static", "static in the host");
+    assert.equal(pane.style.getPropertyValue("left"), "", "no dock anchor inside the host");
     assert.equal(idCount("ez-edit-app-launch"), 1, "one launcher");
     assert.equal(idCount("ez-edit-app-pane"), 1, "one pane");
   });
@@ -1070,5 +1073,26 @@ describe("ez_edit App Mode chrome", () => {
     assert.equal(idCount("ez-edit-app-launch"), 0, "launcher gone");
     assert.equal(idCount("ez-edit-app-pane"), 0, "pane gone");
     assert.equal(observers[0].disconnected, true, "the observer stopped watching");
+  });
+
+  test("setup twice arms at most one observer", async () => {
+    const { ext } = await mountPanel({ host: true });
+    assert.equal(observers.length, 1, "the first setup armed one watcher");
+    await ext.setup();
+    assert.ok(observers.length <= 1, "the second setup armed no second watcher");
+    assert.equal(observers[0].disconnected, false, "the watcher it holds is still live");
+  });
+
+  test("destroy outlives a later graph configured event", async () => {
+    const { app, ext } = await mountPanel({ host: true });
+    // The first setup ran before any graph existed, so this pass is the one
+    // that arms the graph listener the chrome re-checks on.
+    app.graph = makeGraph();
+    await ext.setup();
+    assert.equal(idCount("ez-edit-app-pane"), 1, "the second setup added no second pane");
+    window.__ezEditAppChrome.destroy();
+    app.graph.dispatchEvent({ type: "configured" });
+    assert.equal(idCount("ez-edit-app-launch"), 0, "the graph event built no launcher");
+    assert.equal(idCount("ez-edit-app-pane"), 0, "the graph event built no pane");
   });
 });

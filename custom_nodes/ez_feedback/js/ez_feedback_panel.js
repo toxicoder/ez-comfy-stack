@@ -612,13 +612,20 @@ function findAppEl(id) {
 }
 
 // The App Mode chrome lives for the life of the page: one launcher, one pane,
-// one set of watchers, so a second setup reuses all three.
+// one set of watchers, so a second setup reuses all three. The graph listener is
+// held by reference so a destroy can hand the same function back to
+// removeEventListener, and the destroyed flag is what keeps a stray event from
+// building the chrome again after that.
 /** @type {HTMLButtonElement|null} */
 let appLaunchButton = null;
 /** @type {MutationObserver|null} */
 let appObserver = null;
+/** @type {((event: object) => void)|null} */
+let appConfiguredHandler = null;
 /** @type {boolean} */
 let appWatchers = false;
+/** @type {boolean} */
+let appDestroyed = false;
 
 /**
  * Create the launcher once, holding the one button that names the panel.
@@ -724,9 +731,15 @@ function toggleAppPane() {
 
 /**
  * Re-check the placement: App Mode may have come or gone since last look.
+ *
+ * A destroyed pack answers nothing here. The graph and the body keep raising
+ * this after a teardown, and only setup() may start the chrome again.
  * @returns {void}
  */
 function refreshAppChrome() {
+  if (appDestroyed) {
+    return;
+  }
   if (!appHost()) {
     // Graph mode keeps the sidebar rail, so the floating chrome comes down
     // rather than sitting over it for good. The watchers stay armed: they are
@@ -748,7 +761,7 @@ function refreshAppChrome() {
  * @returns {void}
  */
 function watchAppChrome() {
-  if (appWatchers || typeof document === "undefined" || !document.body) {
+  if (appDestroyed || appWatchers || typeof document === "undefined" || !document.body) {
     return;
   }
   if (typeof MutationObserver !== "function") {
@@ -756,7 +769,9 @@ function watchAppChrome() {
   }
   appWatchers = true;
   if (app && app.graph && typeof app.graph.addEventListener === "function") {
-    app.graph.addEventListener("configured", refreshAppChrome);
+    // Stored, not wrapped: destroy removes this exact function.
+    appConfiguredHandler = refreshAppChrome;
+    app.graph.addEventListener("configured", appConfiguredHandler);
   }
   appObserver = new MutationObserver(refreshAppChrome);
   appObserver.observe(document.body, { childList: true, subtree: true });
@@ -782,14 +797,29 @@ function dropAppChrome() {
 
 /**
  * Remove the launcher and the pane, and stop watching the page.
+ *
+ * This is the teardown, not the graph-mode drop: the graph listener goes back
+ * out by the function it was added with, the observer is disconnected, and every
+ * handle - launcher, observer, handler, watchers flag - is cleared. Nothing left
+ * armed can build the chrome again; setup() is the only way back.
  * @returns {void}
  */
 function destroyAppChrome() {
+  appDestroyed = true;
+  appWatchers = false;
+  if (
+    appConfiguredHandler &&
+    app &&
+    app.graph &&
+    typeof app.graph.removeEventListener === "function"
+  ) {
+    app.graph.removeEventListener("configured", appConfiguredHandler);
+  }
+  appConfiguredHandler = null;
   if (appObserver) {
     appObserver.disconnect();
     appObserver = null;
   }
-  appWatchers = false;
   dropAppChrome();
 }
 
@@ -800,6 +830,9 @@ app.registerExtension({
    * @returns {Promise<void>}
    */
   async setup() {
+    // A host that destroyed the chrome and reloads the pack lands here, so the
+    // flag holding it down is cleared before anything is built.
+    appDestroyed = false;
     // App Mode replaces the canvas with a widget form and drops the rail this
     // tab lives in, so the launcher goes up whether or not the tab API exists.
     refreshAppChrome();

@@ -3396,6 +3396,10 @@ let dockedHolder = /** @type {HTMLDivElement|null} */ (null);
 // way to unregister, so it is what makes a late "configured" event inert once
 // the panel has been torn down.
 let appWatchersOn = false;
+// Whether the App Mode launcher is in the page. The dock and the pane the
+// launcher opens are two live panes, and at most one may be, so dockAndReport()
+// reads this before it builds a second explorer.
+let appMountOn = false;
 /** The body observer while the mount is live, else null. */
 let appObserver = /** @type {MutationObserver|null} */ (null);
 
@@ -3665,11 +3669,16 @@ function dockFallback(reason) {
  * Dock the explorer, then tell the operator what is actually on screen.
  * The toast is written after the dock precisely so it can promise a pane the
  * page never received: it only says "Docked the panel instead." when dockFallback
- * reports one.
+ * reports one. A live App Mode mount takes the dock off the table, because the
+ * launcher already put a pane on screen, so the toast names that instead.
  * @param {string} reason Why no sidebar tab exists.
  * @returns {void}
  */
 function dockAndReport(reason) {
+  if (appMountOn) {
+    notifyOperator("Outputs sidebar: " + reason + ". Open the Outputs launcher.");
+    return;
+  }
   let docked = false;
   try {
     docked = dockFallback(reason);
@@ -3700,7 +3709,7 @@ function renderTab(el) {
     mount(el);
   } catch (err) {
     const reason = "panel render threw: " + errLine(err);
-    console.warn("ez_outputs: " + reason + "; docking the panel");
+    console.warn("ez_outputs: " + reason);
     dockAndReport(reason);
   }
 }
@@ -3771,8 +3780,8 @@ function ensureAppPane() {
   el.setAttribute("aria-label", "Outputs");
   el.setAttribute("hidden", "");
   // The dock's readable-text properties and its edge, inline for the same
-  // reason its anchor is. The anchor itself is not here: it belongs to the
-  // floating placement, which mountAppPane() sets where the pane lands.
+  // reason its anchor is. The placement is not here: mountAppPane() sets it
+  // where the pane lands.
   el.style.setProperty("width", "min(420px, 92vw)");
   el.style.setProperty("background", "var(--comfy-menu-bg, #1e1e1e)");
   el.style.setProperty("color", "var(--fg-color, #e8e8e8)");
@@ -3787,32 +3796,25 @@ function ensureAppPane() {
 }
 
 /**
- * Put the pane into the App Mode widget host, else float it where the dock
- * floats. The rail that carried the tab is gone in App Mode, so the pane
- * arrives by one of the two routes or not at all.
+ * Put the pane into the App Mode widget host. The host is the pane's only
+ * place, so there is no floating route beside it: the rail that carried the
+ * tab is gone in App Mode, and a page with no host gets no pane at all.
  * @param {HTMLElement} el The pane element.
  * @returns {void}
  */
 function mountAppPane(el) {
   const host = appHostOrNull();
-  if (host) {
-    // Inside the host the pane is part of the form, not a floating column, so
-    // only the placement changes: the width and the readable-text properties
-    // ensureAppPane() set inline are the same in both placements.
-    el.style.setProperty("position", "static");
-    if (el.parentElement !== host) {
-      host.appendChild(el);
-    }
+  if (!host) {
+    // appHostOrNull() answers null for a host-less page and for a refused
+    // lookup, and neither is a reason to float the pane after it.
     return;
   }
-  // dockFallback()'s anchor: left, clear of the top bar, the full height.
-  el.style.setProperty("position", "fixed");
-  el.style.setProperty("left", "16px");
-  el.style.setProperty("top", "56px");
-  el.style.setProperty("bottom", "16px");
-  el.style.setProperty("z-index", "1200");
-  if (el.parentElement !== document.body) {
-    document.body.appendChild(el);
+  // Inside the host the pane is part of the form, not a floating column, so
+  // the placement is all this changes: the width and the readable-text
+  // properties ensureAppPane() sets inline hold inside the host too.
+  el.style.setProperty("position", "static");
+  if (el.parentElement !== host) {
+    host.appendChild(el);
   }
 }
 
@@ -3886,6 +3888,9 @@ function refreshAppMount() {
     }
     ensureCss();
     ensureAppLauncher();
+    // The launcher is in the page from here, so a dock beside it would be the
+    // second live pane.
+    appMountOn = true;
     mountAppPane(ensureAppPane());
   } catch (err) {
     console.warn("ez_outputs: app mode mount failed: " + errLine(err));
@@ -3926,6 +3931,7 @@ function watchAppMode() {
  * @returns {void}
  */
 function dropAppMount() {
+  appMountOn = false;
   for (const id of [APP_LAUNCH_ID, APP_PANE_ID]) {
     const el = document.getElementById(id);
     if (el) {
@@ -3935,8 +3941,9 @@ function dropAppMount() {
 }
 
 /**
- * Take the launcher and the pane out of the page and stop watching. The flag
- * goes first: a "configured" event still in flight must not mount them back.
+ * Take the launcher and the pane out of the page, take their Queue listener
+ * down with them, and stop watching. The flag goes first: a "configured" event
+ * still in flight must not mount them back.
  * @returns {void}
  */
 function destroyAppMount() {
@@ -3944,6 +3951,14 @@ function destroyAppMount() {
   if (appObserver) {
     appObserver.disconnect();
     appObserver = null;
+  }
+  // mount() hung the refresh off app.api and not off the page, so a pane taken
+  // out of the page would still be refreshed by every queue step after this.
+  const api = app.api;
+  const self = /** @type {EzMountFn} */ (mount);
+  if (self._onExecuted && api && typeof api.removeEventListener === "function") {
+    api.removeEventListener("executed", self._onExecuted);
+    self._onExecuted = undefined;
   }
   dropAppMount();
 }
@@ -3963,7 +3978,7 @@ app.registerExtension({
     if (!reason) {
       return;
     }
-    console.warn("ez_outputs: no sidebar tab - " + reason + "; docking the panel");
+    console.warn("ez_outputs: no sidebar tab - " + reason);
     dockAndReport(reason);
   },
   /**

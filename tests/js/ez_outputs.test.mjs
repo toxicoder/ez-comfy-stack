@@ -1456,15 +1456,49 @@ function makeEventGraph() {
 }
 
 /**
+ * An app.api carrying the two listener methods mount() uses, plus the count
+ * and the dispatch the Queue assertions read. Unlike makeEventGraph() this one
+ * has removeEventListener, because the listener has to come back off it.
+ * @returns {object} A bus-shaped object.
+ */
+function makeEventBus() {
+  const listeners = new Map();
+  return {
+    addEventListener(type, fn) {
+      if (!listeners.has(type)) {
+        listeners.set(type, []);
+      }
+      listeners.get(type).push(fn);
+    },
+    removeEventListener(type, fn) {
+      const list = listeners.get(type) || [];
+      const at = list.indexOf(fn);
+      if (at >= 0) {
+        list.splice(at, 1);
+      }
+    },
+    dispatchEvent(event) {
+      for (const fn of listeners.get(event.type) || []) {
+        fn(event);
+      }
+    },
+    count(type) {
+      return (listeners.get(type) || []).length;
+    },
+  };
+}
+
+/**
  * Mount the extension with the App Mode mount live.
  * @param {object} [opts] Options.
  * @param {boolean} [opts.host] Install the widget host before setup runs.
  * @param {boolean} [opts.graph] Hang a graph the extension can listen on.
  * @param {boolean} [opts.tab] Give the frontend a sidebar registry.
- * @returns {Promise<object>} `{ext, app, doc, host, tabs}`.
+ * @param {boolean} [opts.api] Hang an app.api the mount can register on.
+ * @returns {Promise<object>} `{ext, app, doc, host, tabs, bus}`.
  */
 async function mountAppMode(opts = {}) {
-  const { host = false, graph = false, tab = true } = opts;
+  const { host = false, graph = false, tab = true, api = false } = opts;
   installDom();
   stubFetch();
   const doc = globalThis.document;
@@ -1473,10 +1507,14 @@ async function mountAppMode(opts = {}) {
   if (graph) {
     app.graph = makeEventGraph();
   }
+  // The stub app outlives the test that filled it, so the bus is set on every
+  // pass rather than only when one asks for it.
+  const bus = makeEventBus();
+  app.api = api ? bus : undefined;
   const tabs = [];
   app.extensionManager = tab ? { registerSidebarTab: (t) => tabs.push(t) } : {};
   await ext.setup();
-  return { ext, app, doc, host: widgets, tabs };
+  return { ext, app, doc, host: widgets, tabs, bus };
 }
 
 /**
@@ -1509,11 +1547,13 @@ describe("ez_outputs App Mode", () => {
     assert.ok(button, "the launcher carries one button");
     assert.match(button.textContent.trim(), /Outputs/, "the button names the panel");
     assert.equal(button.getAttribute("aria-expanded"), "false", "the pane starts closed");
-    assert.equal(
-      doc.getElementById("ez-out-app-pane").parentElement,
-      host,
-      "and the pane arrives inside the host",
-    );
+    const pane = doc.getElementById("ez-out-app-pane");
+    assert.equal(pane.parentElement, host, "and the pane arrives inside the host");
+    // In the host the pane is part of the form, so the placement it carries is
+    // static and it anchors nothing of its own.
+    assert.equal(pane.style.getPropertyValue("position"), "static", "static in the host");
+    assert.equal(pane.style.getPropertyValue("left"), "", "the pane anchors nothing");
+    assert.equal(pane.style.getPropertyValue("top"), "", "and is not pinned under a bar");
   });
 
   test("the pane starts closed and the launcher button toggles it", async () => {
@@ -1613,5 +1653,42 @@ describe("ez_outputs App Mode", () => {
     // keeps a late event from mounting the panel back.
     app.graph.dispatchEvent({ type: "configured" });
     assert.equal(doc.getElementById("ez-out-app-launch"), null, "a torn-down mount stays down");
+  });
+
+  test("destroy takes the Queue listener down with the pane", async () => {
+    const { bus, doc, ext } = await mountAppMode({ host: true, graph: true, api: true });
+    doc.getElementById("ez-out-app-launch").querySelector("button").click();
+    await settle();
+    assert.equal(bus.count("executed"), 1, "the mount hung a Queue listener");
+    ext.destroy();
+    // The listener hangs off app.api and not off the page, so taking the pane
+    // out is not enough on its own.
+    assert.equal(bus.count("executed"), 0, "destroy left the listener on a pane gone");
+    const timers = watchTimers();
+    try {
+      bus.dispatchEvent({ type: "executed" });
+      assert.deepEqual(timers.delays, [], "a queue step refreshed nothing");
+    } finally {
+      timers.stop();
+    }
+  });
+
+  test("a queue step after destroy leaves zero launcher and zero pane", async () => {
+    const { bus, doc, ext } = await mountAppMode({ host: true, graph: true, api: true });
+    ext.destroy();
+    bus.dispatchEvent({ type: "executed" });
+    await settle();
+    assert.equal(countClass(doc, "ez-out-app-launch"), 0, "zero launcher");
+    assert.equal(countClass(doc, "ez-out-app-pane"), 0, "zero pane");
+    assert.equal(countClass(doc, "ez-out"), 0, "and no explorer behind either");
+  });
+
+  test("a failed tab registration does not dock beside the live pane", async () => {
+    const { doc } = await mountAppMode({ host: true, tab: false });
+    assert.ok(doc.getElementById("ez-out-app-launch"), "App Mode gave a way in");
+    assert.equal(fallbackDock(), null, "the dock must not build a second explorer");
+    doc.getElementById("ez-out-app-launch").querySelector("button").click();
+    await settle();
+    assert.equal(countClass(doc, "ez-out"), 1, "one explorer, in the pane the launcher opens");
   });
 });
