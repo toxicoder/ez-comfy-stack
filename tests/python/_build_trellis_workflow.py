@@ -20,16 +20,37 @@ from _stamp_app_mode import stamp_app_mode
 # lands under one output directory that `ez_outputs/catalog.py` walks.
 SAVE_PREFIX = "assets/objects/_lab-trellis2/mesh"
 
+# EZCutout sockets, read out of custom_nodes/ez_image/cutout.py: image, backdrop,
+# dilate, feather in; image (the cut still), matte, mask and save_mask out. The
+# values match the shipped photos/cutout graph so one matte recipe drives both
+# canvases: white because a plate going to a mesh printer wants a painted colour
+# behind the subject, and a generous rim because hair and fur are thin detail a
+# tight matte clips. The node clamps both knobs to 0-32.
+BACKDROP = "white"
+DILATE = 6
+FEATHER = 4
+
 NOTE = """## 3d/trellis2
 
 Klein still -> native TRELLIS.2 INT8 mesh (Comfy core nodes).
 
 ```bash
 bazelisk run //:manage -- download-3d --tier trellis2
+bazelisk run //:manage -- download-3d run --tier birefnet
 bazelisk run //:manage -- occupancy enter trellis --yes
 ```
 
-LoadImage: a Klein still (`ez_still_*.png` or a clay plate). OccupancyGate -> EZUnloadModels first.
+LoadImage: a Klein still (`ez_still_*.png` or a clay plate). OccupancyGate -> EZUnloadModels -> EZCutout first.
+EZCutout (BiRefNet) cuts the character out of its backdrop before the still is conditioned, so the
+structure stage meshes the subject instead of the room behind it. Backdrop ships `white`: a plate
+going to the mesh printer wants a painted colour, and `transparent` is the one pick that writes real
+alpha, which nothing downstream here consumes. Dilate 6 and Feather 4 keep hair and fur off the
+matte edge. One subject per Queue is the contract - BiRefNet answers with one focal thing, so a
+group shot or a subject the tone of its wall wants a crop or a reshoot first.
+The cut is opt-in and fails soft: `birefnet` is not a default download, and with no weights on disk,
+a missing `timm` / `kornia` / `einops` / `transformers`, or `EZ_CUTOUT=0` the node hands back the
+untouched still and says `no cutout model: image passed through` on the node. Queue without the pack
+and you get the old behaviour, background welded to the mesh and all.
 UNET: `trellis_2_int8_convrot.safetensors`. CLIP vision: `dino_v3_vit_l.safetensors` (DINOv3 license, opt-in pack).
 Upsample `target_resolution` is an int and ComfyUI only accepts 1024-2048 in steps of 128; this lab
 graph runs the 1024 floor. Structure decode stays at 32. MeshToFile3D only converts in memory, so
@@ -77,9 +98,24 @@ def _in(name: str, typ: str, link: int | None = None) -> dict[str, Any]:
     return entry
 
 
-def _out(name: str, typ: str, links: list[int] | None = None, slot: int = 0) -> dict[str, Any]:
+def _out(
+    name: str, typ: str, links: list[int] | None = None, slot: int = 0
+) -> dict[str, Any]:
     """One output slot, carrying the ``slot_index`` the Vue renderer reads."""
     return {"name": name, "type": typ, "links": list(links or []), "slot_index": slot}
+
+
+def _widget_in(name: str, typ: str) -> dict[str, Any]:
+    """One unwired widget-backed input slot, the way the frontend serializes it.
+
+    Args:
+        name: Socket name the node class declares.
+        typ: Socket type the node class declares.
+
+    Returns:
+        An input-slot dict carrying the widget back-reference and no link.
+    """
+    return {"name": name, "type": typ, "link": None, "widget": {"name": name}}
 
 
 class _Wires:
@@ -148,6 +184,27 @@ def build_trellis() -> dict[str, Any]:
         title="Unload models (pass IMAGE)",
         order=2,
     )
+    cutout = _node(
+        23,
+        "EZCutout",
+        pos=(400, 620),
+        size=(300, 150),
+        inputs=[
+            _in("image", "IMAGE"),
+            _widget_in("backdrop", "COMBO"),
+            _widget_in("dilate", "INT"),
+            _widget_in("feather", "INT"),
+        ],
+        outputs=[
+            _out("image", "IMAGE"),
+            _out("matte", "IMAGE", slot=1),
+            _out("mask", "MASK", slot=2),
+            _out("save_mask", "MASK", slot=3),
+        ],
+        widgets=[BACKDROP, DILATE, FEATHER],
+        title="BiRefNet cutout",
+        order=22,
+    )
     clip = _node(
         4,
         "CLIPVisionLoader",
@@ -199,6 +256,7 @@ def build_trellis() -> dict[str, Any]:
         size=(260, 80),
         inputs=[_in("clip_vision_model", "CLIP_VISION"), _in("image", "IMAGE")],
         outputs=[_out("positive", "CONDITIONING"), _out("negative", "CONDITIONING")],
+        title="Trellis2 conditioning",
         order=7,
     )
     empty = _node(
@@ -209,6 +267,7 @@ def build_trellis() -> dict[str, Any]:
         inputs=[],
         outputs=[_out("LATENT", "LATENT")],
         widgets=[1],
+        title="Empty structure x1",
         order=8,
     )
     ks_struct = _node(
@@ -235,6 +294,7 @@ def build_trellis() -> dict[str, Any]:
         inputs=[_in("samples", "LATENT"), _in("vae", "VAE")],
         outputs=[_out("voxel", "VOXEL")],
         widgets=["32"],
+        title="Decode structure 32",
         order=10,
     )
     shape_stage = _node(
@@ -393,7 +453,8 @@ def build_trellis() -> dict[str, Any]:
     )
 
     wires.wire(load, 0, unload, 0, "IMAGE")
-    wires.wire(unload, 0, cond, 1, "IMAGE")
+    wires.wire(unload, 0, cutout, 0, "IMAGE")
+    wires.wire(cutout, 0, cond, 1, "IMAGE")
     wires.wire(clip, 0, cond, 0, "CLIP_VISION")
     wires.wire(unet, 0, ks_struct, 0, "MODEL")
     wires.wire(cond, 0, ks_struct, 1, "CONDITIONING")
@@ -437,6 +498,7 @@ def build_trellis() -> dict[str, Any]:
         note,
         load,
         unload,
+        cutout,
         clip,
         unet,
         vae_shape,
@@ -459,8 +521,8 @@ def build_trellis() -> dict[str, Any]:
     ]
     graph: dict[str, Any] = {
         "id": "trellis2",
-        "revision": 4,
-        "last_node_id": 22,
+        "revision": 5,
+        "last_node_id": 23,
         "last_link_id": wires.last_link_id,
         "nodes": nodes,
         "links": wires.links,
@@ -483,9 +545,7 @@ def build_trellis() -> dict[str, Any]:
     # lane: the gate is a pass-through IMAGE that raises before the Queue.
     from _build_dcc_workflows import _insert_occupancy_gate
 
-    _insert_occupancy_gate(
-        graph, source=load, required_mode="trellis", pos=(448, 990)
-    )
+    _insert_occupancy_gate(graph, source=load, required_mode="trellis", pos=(448, 990))
     ensure_occupancy_note(graph, "trellis")
     stamp_app_mode(
         graph,
@@ -499,7 +559,47 @@ def build_trellis() -> dict[str, Any]:
                         "Still already in input/ (the container "
                         "inputs folder). The one plate this asset "
                         "is printed from - pick the cleanest view "
-                        "you have."
+                        "you have. One subject per Queue: the cut "
+                        "keeps one focal thing."
+                    ),
+                },
+            ),
+            (
+                "BiRefNet cutout",
+                "backdrop",
+                {
+                    "label": "Backdrop",
+                    "description": (
+                        "What the cut character sits on. White is "
+                        "the pick for a mesh printer: a flat "
+                        "colour the structure stage reads as "
+                        "nothing. transparent is the one value "
+                        "that writes real alpha and this graph "
+                        "has no node to consume it."
+                    ),
+                },
+            ),
+            (
+                "BiRefNet cutout",
+                "dilate",
+                {
+                    "label": "Dilate",
+                    "description": (
+                        "Pixels grown past the matte edge so hair "
+                        "and fur survive the cut. Clamped 0-32; "
+                        "this graph ships 6."
+                    ),
+                },
+            ),
+            (
+                "BiRefNet cutout",
+                "feather",
+                {
+                    "label": "Feather",
+                    "description": (
+                        "Soft-edge width in pixels so the rim is "
+                        "not a hard cut. Clamped 0-32; this graph "
+                        "ships 4."
                     ),
                 },
             ),

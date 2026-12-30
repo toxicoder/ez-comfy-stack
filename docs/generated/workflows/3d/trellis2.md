@@ -33,10 +33,21 @@ Klein still -> native TRELLIS.2 INT8 mesh (Comfy core nodes).
 
 ```bash
 bazelisk run //:manage -- download-3d --tier trellis2
+bazelisk run //:manage -- download-3d run --tier birefnet
 bazelisk run //:manage -- occupancy enter trellis --yes
 ```
 
-LoadImage: a Klein still (`ez_still_*.png` or a clay plate). OccupancyGate -> EZUnloadModels first.
+LoadImage: a Klein still (`ez_still_*.png` or a clay plate). OccupancyGate -> EZUnloadModels -> EZCutout first.
+EZCutout (BiRefNet) cuts the character out of its backdrop before the still is conditioned, so the
+structure stage meshes the subject instead of the room behind it. Backdrop ships `white`: a plate
+going to the mesh printer wants a painted colour, and `transparent` is the one pick that writes real
+alpha, which nothing downstream here consumes. Dilate 6 and Feather 4 keep hair and fur off the
+matte edge. One subject per Queue is the contract - BiRefNet answers with one focal thing, so a
+group shot or a subject the tone of its wall wants a crop or a reshoot first.
+The cut is opt-in and fails soft: `birefnet` is not a default download, and with no weights on disk,
+a missing `timm` / `kornia` / `einops` / `transformers`, or `EZ_CUTOUT=0` the node hands back the
+untouched still and says `no cutout model: image passed through` on the node. Queue without the pack
+and you get the old behaviour, background welded to the mesh and all.
 UNET: `trellis_2_int8_convrot.safetensors`. CLIP vision: `dino_v3_vit_l.safetensors` (DINOv3 license, opt-in pack).
 Upsample `target_resolution` is an int and ComfyUI only accepts 1024-2048 in steps of 128; this lab
 graph runs the 1024 floor. Structure decode stays at 32. MeshToFile3D only converts in memory, so
@@ -61,63 +72,14 @@ Do not edit raw `_lab` JSON. Save keepers under `_user/`.
 ## Graph
 
 ```mermaid
-flowchart LR
-  N1["Operator note"]
-  N2["Klein still"]
-  N3["Unload models (pass IMAGE)"]
-  N4["DINOv3 ViT-L"]
-  N5["TRELLIS.2 INT8"]
-  N6["Shape VAE"]
-  N7["Texture VAE"]
-  N8["Trellis2 conditioning"]
-  N9["Empty structure x1"]
-  N10["KSampler (structure)"]
-  N11["Decode structure 32"]
-  N12["Shape stage"]
-  N13["KSampler (shape)"]
-  N14["Upsample 1024"]
-  N15["KSampler (1024)"]
-  N16["Decode shape"]
-  N17["Texture stage"]
-  N18["KSampler (texture)"]
-  N19["Decode texture"]
-  N20["Paint mesh"]
-  N21["To GLB bytes"]
-  N22["Save GLB"]
-  N23["Detail"]
-  N24["Check models"]
-  N25["Occupancy gate (trellis)"]
-  N2 --> N25
-  N3 --> N8
-  N4 --> N8
-  N5 --> N10
-  N5 --> N13
-  N5 --> N15
-  N5 --> N18
-  N6 --> N11
-  N6 --> N14
-  N6 --> N16
-  N7 --> N19
-  N8 --> N10
-  N8 --> N12
-  N9 --> N10
-  N10 --> N11
-  N11 --> N12
-  N12 --> N13
-  N12 --> N14
-  N13 --> N14
-  N14 --> N15
-  N14 --> N17
-  N15 --> N16
-  N15 --> N17
-  N16 --> N20
-  N16 --> N19
-  N17 --> N18
-  N18 --> N19
-  N19 --> N20
-  N20 --> N21
-  N21 --> N22
-  N25 --> N3
+flowchart TB
+  GNOTE["NOTE"]
+  GQUALITY["QUALITY"]
+  GMODEL["MODEL"]
+  GINPUT["INPUT"]
+  GPROMPT["PROMPT"]
+  GSETTINGS["SETTINGS"]
+  GOUTPUT["OUTPUT"]
 ```
 
 ## Nodes on this graph
@@ -127,6 +89,7 @@ flowchart LR
 | 1 | Operator note | `Note` | NOTE |
 | 2 | Klein still | `LoadImage` | INPUT |
 | 3 | Unload models (pass IMAGE) | `EZUnloadModels` | SETTINGS |
+| 23 | BiRefNet cutout | `EZCutout` | SETTINGS |
 | 4 | DINOv3 ViT-L | `CLIPVisionLoader` | MODEL |
 | 5 | TRELLIS.2 INT8 | `UNETLoader` | MODEL |
 | 6 | Shape VAE | `VAELoader` | MODEL |
@@ -146,9 +109,9 @@ flowchart LR
 | 20 | Paint mesh | `PaintMesh` | OUTPUT |
 | 21 | To GLB bytes | `MeshToFile3D` | OUTPUT |
 | 22 | Save GLB | `SaveGLB` | OUTPUT |
-| 23 | Detail | `EZQuality` | QUALITY |
-| 24 | Check models | `EZModelCheck` | QUALITY |
-| 25 | Occupancy gate (trellis) | `EZDCCOccupancyGate` | INPUT |
+| 24 | Occupancy gate (trellis) | `EZDCCOccupancyGate` | INPUT |
+| 25 | Detail | `EZQuality` | QUALITY |
+| 26 | Check models | `EZModelCheck` | QUALITY |
 
 ## Node parameter reference
 
@@ -170,7 +133,7 @@ Markdown-ish operator note.
 
 **How it affects generation:** Does not affect pixels. Read it before Queue.
 
-**This graph:** `## 3d/trellis2 Klein still -> native TRELLIS.2 INT8 mesh (Comfy core nodes). ```bash bazelisk run //:manage -- download-3d --tier trellis2 bazelisk run //:manage -- occupancy enter trellis --yes ``` ...`
+**This graph:** `## 3d/trellis2 Klein still -> native TRELLIS.2 INT8 mesh (Comfy core nodes). ```bash bazelisk run //:manage -- download-3d --tier trellis2 bazelisk run //:manage -- download-3d run --tier birefnet ba...`
 
 ````text
 ## 3d/trellis2
@@ -179,10 +142,21 @@ Klein still -> native TRELLIS.2 INT8 mesh (Comfy core nodes).
 
 ```bash
 bazelisk run //:manage -- download-3d --tier trellis2
+bazelisk run //:manage -- download-3d run --tier birefnet
 bazelisk run //:manage -- occupancy enter trellis --yes
 ```
 
-LoadImage: a Klein still (`ez_still_*.png` or a clay plate). OccupancyGate -> EZUnloadModels first.
+LoadImage: a Klein still (`ez_still_*.png` or a clay plate). OccupancyGate -> EZUnloadModels -> EZCutout first.
+EZCutout (BiRefNet) cuts the character out of its backdrop before the still is conditioned, so the
+structure stage meshes the subject instead of the room behind it. Backdrop ships `white`: a plate
+going to the mesh printer wants a painted colour, and `transparent` is the one pick that writes real
+alpha, which nothing downstream here consumes. Dilate 6 and Feather 4 keep hair and fur off the
+matte edge. One subject per Queue is the contract - BiRefNet answers with one focal thing, so a
+group shot or a subject the tone of its wall wants a crop or a reshoot first.
+The cut is opt-in and fails soft: `birefnet` is not a default download, and with no weights on disk,
+a missing `timm` / `kornia` / `einops` / `transformers`, or `EZ_CUTOUT=0` the node hands back the
+untouched still and says `no cutout model: image passed through` on the node. Queue without the pack
+and you get the old behaviour, background welded to the mesh and all.
 UNET: `trellis_2_int8_convrot.safetensors`. CLIP vision: `dino_v3_vit_l.safetensors` (DINOv3 license, opt-in pack).
 Upsample `target_resolution` is an int and ComfyUI only accepts 1024-2048 in steps of 128; this lab
 graph runs the 1024 floor. Structure decode stays at 32. MeshToFile3D only converts in memory, so
@@ -243,6 +217,64 @@ Pass-through IMAGE that unloads diffusion models first.
 | `image` | out | `IMAGE` | Same still after unload. |
 
 No widgets. Sockets only.
+
+### `EZCutout` - Cutout (BiRefNet)
+
+Matte a photo so one character or object can be reused: painted onto a backdrop, or lifted out with real alpha.
+
+!!! warning "Lab notes"
+
+    photos/cutout, ahead of any 3d App, and photos/background-removal, which is the extract-into-an-asset graph. A busy room behind the product teaches the TRELLIS.2 structure stage that the room is part of the object. transparent is the only backdrop that writes genuine emptiness; every painted backdrop keeps save_mask opaque so the plate cannot key itself back out. Fail-soft: no weights, no timm/kornia/einops/transformers, or EZ_CUTOUT=0 passes the input through unchanged with a status line.
+
+| Socket | Dir | Type | What it carries |
+| --- | --- | --- | --- |
+| `image` | in | `IMAGE` | Photo to matte - the original, not a crop. |
+| `image` | out | `IMAGE` | Subject on the chosen backdrop, ready for LoadImage in a 3d App. |
+| `matte` | out | `IMAGE` | Grey alpha copy so SaveImage can write the matte. |
+| `mask` | out | `MASK` | Raw grown subject mask for anything that composites. (B, H, W) with one frame - the rank a Comfy MASK means. |
+| `save_mask` | out | `MASK` | Alpha to feed InvertMask ahead of JoinImageWithAlpha: the real matte under transparent, an opaque grid under any painte... |
+
+#### `backdrop`
+
+Type `COMBO`.
+
+What fills the pixels the subject leaves.
+
+**How it affects generation:** white is the lab default: a clean plate reads as one object. grey is a neutral plate. green (#00B140) and blue (#0047BB) are chroma keys a compositor downstream pulls. transparent leaves the pixels alone so the joined alpha carries the emptiness - the only pick that writes real transparency, and only in a graph that wires save_mask through InvertMask and JoinImageWithAlpha. keep original changes nothing but the matte and mask. An unrecognised name blends as white.
+
+**This graph:** `white`
+
+**Other choices**
+
+| Choice | What it does |
+| --- | --- |
+| `white` | Paint the vacated pixels white. |
+| `black` | Paint them black. |
+| `grey` | Paint them mid grey. |
+| `green` | Chroma green #00B140. |
+| `blue` | Chroma blue #0047BB. |
+| `transparent` | Keep the pixels; the alpha carries the emptiness. |
+| `keep original` | Keep every pixel; only matte and mask change. |
+
+#### `dilate`
+
+Type `INT`. Range / default: 0-32.
+
+Grow the matte outward by this many pixels.
+
+**How it affects generation:** 2 keeps thin hair and product edges inside the cut.
+
+**This graph:** `6`
+
+#### `feather`
+
+Type `INT`. Range / default: 0-32.
+
+Soften the matte edge over this many pixels.
+
+**How it affects generation:** 2 avoids a hard sticker outline on the cut still.
+
+**This graph:** `4`
 
 ### `CLIPVisionLoader` - Load CLIP Vision
 
@@ -701,6 +733,38 @@ Output stem under the ComfyUI output folder.
 
 **This graph:** `assets/objects/_lab-trellis2/mesh`
 
+### `EZDCCOccupancyGate` - Occupancy gate
+
+Pass-through IMAGE that fail-closes on occupancy XOR. Does not start Compose.
+
+!!! warning "Lab notes"
+
+    Missing .occupancy.json passes. idle / blender-desk / llm-desk / mismatch fail.
+
+| Socket | Dir | Type | What it carries |
+| --- | --- | --- | --- |
+| `image` | in | `IMAGE` | Still to gate. |
+| `image` | out | `IMAGE` | Same still if occupancy matches. |
+
+#### `required_mode`
+
+Type `COMBO`.
+
+Heavy GPU mode that must already be entered.
+
+**How it affects generation:** klein / wan / ltx / trellis. Pick the family you are about to Queue.
+
+**This graph:** `trellis`
+
+**Other choices**
+
+| Choice | What it does |
+| --- | --- |
+| `klein` | Klein 4B stills. |
+| `trellis` | TRELLIS.2. |
+| `wan` | Wan 5B. |
+| `ltx` | LTX-2.5. |
+
 ### `EZQuality` - Detail
 
 Per-graph Detail ladder. Three named rungs (Draft / Standard / Final) plus Custom; JS writes family-specific sampler, UNET, CLIP, and VAE widgets, or refuses the apply.
@@ -748,35 +812,3 @@ Last check result.
 **How it affects generation:** JS overwrites after Check models. Queue ignores this node.
 
 **This graph:** `Click Check models. Queue does not run this node.`
-
-### `EZDCCOccupancyGate` - Occupancy gate
-
-Pass-through IMAGE that fail-closes on occupancy XOR. Does not start Compose.
-
-!!! warning "Lab notes"
-
-    Missing .occupancy.json passes. idle / blender-desk / llm-desk / mismatch fail.
-
-| Socket | Dir | Type | What it carries |
-| --- | --- | --- | --- |
-| `image` | in | `IMAGE` | Still to gate. |
-| `image` | out | `IMAGE` | Same still if occupancy matches. |
-
-#### `required_mode`
-
-Type `COMBO`.
-
-Heavy GPU mode that must already be entered.
-
-**How it affects generation:** klein / wan / ltx / trellis. Pick the family you are about to Queue.
-
-**This graph:** `trellis`
-
-**Other choices**
-
-| Choice | What it does |
-| --- | --- |
-| `klein` | Klein 4B stills. |
-| `trellis` | TRELLIS.2. |
-| `wan` | Wan 5B. |
-| `ltx` | LTX-2.5. |
