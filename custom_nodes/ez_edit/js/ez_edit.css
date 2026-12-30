@@ -13,6 +13,8 @@
  *
  * Stacking: the floating aside (z 9999) sits over the canvas UI and under
  * Comfy dialogs; the no-command header button (z 9998) sits under the aside.
+ * The App Mode launcher (z 1201) sits over the pane it opens (z 1200), both
+ * far under the floating aside.
  *
  * Motion: transitions live under `prefers-reduced-motion: no-preference` only. */
 
@@ -349,6 +351,57 @@
   color: var(--fg-color, #e8e8e8);
   cursor: pointer;
   font: 12px/1.45 ui-sans-serif, system-ui, sans-serif;
+}
+
+/* App Mode chrome: the fixed launcher and the pane that stands in for the
+ * sidebar rail, which the graph view owns. Both are built only while the
+ * widgets host is on screen. The pane carries its dock anchor inline (the way
+ * the Outputs dock anchors its fallback), so these rules hold the stacking,
+ * the theme, and the shape. The pane body is an `.ez-edit` root and takes its
+ * tokens from there; the bar and the launcher sit outside that subtree and
+ * name their own fallbacks, like the topbar button does. */
+.ez-edit-app-launch {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  z-index: 1201;
+}
+
+.ez-edit-app-launch-btn {
+  color: var(--fg-color, #e8e8e8);
+}
+
+.ez-edit-app-pane {
+  box-sizing: border-box;
+  z-index: 1200;
+  border: 1px solid var(--border-color, rgba(255, 255, 255, 0.18));
+  border-radius: 8px;
+  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.45);
+  overflow: hidden;
+}
+
+.ez-edit-app-pane-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 8px;
+  border-bottom: 1px solid var(--border-color, rgba(255, 255, 255, 0.18));
+}
+
+.ez-edit-app-pane-title {
+  color: var(--fg-color, #e8e8e8);
+  font: 12px/1.45 ui-sans-serif, system-ui, sans-serif;
+}
+
+.ez-edit-app-pane-close {
+  flex: none;
+}
+
+.ez-edit-app-pane-body {
+  flex: 1;
+  min-height: 240px;
+  overflow: auto;
 }
 
 @media (prefers-reduced-motion: no-preference) {

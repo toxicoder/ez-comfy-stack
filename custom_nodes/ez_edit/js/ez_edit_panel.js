@@ -360,6 +360,12 @@ import { app } from "../../scripts/app.js";
 const TAB_ID = "ez-edit";
 const STYLE_ID = "ez-edit-css";
 const FLOAT_ID = "ez-edit-floating";
+// App Mode replaces the node canvas with a widget form and drops the sidebar
+// rail, so the tab has nowhere to live: the launcher and pane below are the
+// way in when the widgets host is what the page renders.
+const APP_HOST_SELECTOR = "[data-testid=linear-widgets]";
+const APP_LAUNCH_ID = "ez-edit-app-launch";
+const APP_PANE_ID = "ez-edit-app-pane";
 const PREF_MODE = "ez-comfy.edit.mode.";
 const PREF_SERVERS = "ez-comfy.edit.mcp";
 const KEY_CLIENT = "ez-comfy.edit.client_id";
@@ -439,6 +445,26 @@ const state = {
  * @type {EzUi|null}
  */
 let ui = null;
+
+/**
+ * The App Mode chrome handles. The pane can leave the document with the widgets
+ * host that took it, so the handles are the second guard behind the id lookup,
+ * and the observer is held so destroy can stop re-mounting what it removed.
+ * @typedef {Object} EzAppChrome
+ * @property {HTMLElement|null} launch The fixed launcher, null in graph mode.
+ * @property {HTMLElement|null} pane The docked pane, null in graph mode.
+ * @property {MutationObserver|null} observer The watcher that re-checks the host.
+ * @property {boolean} filled True once the pane body has been rendered.
+ */
+/**
+ * What the panel publishes for an operator to take the chrome down again.
+ * @typedef {Object} EzAppChromeHandle
+ * @property {() => void} destroy Removes the launcher and the pane.
+ */
+/**
+ * @type {EzAppChrome}
+ */
+const appChrome = { launch: null, pane: null, observer: null, filled: false };
 
 /** Pool of one detached <video> per clip id, reused across plays. */
 const videoPool = new Map();
@@ -3611,10 +3637,184 @@ function addHeaderButton() {
   document.body.appendChild(button);
 }
 
+/**
+ * The App widgets host ComfyUI renders in App Mode, or null while the graph
+ * view owns the page. The sidebar rail belongs to the graph view, so this is
+ * the only surface a panel can reach in App Mode.
+ * @returns {Element|null} The widgets host, when it is on screen.
+ */
+function appHost() {
+  return document.querySelector(APP_HOST_SELECTOR);
+}
+
+/**
+ * Anchor the pane as a fixed left column under the header, the anchor the
+ * Outputs dock settled on. It is inline, the way that dock anchors itself, so
+ * the pane stays legible when ez_edit.css never loads; the stacking order
+ * stays in the sheet, where the rest of the chrome lives.
+ * @param {HTMLElement} pane The pane element.
+ * @returns {void}
+ */
+function anchorAppPane(pane) {
+  const style = pane.style;
+  style.setProperty("position", "fixed");
+  style.setProperty("left", "16px");
+  style.setProperty("top", "56px");
+  style.setProperty("bottom", "16px");
+  style.setProperty("width", "min(420px, 92vw)");
+}
+
+/**
+ * Create (once) the App Mode pane, closed until the launcher opens it. Its
+ * body is filled by `mount()`, the same render entry point the sidebar tab
+ * uses, so there is only ever one Agent chat on the page.
+ * @returns {HTMLElement} The pane element.
+ */
+function ensureAppPane() {
+  const found = document.getElementById(APP_PANE_ID) || appChrome.pane;
+  if (found) {
+    return found;
+  }
+  const pane = makeEl("aside", "ez-edit-app-pane");
+  pane.id = APP_PANE_ID;
+  pane.setAttribute("hidden", "");
+  pane.setAttribute("role", "complementary");
+  pane.setAttribute("aria-label", "EZ editing lane");
+  pane.style.setProperty("display", "flex");
+  pane.style.setProperty("flex-direction", "column");
+  pane.style.setProperty("background", "var(--comfy-menu-bg, #1e1e1e)");
+  pane.style.setProperty("color", "var(--fg-color, #e8e8e8)");
+  const bar = makeEl("div", "ez-edit-app-pane-bar");
+  bar.appendChild(makeEl("strong", "ez-edit-app-pane-title", "EZ Edit"));
+  bar.appendChild(
+    makeButton("Close", "ez-edit-btn ez-edit-app-pane-close", () => {
+      pane.setAttribute("hidden", "");
+    }),
+  );
+  pane.appendChild(bar);
+  pane.appendChild(makeEl("div", "ez-edit-app-pane-body"));
+  document.body.appendChild(pane);
+  appChrome.pane = pane;
+  return pane;
+}
+
+/**
+ * Create (once) the fixed App Mode launcher holding the button that opens the
+ * pane. It sits under the pane's own anchor, and the sheet stacks it above the
+ * pane so it stays reachable while the pane is open.
+ * @returns {HTMLElement} The launcher element.
+ */
+function ensureAppLauncher() {
+  const found = document.getElementById(APP_LAUNCH_ID) || appChrome.launch;
+  if (found) {
+    return found;
+  }
+  const launch = makeEl("div", "ez-edit-app-launch");
+  launch.id = APP_LAUNCH_ID;
+  launch.style.setProperty("position", "fixed");
+  launch.style.setProperty("left", "16px");
+  launch.style.setProperty("bottom", "16px");
+  launch.appendChild(makeButton("EZ Edit", "ez-edit-btn ez-edit-app-launch-btn", toggleAppPane));
+  document.body.appendChild(launch);
+  appChrome.launch = launch;
+  return launch;
+}
+
+/**
+ * Show or hide the App Mode pane, filling its body on the first open. This is
+ * its own pair of handles: the floating toggle keeps the right-docked aside
+ * and the two never share an element.
+ * @returns {void}
+ */
+function toggleAppPane() {
+  const pane = ensureAppPane();
+  if (!pane.hasAttribute("hidden")) {
+    pane.setAttribute("hidden", "");
+    return;
+  }
+  const body = /** @type {HTMLElement|null} */ (pane.querySelector(".ez-edit-app-pane-body"));
+  if (body && !appChrome.filled) {
+    appChrome.filled = true;
+    mount(body);
+  }
+  pane.removeAttribute("hidden");
+}
+
+/**
+ * Put the chrome on the page while App Mode is on, and take it off again when
+ * it is not: in graph mode the sidebar rail already carries the panel, so a
+ * launcher there would be a second way in.
+ * @returns {void}
+ */
+function refreshAppChrome() {
+  const host = appHost();
+  if (!host) {
+    removeAppChrome();
+    return;
+  }
+  ensureAppLauncher();
+  const pane = ensureAppPane();
+  if (pane.parentNode !== host) {
+    host.appendChild(pane);
+  }
+  anchorAppPane(pane);
+}
+
+/**
+ * Watch for App Mode. Entering or leaving it does not always raise a graph
+ * event, so the widgets host is re-checked on the graph `configured` event
+ * and on every DOM change.
+ * @returns {void}
+ */
+function installAppChrome() {
+  refreshAppChrome();
+  if (app.graph && typeof app.graph.addEventListener === "function") {
+    app.graph.addEventListener("configured", () => {
+      refreshAppChrome();
+    });
+  }
+  if (typeof MutationObserver === "function" && document.body) {
+    appChrome.observer = new MutationObserver(() => {
+      refreshAppChrome();
+    });
+    appChrome.observer.observe(document.body, { childList: true, subtree: true });
+  }
+}
+
+/**
+ * Take the launcher and the pane off the page and drop their handles, so a
+ * later App Mode pass builds them again from scratch. The watcher stays: it
+ * is the thing that notices the next App Mode.
+ * @returns {void}
+ */
+function removeAppChrome() {
+  [appChrome.launch, appChrome.pane].forEach((el) => {
+    if (el && el.parentNode) {
+      el.parentNode.removeChild(el);
+    }
+  });
+  appChrome.launch = null;
+  appChrome.pane = null;
+  appChrome.filled = false;
+}
+
+/**
+ * Take the App Mode chrome off the page and stop watching for a host.
+ * @returns {void}
+ */
+function destroyAppChrome() {
+  if (appChrome.observer) {
+    appChrome.observer.disconnect();
+    appChrome.observer = null;
+  }
+  removeAppChrome();
+}
+
 app.registerExtension({
   name: "ez_edit.panel",
   /**
-   * Register the Edit sidebar tab and wire the topbar entry point.
+   * Register the Edit sidebar tab, wire the topbar entry point, and put the
+   * App Mode launcher and pane on the page.
    * @returns {Promise<void>} Resolves once registered.
    */
   async setup() {
@@ -3637,6 +3837,15 @@ app.registerExtension({
     }
     if (!registerTopbarCommand()) {
       addHeaderButton();
+    }
+    installAppChrome();
+    if (typeof window !== "undefined") {
+      // The destroy path is the operator's escape hatch, not a frontend hook.
+      // window declares no type for the key, so the write goes through
+      // Object.assign rather than a property assignment tsc cannot check.
+      /** @type {EzAppChromeHandle} */
+      const handle = { destroy: destroyAppChrome };
+      Object.assign(window, { __ezEditAppChrome: handle });
     }
     refreshState({ quiet: true });
   },

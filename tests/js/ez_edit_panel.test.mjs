@@ -42,6 +42,26 @@ const GRAPHICS_CONTROLS = [
 ];
 
 /**
+ * Inline style the panel's DOM calls actually need: the set/remove pair the
+ * App Mode anchor drives.
+ * @returns {object} A fake CSSStyleDeclaration.
+ */
+function makeStyle() {
+  const props = new Map();
+  return {
+    setProperty: (key, value) => {
+      if (value === "" || value == null) {
+        props.delete(key);
+      } else {
+        props.set(key, String(value));
+      }
+    },
+    removeProperty: (key) => props.delete(key),
+    getPropertyValue: (key) => props.get(key) || "",
+  };
+}
+
+/**
  * Minimal element the panel's DOM calls actually need.
  * @param {string} tag Element tag name.
  * @returns {object} A fake element.
@@ -59,6 +79,7 @@ function makeElement(tag) {
     disabled: false,
     _text: "",
     _classes: new Set(),
+    style: makeStyle(),
   };
   el.className = "";
   Object.defineProperty(el, "className", {
@@ -120,6 +141,11 @@ function makeElement(tag) {
   el.removeAttribute = (key) => el.attrs.delete(key);
   el.hasAttribute = (key) => el.attrs.has(key);
   el.appendChild = (child) => {
+    // A real appendChild moves the node, so it leaves the previous parent's
+    // list first: a pane re-homed into the host must not stay under the body.
+    if (child.parentNode && child.parentNode !== el) {
+      child.parentNode.removeChild(child);
+    }
     child.parentNode = el;
     el.children.push(child);
     return child;
@@ -185,6 +211,13 @@ function camel(name) {
   return name.replace(/-(\w)/g, (_m, ch) => ch.toUpperCase());
 }
 
+// An attribute part takes a bare value as well as a quoted one, because the
+// selectors the panel queries with are written bare: [data-testid=...]. The
+// "=" sits outside the alternation in both, so a bare value cannot be missed.
+const ATTR_PART = String.raw`\[[^\]=]+(?:="[^"]*"|=[^\]=]+)?\]`;
+const COMPOUND_PART = new RegExp(String.raw`[a-zA-Z][\w-]*|\.[\w-]+|` + ATTR_PART, "g");
+const ATTR_VALUE = new RegExp(String.raw`^\[([^\]=]+)(?:="([^"]*)"|=([^\]=]+))?\]$`);
+
 /**
  * Match one compound selector (tag, .class, [attr], in any combination).
  * @param {object} el Element to test.
@@ -192,11 +225,11 @@ function camel(name) {
  * @returns {boolean} True when the element matches.
  */
 function matchesCompound(el, want) {
-  const parts = want.match(/^[a-zA-Z][\w-]*|\.[\w-]+|\[[^\]=]+(?:="[^"]*")?\]/g);
+  const parts = want.match(COMPOUND_PART);
   if (!parts || !parts.length) {
     return false;
   }
-  if (want.replace(/[a-zA-Z][\w-]*|\.[\w-]+|\[[^\]=]+(?:="[^"]*")?\]/g, "")) {
+  if (want.replace(COMPOUND_PART, "")) {
     return false;
   }
   return parts.every((part) => {
@@ -204,22 +237,62 @@ function matchesCompound(el, want) {
       return el._classes.has(part.slice(1));
     }
     if (part.startsWith("[")) {
-      const attr = part.match(/^\[([^\]=]+)(?:="([^"]*)")?\]$/);
+      const attr = part.match(ATTR_VALUE);
       if (!attr) {
         return false;
       }
+      const value = attr[2] === undefined ? attr[3] : attr[2];
       const have = el.getAttribute(attr[1]);
-      return have !== null && (attr[2] === undefined || have === attr[2]);
+      return have !== null && (value === undefined || have === value);
     }
     return el.tagName === part.toUpperCase();
   });
 }
 
+/** MutationObserver instances the panel installed, cleared by installDom(). */
+const observers = [];
+
+/**
+ * A MutationObserver that records its callback instead of watching the tree,
+ * so a test can raise the DOM change itself.
+ */
+class RecordingObserver {
+  /** @param {function(Array): void} callback Observer callback. */
+  constructor(callback) {
+    this.callback = callback;
+    this.targets = [];
+    this.disconnected = false;
+    observers.push(this);
+  }
+
+  /** @param {object} target Node being watched. */
+  observe(target) {
+    this.targets.push(target);
+  }
+
+  /** Stop watching. */
+  disconnect() {
+    this.disconnected = true;
+    this.targets = [];
+  }
+}
+
+/**
+ * How many elements on the page carry one id.
+ * @param {string} id Element id.
+ * @returns {number} Match count.
+ */
+function idCount(id) {
+  return document.body.walk().filter((node) => node.id === id).length;
+}
+
 /** Install the globals the panel touches. */
 function installDom() {
+  observers.length = 0;
+  const head = makeElement("head");
   const body = makeElement("body");
   const doc = {
-    head: makeElement("head"),
+    head,
     body,
     activeElement: null,
     createElement: (tag) => makeElement(tag),
@@ -228,7 +301,10 @@ function installDom() {
       node._text = String(text);
       return node;
     },
-    getElementById: () => null,
+    // A real lookup, not a null stub: the App Mode chrome is guarded by its id,
+    // so a stub that never finds one would hide a duplicated insertion.
+    getElementById: (id) =>
+      [...head.walk(), ...body.walk()].find((node) => node.id === id) || null,
     querySelector: (selector) => body.querySelector(selector),
     querySelectorAll: (selector) => body.querySelectorAll(selector),
   };
@@ -241,6 +317,11 @@ function installDom() {
     configurable: true,
     writable: true,
     value: globalThis,
+  });
+  Object.defineProperty(globalThis, "MutationObserver", {
+    configurable: true,
+    writable: true,
+    value: RecordingObserver,
   });
   return doc;
 }
@@ -313,11 +394,17 @@ async function settle() {
  * Mount the panel against a stubbed route surface.
  * @param {object} [opts] Options.
  * @param {object|null} [opts.project] Project the state route returns.
- * @returns {Promise<object>} `{el, tab, calls, project, failRoutes}`.
+ * @param {boolean} [opts.host] Put the App Mode widgets host on the page.
+ * @returns {Promise<object>} `{el, tab, calls, ext, app, project, failRoutes}`.
  */
 async function mountPanel(opts = {}) {
   const { project = makeProject() } = opts;
-  installDom();
+  const doc = installDom();
+  if (opts.host) {
+    const host = makeElement("div");
+    host.setAttribute("data-testid", "linear-widgets");
+    doc.body.appendChild(host);
+  }
   const current = { value: project === null ? null : clone(project) };
   /** @type {Array<object>} */
   const calls = [];
@@ -375,6 +462,8 @@ async function mountPanel(opts = {}) {
     el,
     tab: tabs[0],
     calls,
+    ext,
+    app,
     project: current,
     failRoutes: () => {
       broken = true;
@@ -905,5 +994,81 @@ describe("ez_edit shortcuts", () => {
       project_id: "p1",
       clip_id: "c1",
     });
+  });
+});
+
+describe("ez_edit App Mode chrome", () => {
+  test("graph mode carries no launcher and no pane", async () => {
+    await mountPanel();
+    // The sidebar rail is on screen here, so a second way in would be noise.
+    assert.equal(idCount("ez-edit-app-launch"), 0, "no launcher in graph mode");
+    assert.equal(idCount("ez-edit-app-pane"), 0, "no pane in graph mode");
+  });
+
+  test("App Mode gets one launcher on the body and one pane in the host", async () => {
+    await mountPanel({ host: true });
+    const host = document.querySelector("[data-testid=linear-widgets]");
+    const launch = document.getElementById("ez-edit-app-launch");
+    const pane = document.getElementById("ez-edit-app-pane");
+    assert.ok(host, "the host is on the page");
+    assert.ok(launch, "the launcher is on the page");
+    assert.equal(launch.parentNode, document.body, "launcher hangs off the body");
+    assert.equal(launch.style.getPropertyValue("position"), "fixed", "launcher is fixed");
+    assert.equal(pane.parentNode, host, "the pane is inside the host");
+    assert.equal(pane.style.getPropertyValue("left"), "16px", "the dock anchor is on the pane");
+    assert.equal(idCount("ez-edit-app-launch"), 1, "one launcher");
+    assert.equal(idCount("ez-edit-app-pane"), 1, "one pane");
+  });
+
+  test("the launcher button toggles the pane", async () => {
+    await mountPanel({ host: true });
+    const launch = document.getElementById("ez-edit-app-launch");
+    const pane = document.getElementById("ez-edit-app-pane");
+    const toggle = button(launch, "EZ Edit");
+    assert.ok(toggle, "the launcher names the panel");
+    assert.equal(pane.hasAttribute("hidden"), true, "the pane starts closed");
+    toggle.click();
+    assert.equal(pane.hasAttribute("hidden"), false, "the button opens the pane");
+    assert.match(pane.textContent, /Agent chat/, "the Agent chat section is reachable");
+    toggle.click();
+    assert.equal(pane.hasAttribute("hidden"), true, "the same button closes it");
+    assert.equal(idCount("ez-edit-app-pane"), 1, "opening made no second copy");
+  });
+
+  test("setup twice leaves one launcher and one pane", async () => {
+    const { ext, tab } = await mountPanel({ host: true });
+    await ext.setup();
+    assert.equal(idCount("ez-edit-app-launch"), 1, "one launcher");
+    assert.equal(idCount("ez-edit-app-pane"), 1, "one pane");
+    // Graph mode keeps both of its entry points: the tab and the header
+    // button that stands in when no command API exists.
+    assert.equal(tab.id, "ez-edit", "the tab registration is untouched");
+    assert.ok(document.body.querySelector(".ez-edit-topbar-btn"), "topbar fallback still lands");
+  });
+
+  test("leaving App Mode takes the chrome with it, and re-entry rebuilds it", async () => {
+    await mountPanel({ host: true });
+    const host = document.querySelector("[data-testid=linear-widgets]");
+    host.parentNode.removeChild(host);
+    observers[0].callback([]);
+    assert.equal(idCount("ez-edit-app-launch"), 0, "launcher gone with the host");
+    assert.equal(idCount("ez-edit-app-pane"), 0, "pane gone with the host");
+    assert.equal(observers[0].disconnected, false, "the watcher stays for the next App Mode");
+    const back = makeElement("div");
+    back.setAttribute("data-testid", "linear-widgets");
+    document.body.appendChild(back);
+    observers[0].callback([]);
+    assert.equal(idCount("ez-edit-app-launch"), 1, "re-entry builds one launcher");
+    assert.equal(idCount("ez-edit-app-pane"), 1, "re-entry builds one pane");
+    assert.equal(document.getElementById("ez-edit-app-pane").parentNode, back, "in the new host");
+  });
+
+  test("destroy takes the chrome off the page", async () => {
+    await mountPanel({ host: true });
+    document.getElementById("ez-edit-app-launch").click();
+    window.__ezEditAppChrome.destroy();
+    assert.equal(idCount("ez-edit-app-launch"), 0, "launcher gone");
+    assert.equal(idCount("ez-edit-app-pane"), 0, "pane gone");
+    assert.equal(observers[0].disconnected, true, "the observer stopped watching");
   });
 });

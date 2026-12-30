@@ -193,7 +193,13 @@ def test_register_routes_fail_soft_and_fake_server(tmp_path: Path) -> None:
     _touch(tmp_path / "shot.png")
 
     class _Req:
-        def __init__(self, query: dict[str, str] | None = None, body: Any = None, *, boom: bool = False) -> None:
+        def __init__(
+            self,
+            query: dict[str, str] | None = None,
+            body: Any = None,
+            *,
+            boom: bool = False,
+        ) -> None:
             self.query = query or {}
             self._body = body
             self._boom = boom
@@ -300,9 +306,11 @@ def test_outputs_js_toolbar_report_buttons() -> None:
     assert 'explorerReport("enhancement")' in body
     assert 'surface: "media-explorer"' in body
     # Appended alongside Refresh in the kind row, not into a dialog of our own.
-    assert body.index("kindRow.appendChild(refreshBtn)") < body.index(
-        "kindRow.appendChild(reportBtn)"
-    ) < body.index("kindRow.appendChild(featureBtn)")
+    assert (
+        body.index("kindRow.appendChild(refreshBtn)")
+        < body.index("kindRow.appendChild(reportBtn)")
+        < body.index("kindRow.appendChild(featureBtn)")
+    )
     assert "showModal" not in body
     assert "window.alert" not in body
 
@@ -323,7 +331,41 @@ def test_outputs_js_lightbox_report_is_per_file() -> None:
     assert body.count("window.confirm(") == 1
 
 
-_ICON_LABELS = ("Report a problem", "Suggest a feature", "Report this problem", "Report")
+def test_outputs_js_app_mode_mount_is_gated_on_the_widgets_host() -> None:
+    """App Mode gets a launcher and a pane; graph mode keeps the rail alone."""
+    body = _outputs_js()
+    assert 'const APP_HOST_SELECTOR = "[data-testid=linear-widgets]";' in body
+    assert 'const APP_LAUNCH_ID = "ez-out-app-launch";' in body
+    assert 'const APP_PANE_ID = "ez-out-app-pane";' in body
+    # Each is looked up by its id before it is built, so a second setup()
+    # reuses what is already in the page instead of appending a copy.
+    assert body.count("document.getElementById(APP_LAUNCH_ID)") == 2
+    assert body.count("document.getElementById(APP_PANE_ID)") == 2
+    # No host means the mount comes down rather than doubling the rail's tab.
+    assert "function refreshAppMount()" in body
+    assert "if (!appHostOrNull()) {" in body
+    assert "function dropAppMount()" in body
+    assert "function destroyAppMount()" in body
+    # The pane copies dockFallback()'s anchor, spelled the way it is there.
+    assert 'el.style.setProperty("left", "16px");' in body
+    assert 'el.style.setProperty("top", "56px");' in body
+    assert 'el.style.setProperty("bottom", "16px");' in body
+    assert 'el.style.setProperty("width", "min(420px, 92vw)");' in body
+    # Re-evaluated on the graph event and on a body change, because entering or
+    # leaving App Mode does not always raise a graph event.
+    assert 'app.graph.addEventListener("configured", reevaluate);' in body
+    assert "new MutationObserver(" in body
+    # The tab registration itself is untouched: the mount runs beside it.
+    assert "mgr.registerSidebarTab({" in body
+    assert "render: renderTab," in body
+
+
+_ICON_LABELS = (
+    "Report a problem",
+    "Suggest a feature",
+    "Report this problem",
+    "Report",
+)
 
 
 def _button_call_flags(body: str) -> dict[str, bool]:
@@ -448,7 +490,7 @@ def test_outputs_js_report_context_is_prefilled_from_scope() -> None:
     ):
         assert pair in body, pair
     assert "function folderToken()" in body
-    assert 'if (folder === ROOT_FOLDER)' in body
+    assert "if (folder === ROOT_FOLDER)" in body
 
 
 def test_outputs_css_styles_the_fail_pane_button() -> None:
@@ -524,6 +566,19 @@ def test_outputs_css_indents_the_take_list_under_its_batch_card() -> None:
     assert "flex: 1 1 100%;" in _css_rule(sheet, ".ez-out-take .ez-out-line")
 
 
+def test_outputs_css_styles_the_app_mode_mount() -> None:
+    """The launcher and the pane carry rules of their own, closed by default."""
+    pack_js = Path(__file__).resolve().parents[2] / "custom_nodes" / "ez_outputs" / "js"
+    sheet = (pack_js / "ez_outputs.css").read_text(encoding="utf-8")
+    launch = _css_rule(sheet, ".ez-out-app-launch")
+    assert "position: fixed;" in launch
+    assert "z-index: 1201;" in launch
+    pane = _css_rule(sheet, ".ez-out-app-pane")
+    assert "display: none;" in pane, "the pane is closed until the launcher opens it"
+    assert "display: flex;" in _css_rule(sheet, ".ez-out-app-pane.is-open")
+    assert "display: flex;" in _css_rule(sheet, ".ez-out-app-pane-body")
+
+
 UNSTYLED_JS_CLASSES = frozenset({"ez-out-badge-", "ez-out-group-check"})
 """Classes the frontend assigns that legitimately carry no rule of their own.
 
@@ -563,7 +618,9 @@ def test_outputs_css_styles_every_class_the_js_renders() -> None:
     sheet = (pack_js / "ez_outputs.css").read_text(encoding="utf-8")
     styled = {match.lstrip(".") for match in re.findall(r"\.ez-out-[a-z0-9-]+", sheet)}
     unstyled = _js_classes(body) - styled - UNSTYLED_JS_CLASSES
-    assert not unstyled, f"rendered by the JS with no rule in the CSS: {sorted(unstyled)}"
+    assert not unstyled, (
+        f"rendered by the JS with no rule in the CSS: {sorted(unstyled)}"
+    )
 
 
 def test_output_and_input_root_env(
@@ -804,7 +861,9 @@ def test_list_outputs_parent_and_truncated(tmp_path: Path) -> None:
     assert full[1]["count"] == 2
 
 
-def test_bounded_rels_and_bulk_delete_copy(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+def test_bounded_rels_and_bulk_delete_copy(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
     from ez_outputs import catalog as cat
 
     root = tmp_path / "out"
@@ -884,7 +943,9 @@ def test_rels_from_args_and_bulk_handlers(tmp_path: Path) -> None:
     one = handle_to_input({"rels": ["still.png"]}, root=root, input_dir=inputs)
     assert one[0] == 200
     assert one[1].get("name") == "still-2.png"
-    fail_copy = handle_to_input({"rels": ["nope.png", "no2.png"]}, root=root, input_dir=inputs)
+    fail_copy = handle_to_input(
+        {"rels": ["nope.png", "no2.png"]}, root=root, input_dir=inputs
+    )
     assert fail_copy[0] == 400
 
 
@@ -938,7 +999,9 @@ def test_register_routes_uses_aiohttp(monkeypatch: pytest.MonkeyPatch) -> None:
 
     class _Web:
         @staticmethod
-        def json_response(payload: dict[str, Any], status: int = 200) -> tuple[int, dict[str, Any]]:
+        def json_response(
+            payload: dict[str, Any], status: int = 200
+        ) -> tuple[int, dict[str, Any]]:
             return status, payload
 
     monkeypatch.setitem(sys.modules, "aiohttp", SimpleNamespace(web=_Web))
@@ -986,7 +1049,11 @@ def test_register_routes_aiohttp_missing(monkeypatch: pytest.MonkeyPatch) -> Non
         return real_import(name, *args, **kwargs)
 
     monkeypatch.setattr(builtins, "__import__", _no_aiohttp)
-    fake = SimpleNamespace(routes=SimpleNamespace(get=lambda _p: lambda fn: fn, post=lambda _p: lambda fn: fn))
+    fake = SimpleNamespace(
+        routes=SimpleNamespace(
+            get=lambda _p: lambda fn: fn, post=lambda _p: lambda fn: fn
+        )
+    )
     assert register_routes(server=fake) is False
 
 
@@ -1090,7 +1157,13 @@ def _midi(tracks: int, magic: bytes = b"MThd") -> bytes:
     Returns:
         The 14-byte ``MThd`` header.
     """
-    return magic + (6).to_bytes(4, "big") + b"\x00\x01" + tracks.to_bytes(2, "big") + b"\x00\x60"
+    return (
+        magic
+        + (6).to_bytes(4, "big")
+        + b"\x00\x01"
+        + tracks.to_bytes(2, "big")
+        + b"\x00\x60"
+    )
 
 
 def _jpeg(width: int, height: int) -> bytes:
@@ -1126,13 +1199,29 @@ def _webp(fourcc: bytes, width: int, height: int) -> bytes:
     """
     if fourcc == b"VP8L":
         bits = ((height - 1) & 0x3FFF) << 14 | ((width - 1) & 0x3FFF)
-        return b"RIFF" + b"\x00" * 4 + b"WEBP" + fourcc + b"\x00" * 4 + b"\x2f" + bits.to_bytes(
-            4, "little"
+        return (
+            b"RIFF"
+            + b"\x00" * 4
+            + b"WEBP"
+            + fourcc
+            + b"\x00" * 4
+            + b"\x2f"
+            + bits.to_bytes(4, "little")
         )
-    body = b"\x00" * 3 + b"\x9d\x01\x2a" + width.to_bytes(2, "little") + height.to_bytes(
-        2, "little"
+    body = (
+        b"\x00" * 3
+        + b"\x9d\x01\x2a"
+        + width.to_bytes(2, "little")
+        + height.to_bytes(2, "little")
     )
-    return b"RIFF" + b"\x00" * 4 + b"WEBP" + fourcc + (len(body)).to_bytes(4, "little") + body
+    return (
+        b"RIFF"
+        + b"\x00" * 4
+        + b"WEBP"
+        + fourcc
+        + (len(body)).to_bytes(4, "little")
+        + body
+    )
 
 
 def _fake_ffprobe(
@@ -1157,7 +1246,9 @@ def _fake_ffprobe(
     monkeypatch.setattr(
         probe.shutil, "which", lambda _name: "/usr/bin/ffprobe" if which else None
     )
-    stdout = raw if raw is not None else json.dumps(payload if payload is not None else {})
+    stdout = (
+        raw if raw is not None else json.dumps(payload if payload is not None else {})
+    )
 
     def _run(_argv: object, **_kwargs: object) -> SimpleNamespace:
         if boom is not None:
@@ -1276,7 +1367,12 @@ def test_handle_list_reports_the_root_and_probes_the_page(
         {
             "format": {"duration": "5.04"},
             "streams": [
-                {"codec_type": "video", "width": 1280, "height": 720, "avg_frame_rate": "24/1"},
+                {
+                    "codec_type": "video",
+                    "width": 1280,
+                    "height": 720,
+                    "avg_frame_rate": "24/1",
+                },
                 {"codec_type": "audio", "codec_name": "aac"},
             ],
         },
@@ -1295,7 +1391,9 @@ def test_handle_list_reports_the_root_and_probes_the_page(
     ]
 
 
-def _graph(prompt: str = "a lighthouse at dawn", seed: int = 4611686018427387904) -> str:
+def _graph(
+    prompt: str = "a lighthouse at dawn", seed: int = 4611686018427387904
+) -> str:
     """Build a ComfyUI prompt dump as saved by SaveImage.
 
     Args:
@@ -1348,8 +1446,14 @@ def test_image_dimensions_reads_every_supported_header(tmp_path: Path) -> None:
     cases: dict[str, tuple[bytes, tuple[int, int] | None]] = {
         "a.png": (_png(1024, 768), (1024, 768)),
         "b.jpg": (_jpeg(1920, 1080), (1920, 1080)),
-        "c.gif": (b"GIF89a" + (12).to_bytes(2, "little") + (34).to_bytes(2, "little"), (12, 34)),
-        "d.gif": (b"GIF87a" + (5).to_bytes(2, "little") + (6).to_bytes(2, "little"), (5, 6)),
+        "c.gif": (
+            b"GIF89a" + (12).to_bytes(2, "little") + (34).to_bytes(2, "little"),
+            (12, 34),
+        ),
+        "d.gif": (
+            b"GIF87a" + (5).to_bytes(2, "little") + (6).to_bytes(2, "little"),
+            (5, 6),
+        ),
         "e.webp": (_webp(b"VP8 ", 100, 50), (100, 50)),
         "f.webp": (_webp(b"VP8L", 7, 3), (7, 3)),
         "g.webp": (_webp(b"VP8X", 7, 3), None),
@@ -1448,7 +1552,9 @@ def test_prompt_metadata_survives_a_mangled_graph() -> None:
     assert seed == 90
     assert text.endswith("...")
     assert len(text) == probe.PROMPT_CHARS
-    quiet = json.dumps({"1": {"class_type": "VAEDecode", "inputs": {"prompt": "quiet"}}})
+    quiet = json.dumps(
+        {"1": {"class_type": "VAEDecode", "inputs": {"prompt": "quiet"}}}
+    )
     assert probe.prompt_metadata({"prompt": quiet}) == ("quiet", None)
 
 
@@ -1494,11 +1600,17 @@ def test_video_card_answers_every_question_the_contract_asks(
         "silent - no audio track",
     ]
     probe.clear_cache()
-    _fake_ffprobe(monkeypatch, _video_payload(width="abc", height=True, avg_frame_rate="0"))
+    _fake_ffprobe(
+        monkeypatch, _video_payload(width="abc", height=True, avg_frame_rate="0")
+    )
     assert probe.detail_lines(root, row) == ["5.0 s", "silent - no audio track"]
     probe.clear_cache()
     _fake_ffprobe(monkeypatch, {"streams": [_video_payload().get("streams", [{}])[0]]})
-    assert probe.detail_lines(root, row) == ["1280 x 720", "24 fps", "silent - no audio track"]
+    assert probe.detail_lines(root, row) == [
+        "1280 x 720",
+        "24 fps",
+        "silent - no audio track",
+    ]
     probe.clear_cache()
     _fake_ffprobe(
         monkeypatch,
@@ -1516,7 +1628,9 @@ def test_video_card_answers_every_question_the_contract_asks(
         monkeypatch,
         {
             "format": {"duration": "junk"},
-            "streams": [{"codec_type": "video", "duration": "182", "avg_frame_rate": "24/0"}],
+            "streams": [
+                {"codec_type": "video", "duration": "182", "avg_frame_rate": "24/0"}
+            ],
         },
     )
     assert probe.detail_lines(root, row) == ["3:02", "silent - no audio track"]
@@ -1560,7 +1674,11 @@ def test_audio_card_reports_length_rate_and_the_stamped_tags(
             {
                 "codec_type": "audio",
                 "sample_rate": "44100",
-                "tags": {"artist": "Tagged", "album": "Tagged Album", "title": "Tagged Track"},
+                "tags": {
+                    "artist": "Tagged",
+                    "album": "Tagged Album",
+                    "title": "Tagged Track",
+                },
             },
             {"codec_type": "video"},
         ],
@@ -1582,7 +1700,9 @@ def test_audio_card_reports_length_rate_and_the_stamped_tags(
         "Beatwater - Drift - Drift",
     ]
     probe.clear_cache()
-    _fake_ffprobe(monkeypatch, {"streams": [{"codec_type": "audio", "sample_rate": "48000"}]})
+    _fake_ffprobe(
+        monkeypatch, {"streams": [{"codec_type": "audio", "sample_rate": "48000"}]}
+    )
     assert probe.detail_lines(root, row) == ["48 kHz", "Beatwater - Drift - Drift"]
     (root / "albums" / "drift" / "01 - Drift.mp3.meta.json").unlink()
     probe.clear_cache()
@@ -1611,9 +1731,15 @@ def test_dub_card_names_both_languages_and_the_verdict(
     )
     row = _row("dubs/ep1/voice.wav", "audio")
     _touch(job / "state.json", b'{"source_language": "en", "target_language": "es"}')
-    _touch(job / "qc.json", b'{"ok": false, "checks": [{"level": "fail", "rule": "lip-sync"}]}')
+    _touch(
+        job / "qc.json",
+        b'{"ok": false, "checks": [{"level": "fail", "rule": "lip-sync"}]}',
+    )
     assert probe.detail_lines(root, row) == ["dub: English -> Spanish", "dub QC fail"]
-    _touch(job / "qc.json", b'{"ok": true, "checks": [{"level": "warn", "rule": "loudness"}]}')
+    _touch(
+        job / "qc.json",
+        b'{"ok": true, "checks": [{"level": "warn", "rule": "loudness"}]}',
+    )
     probe.clear_cache()
     assert probe.detail_lines(root, row) == [
         "dub: English -> Spanish",
@@ -1666,7 +1792,10 @@ def test_mesh_card_names_blender_and_the_plate_it_came_from(tmp_path: Path) -> N
     (root / "assets" / "cup.glb.json").unlink()
     _touch(root / "assets" / "cup.json", b'{"image": "C:\\\\plates\\\\hero.jpg"}')
     probe.clear_cache()
-    assert probe.detail_lines(root, _row("assets/cup.glb", "model3d"))[-1] == "from hero.jpg"
+    assert (
+        probe.detail_lines(root, _row("assets/cup.glb", "model3d"))[-1]
+        == "from hero.jpg"
+    )
     _touch(root / "assets" / "cup.json", b'["not", "a", "map"]')
     probe.clear_cache()
     assert len(probe.detail_lines(root, _row("assets/cup.glb", "model3d"))) == 1
@@ -1674,9 +1803,9 @@ def test_mesh_card_names_blender_and_the_plate_it_came_from(tmp_path: Path) -> N
     probe.clear_cache()
     assert len(probe.detail_lines(root, _row("assets/cup.glb", "model3d"))) == 1
     _touch(root / "assets" / "lamp.gltf", b"glTF")
-    assert probe.detail_lines(root, _row("assets/lamp.gltf", "model3d", suffix=".gltf")) == [
-        "GLTF - opens in Blender, no in-browser preview"
-    ]
+    assert probe.detail_lines(
+        root, _row("assets/lamp.gltf", "model3d", suffix=".gltf")
+    ) == ["GLTF - opens in Blender, no in-browser preview"]
 
 
 def test_report_card_renders_the_verdict(tmp_path: Path) -> None:

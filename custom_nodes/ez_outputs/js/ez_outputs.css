@@ -1579,3 +1579,58 @@
   outline: 2px solid var(--p-primary-color, #6ea8fe);
   outline-offset: 2px;
 }
+
+/* App Mode: the rail that carried the tab belongs to the graph view, so the
+ * launcher and the pane are page-level elements with a placement of their own.
+ * The JS carries the anchor, the width, the readable-text properties, and the
+ * edge inline, for the same reason the dock does: this sheet 404s in the
+ * failure that makes the mount matter. */
+.ez-out-app-launch {
+  position: fixed;
+  right: 16px;
+  bottom: 16px;
+  z-index: 1201;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.ez-out-app-launch-btn {
+  appearance: none;
+  border: 1px solid var(--border-color, rgba(255, 255, 255, 0.18));
+  border-radius: 6px;
+  background: var(--comfy-menu-bg, #1e1e1e);
+  color: var(--fg-color, #e8e8e8);
+  padding: 4px 10px;
+  font: 12px/1.4 ui-sans-serif, system-ui, sans-serif;
+  white-space: nowrap;
+  cursor: pointer;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35);
+}
+
+.ez-out-app-launch-btn:hover {
+  background: rgba(255, 255, 255, 0.12);
+}
+
+.ez-out-app-launch-btn:focus-visible {
+  outline: 2px solid var(--p-primary-color, #6ea8fe);
+  outline-offset: 2px;
+}
+
+.ez-out-app-pane {
+  display: none;
+  box-sizing: border-box;
+  flex-direction: column;
+  font: 12px/1.4 ui-sans-serif, system-ui, sans-serif;
+}
+
+.ez-out-app-pane.is-open {
+  display: flex;
+}
+
+.ez-out-app-pane-body {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+}

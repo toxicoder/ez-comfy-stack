@@ -8,7 +8,8 @@ tags: [feedback, github, troubleshooting, studio-ui, safety, cli]
 
 **What's on this page**
 
-- **The Feedback panel** - guided fields, live preview, Enhance with LLM, File on GitHub
+- **The Feedback panel** - guided fields, live preview, Enhance with LLM, File on GitHub, and the
+  App Mode launcher that opens it when the left dock is gone
 - **Where the buttons are** - global, per app, the Outputs explorer, the film board, Check
   models, the load-abort modal
 - **The load-abort modal** - the **Report this error** button on a failed graph load
@@ -43,7 +44,7 @@ When a report is about something you could not get to work, start from
 
 | Surface | Buttons | Where |
 | --- | --- | --- |
-| Feedback panel | **Enhance with LLM**, **File on GitHub**, **Copy markdown** | Left dock, the GitHub tab |
+| Feedback panel | **Enhance with LLM**, **File on GitHub**, **Copy markdown** | Left dock, the GitHub tab; in App Mode the **Feedback** launcher button |
 | Global | **Report a bug**, **Request a feature** | App widgets host, top of the canvas; falls back to a fixed corner bar outside App Mode |
 | Current app | Same two, prefilled with the open app | Same bar, reads the live graph |
 | Outputs explorer | **Report a problem**, **Suggest a feature** | Toolbar, next to Refresh |
@@ -66,6 +67,13 @@ bottom-right corner; it never opens a modal over a running Queues.
 Open **Feedback** from the left dock (the GitHub tab) when you want to write a report
 rather than hand over a failure. It registers as a sidebar tab only when the frontend
 supports them; the buttons elsewhere on this page file the same report on any frontend.
+
+App Mode replaces the node canvas with a widget form and takes the left dock with it, so
+the panel also mounts a launcher button and a pane of its own while that form is on the
+page: the button opens the pane and closes it again, and the pane is the same guided form
+the tab renders, **Enhance with LLM** and **File on GitHub** wired the same way. In graph
+view the panel mounts neither, because the sidebar tab is already there. See
+[ComfyUI Apps](../studio-apps.mdx#side-panels-in-app-mode).
 
 - **Bug or Feature** - the toggle changes the guided fields, the label, and the body
   headings. A bug asks for **What happened**, **Steps**, **Expected**, **Actual**. A

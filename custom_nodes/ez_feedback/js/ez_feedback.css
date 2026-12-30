@@ -360,3 +360,71 @@
   flex: 0 0 auto;
   vertical-align: -2px;
 }
+
+/* Feedback in App Mode: the launcher and the pane that stand in for the
+ * sidebar rail App Mode drops. Both are hand-placed, so neither adds a
+ * stacking level of its own. */
+
+.ez-fb-app-launch {
+  --ez-fb-fg: var(--fg-color, #e8e8e8);
+  --ez-fb-bg: var(--comfy-menu-bg, #24272e);
+  --ez-fb-border: var(--border-color, rgba(255, 255, 255, 0.16));
+  --ez-fb-accent: var(--p-primary-color, #6ea8fe);
+  position: fixed;
+  right: 16px;
+  top: 56px;
+  font: 12px/1.4 ui-sans-serif, system-ui, sans-serif;
+}
+
+.ez-fb-app-launch-btn {
+  padding: 4px 10px;
+  border: 1px solid var(--ez-fb-border, rgba(255, 255, 255, 0.16));
+  border-radius: 8px;
+  background: var(--ez-fb-bg, #24272e);
+  color: var(--ez-fb-fg, #e8e8e8);
+  font: inherit;
+  cursor: pointer;
+}
+
+.ez-fb-app-launch-btn:hover {
+  border-color: var(--ez-fb-accent, #6ea8fe);
+}
+
+.ez-fb-app-launch-btn:focus-visible {
+  outline: 2px solid var(--ez-fb-accent, #6ea8fe);
+  outline-offset: 2px;
+}
+
+.ez-fb-app-pane {
+  --ez-fb-fg: var(--fg-color, #e8e8e8);
+  --ez-fb-bg: var(--comfy-menu-bg, #24272e);
+  --ez-fb-border: var(--border-color, rgba(255, 255, 255, 0.16));
+  box-sizing: border-box;
+  overflow: auto;
+  border: 1px solid var(--ez-fb-border, rgba(255, 255, 255, 0.14));
+  border-radius: 12px;
+  background: var(--ez-fb-bg, #14161b);
+  color: var(--ez-fb-fg, #e8e8e8);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+}
+
+/* Filled, the pane is .ez-fb-panel, whose display:flex outranks the user agent
+ * rule for [hidden]: the closed state is stated here instead. */
+.ez-fb-app-pane[hidden] {
+  display: none;
+}
+
+/* Left-anchored under the header, the anchor the Outputs dock settled on: the
+ * tab this stands in for lives in the sidebar rail, so the pane it falls back
+ * to reads as a dock column, not as a popover in a corner of the canvas. */
+.ez-fb-app-pane-fixed {
+  position: fixed;
+  left: 16px;
+  top: 56px;
+  bottom: 16px;
+  width: min(420px, 92vw);
+}
+
+.ez-fb-app-pane-inline {
+  margin: 8px 0;
+}
