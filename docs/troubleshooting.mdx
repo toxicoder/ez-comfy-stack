@@ -254,8 +254,11 @@ The **Detail** row (`EZQuality`) offers three rungs - **Draft**, **Standard** (t
 ## Cutout (EZCutout)
 
 **Cutout (BiRefNet)** (`EZCutout`) mattes one character or object out of a photo so an image-to-3D App gets a clean
-subject: **photos/cutout** prints the composited still (`ez_cutout`) and the alpha matte (`ez_cutout_matte`), then
-hands off to **photos/multi-view** and **3d/hero-from-photos**. **photos/background-removal** is the same node on the
+subject. **3d/trellis2** runs it in-canvas: the cut sits between `EZUnloadModels` and `Trellis2Conditioning`, so the
+structure stage meshes the character instead of the room behind it, and **Backdrop** / **Dilate** / **Feather** are
+App inputs on that canvas. **photos/cutout** prints the composited still (`ez_cutout`) and the alpha matte
+(`ez_cutout_matte`), then hands off to **photos/multi-view** and **3d/hero-from-photos**.
+**photos/background-removal** is the same node on the
 other job: it lifts the subject out as an asset the other Apps reuse, printing `ez_bgremove` (real alpha only under
 **Backdrop** `transparent`) beside `ez_bgremove_matte`. The BiRefNet pack is opt-in, the model is loaded on
 the CPU, and every failure path is fail-soft: the untouched photo still prints and the card status line names the

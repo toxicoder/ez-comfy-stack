@@ -1,8 +1,8 @@
 {
   "id": "trellis2",
-  "revision": 4,
-  "last_node_id": 25,
-  "last_link_id": 41,
+  "revision": 5,
+  "last_node_id": 26,
+  "last_link_id": 42,
   "nodes": [
     {
       "id": 1,
@@ -25,7 +25,7 @@
         "cnr_id": "comfy-core"
       },
       "widgets_values": [
-        "## 3d/trellis2\n\nKlein still -> native TRELLIS.2 INT8 mesh (Comfy core nodes).\n\n```bash\nbazelisk run //:manage -- download-3d --tier trellis2\nbazelisk run //:manage -- occupancy enter trellis --yes\n```\n\nLoadImage: a Klein still (`ez_still_*.png` or a clay plate). OccupancyGate -> EZUnloadModels first.\nUNET: `trellis_2_int8_convrot.safetensors`. CLIP vision: `dino_v3_vit_l.safetensors` (DINOv3 license, opt-in pack).\nUpsample `target_resolution` is an int and ComfyUI only accepts 1024-2048 in steps of 128; this lab\ngraph runs the 1024 floor. Structure decode stays at 32. MeshToFile3D only converts in memory, so\nSaveGLB is the node that writes `output/assets/objects/_lab-trellis2/mesh_NNNNN_.glb`.\nTRELLIS-only canvas. Do not mint an Asset Bible row from this graph.\n\nDINOv3 is Meta's custom commercial-friendly license - not Apache. MIT TRELLIS weights without DINOv3 cannot Queue.\n\nOccupancy: trellis - stop Blender desk, LTX, Wan, Klein denoise. One GB10 job.\n\nHandoff: 3d/prop-variants. Load that graph next - the output is its input.\n"
+        "## 3d/trellis2\n\nKlein still -> native TRELLIS.2 INT8 mesh (Comfy core nodes).\n\n```bash\nbazelisk run //:manage -- download-3d --tier trellis2\nbazelisk run //:manage -- download-3d run --tier birefnet\nbazelisk run //:manage -- occupancy enter trellis --yes\n```\n\nLoadImage: a Klein still (`ez_still_*.png` or a clay plate). OccupancyGate -> EZUnloadModels -> EZCutout first.\nEZCutout (BiRefNet) cuts the character out of its backdrop before the still is conditioned, so the\nstructure stage meshes the subject instead of the room behind it. Backdrop ships `white`: a plate\ngoing to the mesh printer wants a painted colour, and `transparent` is the one pick that writes real\nalpha, which nothing downstream here consumes. Dilate 6 and Feather 4 keep hair and fur off the\nmatte edge. One subject per Queue is the contract - BiRefNet answers with one focal thing, so a\ngroup shot or a subject the tone of its wall wants a crop or a reshoot first.\nThe cut is opt-in and fails soft: `birefnet` is not a default download, and with no weights on disk,\na missing `timm` / `kornia` / `einops` / `transformers`, or `EZ_CUTOUT=0` the node hands back the\nuntouched still and says `no cutout model: image passed through` on the node. Queue without the pack\nand you get the old behaviour, background welded to the mesh and all.\nUNET: `trellis_2_int8_convrot.safetensors`. CLIP vision: `dino_v3_vit_l.safetensors` (DINOv3 license, opt-in pack).\nUpsample `target_resolution` is an int and ComfyUI only accepts 1024-2048 in steps of 128; this lab\ngraph runs the 1024 floor. Structure decode stays at 32. MeshToFile3D only converts in memory, so\nSaveGLB is the node that writes `output/assets/objects/_lab-trellis2/mesh_NNNNN_.glb`.\nTRELLIS-only canvas. Do not mint an Asset Bible row from this graph.\n\nDINOv3 is Meta's custom commercial-friendly license - not Apache. MIT TRELLIS weights without DINOv3 cannot Queue.\n\nOccupancy: trellis - stop Blender desk, LTX, Wan, Klein denoise. One GB10 job.\n\nHandoff: 3d/prop-variants. Load that graph next - the output is its input.\n"
       ],
       "title": "Operator note"
     },
@@ -49,7 +49,7 @@
           "name": "IMAGE",
           "type": "IMAGE",
           "links": [
-            41
+            42
           ],
           "slot_index": 0
         },
@@ -109,6 +109,90 @@
       "title": "Unload models (pass IMAGE)"
     },
     {
+      "id": 23,
+      "type": "EZCutout",
+      "pos": [
+        1124,
+        908
+      ],
+      "size": [
+        300,
+        150
+      ],
+      "flags": {},
+      "order": 22,
+      "mode": 0,
+      "inputs": [
+        {
+          "name": "image",
+          "type": "IMAGE",
+          "link": 2
+        },
+        {
+          "name": "backdrop",
+          "type": "COMBO",
+          "link": null,
+          "widget": {
+            "name": "backdrop"
+          }
+        },
+        {
+          "name": "dilate",
+          "type": "INT",
+          "link": null,
+          "widget": {
+            "name": "dilate"
+          }
+        },
+        {
+          "name": "feather",
+          "type": "INT",
+          "link": null,
+          "widget": {
+            "name": "feather"
+          }
+        }
+      ],
+      "outputs": [
+        {
+          "name": "image",
+          "type": "IMAGE",
+          "links": [
+            3
+          ],
+          "slot_index": 0
+        },
+        {
+          "name": "matte",
+          "type": "IMAGE",
+          "links": [],
+          "slot_index": 1
+        },
+        {
+          "name": "mask",
+          "type": "MASK",
+          "links": [],
+          "slot_index": 2
+        },
+        {
+          "name": "save_mask",
+          "type": "MASK",
+          "links": [],
+          "slot_index": 3
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "EZCutout",
+        "cnr_id": "comfy-core"
+      },
+      "widgets_values": [
+        "white",
+        6,
+        4
+      ],
+      "title": "BiRefNet cutout"
+    },
+    {
       "id": 4,
       "type": "CLIPVisionLoader",
       "pos": [
@@ -128,7 +212,7 @@
           "name": "CLIP_VISION",
           "type": "CLIP_VISION",
           "links": [
-            3
+            4
           ],
           "slot_index": 0
         }
@@ -162,10 +246,10 @@
           "name": "MODEL",
           "type": "MODEL",
           "links": [
-            4,
-            13,
-            21,
-            30
+            5,
+            14,
+            22,
+            31
           ],
           "slot_index": 0
         }
@@ -200,9 +284,9 @@
           "name": "VAE",
           "type": "VAE",
           "links": [
-            9,
-            20,
-            26
+            10,
+            21,
+            27
           ],
           "slot_index": 0
         }
@@ -236,7 +320,7 @@
           "name": "VAE",
           "type": "VAE",
           "links": [
-            35
+            36
           ],
           "slot_index": 0
         }
@@ -268,12 +352,12 @@
         {
           "name": "clip_vision_model",
           "type": "CLIP_VISION",
-          "link": 3
+          "link": 4
         },
         {
           "name": "image",
           "type": "IMAGE",
-          "link": 2
+          "link": 3
         }
       ],
       "outputs": [
@@ -281,8 +365,8 @@
           "name": "positive",
           "type": "CONDITIONING",
           "links": [
-            5,
-            10
+            6,
+            11
           ],
           "slot_index": 0
         },
@@ -290,8 +374,8 @@
           "name": "negative",
           "type": "CONDITIONING",
           "links": [
-            6,
-            11
+            7,
+            12
           ],
           "slot_index": 0
         }
@@ -323,7 +407,7 @@
           "name": "LATENT",
           "type": "LATENT",
           "links": [
-            7
+            8
           ],
           "slot_index": 0
         }
@@ -342,7 +426,7 @@
       "type": "KSampler",
       "pos": [
         1124,
-        908
+        1130
       ],
       "size": [
         280,
@@ -355,22 +439,22 @@
         {
           "name": "model",
           "type": "MODEL",
-          "link": 4
+          "link": 5
         },
         {
           "name": "positive",
           "type": "CONDITIONING",
-          "link": 5
+          "link": 6
         },
         {
           "name": "negative",
           "type": "CONDITIONING",
-          "link": 6
+          "link": 7
         },
         {
           "name": "latent_image",
           "type": "LATENT",
-          "link": 7
+          "link": 8
         }
       ],
       "outputs": [
@@ -378,7 +462,7 @@
           "name": "LATENT",
           "type": "LATENT",
           "links": [
-            8
+            9
           ],
           "slot_index": 0
         }
@@ -402,7 +486,7 @@
       "id": 11,
       "type": "VaeDecodeStructureTrellis2",
       "pos": [
-        1452,
+        1472,
         604
       ],
       "size": [
@@ -416,12 +500,12 @@
         {
           "name": "samples",
           "type": "LATENT",
-          "link": 8
+          "link": 9
         },
         {
           "name": "vae",
           "type": "VAE",
-          "link": 9
+          "link": 10
         }
       ],
       "outputs": [
@@ -429,7 +513,7 @@
           "name": "voxel",
           "type": "VOXEL",
           "links": [
-            12
+            13
           ],
           "slot_index": 0
         }
@@ -447,7 +531,7 @@
       "id": 12,
       "type": "Trellis2ShapeStage",
       "pos": [
-        1452,
+        1472,
         766
       ],
       "size": [
@@ -461,31 +545,22 @@
         {
           "name": "positive",
           "type": "CONDITIONING",
-          "link": 10
+          "link": 11
         },
         {
           "name": "negative",
           "type": "CONDITIONING",
-          "link": 11
+          "link": 12
         },
         {
           "name": "voxel",
           "type": "VOXEL",
-          "link": 12
+          "link": 13
         }
       ],
       "outputs": [
         {
           "name": "positive",
-          "type": "CONDITIONING",
-          "links": [
-            14,
-            17
-          ],
-          "slot_index": 0
-        },
-        {
-          "name": "negative",
           "type": "CONDITIONING",
           "links": [
             15,
@@ -494,10 +569,19 @@
           "slot_index": 0
         },
         {
+          "name": "negative",
+          "type": "CONDITIONING",
+          "links": [
+            16,
+            19
+          ],
+          "slot_index": 0
+        },
+        {
           "name": "LATENT",
           "type": "LATENT",
           "links": [
-            16
+            17
           ],
           "slot_index": 0
         }
@@ -514,7 +598,7 @@
       "type": "KSampler",
       "pos": [
         1124,
-        1250
+        1472
       ],
       "size": [
         280,
@@ -527,22 +611,22 @@
         {
           "name": "model",
           "type": "MODEL",
-          "link": 13
+          "link": 14
         },
         {
           "name": "positive",
           "type": "CONDITIONING",
-          "link": 14
+          "link": 15
         },
         {
           "name": "negative",
           "type": "CONDITIONING",
-          "link": 15
+          "link": 16
         },
         {
           "name": "latent_image",
           "type": "LATENT",
-          "link": 16
+          "link": 17
         }
       ],
       "outputs": [
@@ -550,7 +634,7 @@
           "name": "LATENT",
           "type": "LATENT",
           "links": [
-            19
+            20
           ],
           "slot_index": 0
         }
@@ -574,7 +658,7 @@
       "id": 14,
       "type": "Trellis2UpsampleStage",
       "pos": [
-        1452,
+        1472,
         918
       ],
       "size": [
@@ -588,36 +672,27 @@
         {
           "name": "positive",
           "type": "CONDITIONING",
-          "link": 17
+          "link": 18
         },
         {
           "name": "negative",
           "type": "CONDITIONING",
-          "link": 18
+          "link": 19
         },
         {
           "name": "shape_latent",
           "type": "LATENT",
-          "link": 19
+          "link": 20
         },
         {
           "name": "vae",
           "type": "VAE",
-          "link": 20
+          "link": 21
         }
       ],
       "outputs": [
         {
           "name": "positive",
-          "type": "CONDITIONING",
-          "links": [
-            22,
-            27
-          ],
-          "slot_index": 0
-        },
-        {
-          "name": "negative",
           "type": "CONDITIONING",
           "links": [
             23,
@@ -626,10 +701,19 @@
           "slot_index": 0
         },
         {
+          "name": "negative",
+          "type": "CONDITIONING",
+          "links": [
+            24,
+            29
+          ],
+          "slot_index": 0
+        },
+        {
           "name": "LATENT",
           "type": "LATENT",
           "links": [
-            24
+            25
           ],
           "slot_index": 0
         }
@@ -648,7 +732,7 @@
       "type": "KSampler",
       "pos": [
         1124,
-        1592
+        1814
       ],
       "size": [
         280,
@@ -661,22 +745,22 @@
         {
           "name": "model",
           "type": "MODEL",
-          "link": 21
+          "link": 22
         },
         {
           "name": "positive",
           "type": "CONDITIONING",
-          "link": 22
+          "link": 23
         },
         {
           "name": "negative",
           "type": "CONDITIONING",
-          "link": 23
+          "link": 24
         },
         {
           "name": "latent_image",
           "type": "LATENT",
-          "link": 24
+          "link": 25
         }
       ],
       "outputs": [
@@ -684,8 +768,8 @@
           "name": "LATENT",
           "type": "LATENT",
           "links": [
-            25,
-            29
+            26,
+            30
           ],
           "slot_index": 0
         }
@@ -709,7 +793,7 @@
       "id": 16,
       "type": "VaeDecodeShapeTrellis",
       "pos": [
-        1452,
+        1472,
         1120
       ],
       "size": [
@@ -723,12 +807,12 @@
         {
           "name": "samples",
           "type": "LATENT",
-          "link": 25
+          "link": 26
         },
         {
           "name": "vae",
           "type": "VAE",
-          "link": 26
+          "link": 27
         }
       ],
       "outputs": [
@@ -736,7 +820,7 @@
           "name": "mesh",
           "type": "MESH",
           "links": [
-            37
+            38
           ],
           "slot_index": 0
         },
@@ -744,7 +828,7 @@
           "name": "shape_subdivides",
           "type": "SHAPE_SUBDIVIDES",
           "links": [
-            36
+            37
           ],
           "slot_index": 0
         }
@@ -760,7 +844,7 @@
       "id": 17,
       "type": "Trellis2TextureStage",
       "pos": [
-        1452,
+        1472,
         1272
       ],
       "size": [
@@ -774,17 +858,17 @@
         {
           "name": "positive",
           "type": "CONDITIONING",
-          "link": 27
+          "link": 28
         },
         {
           "name": "negative",
           "type": "CONDITIONING",
-          "link": 28
+          "link": 29
         },
         {
           "name": "shape_latent",
           "type": "LATENT",
-          "link": 29
+          "link": 30
         }
       ],
       "outputs": [
@@ -792,7 +876,7 @@
           "name": "positive",
           "type": "CONDITIONING",
           "links": [
-            31
+            32
           ],
           "slot_index": 0
         },
@@ -800,7 +884,7 @@
           "name": "negative",
           "type": "CONDITIONING",
           "links": [
-            32
+            33
           ],
           "slot_index": 0
         },
@@ -808,7 +892,7 @@
           "name": "LATENT",
           "type": "LATENT",
           "links": [
-            33
+            34
           ],
           "slot_index": 0
         }
@@ -825,7 +909,7 @@
       "type": "KSampler",
       "pos": [
         1124,
-        1934
+        2156
       ],
       "size": [
         280,
@@ -838,22 +922,22 @@
         {
           "name": "model",
           "type": "MODEL",
-          "link": 30
+          "link": 31
         },
         {
           "name": "positive",
           "type": "CONDITIONING",
-          "link": 31
+          "link": 32
         },
         {
           "name": "negative",
           "type": "CONDITIONING",
-          "link": 32
+          "link": 33
         },
         {
           "name": "latent_image",
           "type": "LATENT",
-          "link": 33
+          "link": 34
         }
       ],
       "outputs": [
@@ -861,7 +945,7 @@
           "name": "LATENT",
           "type": "LATENT",
           "links": [
-            34
+            35
           ],
           "slot_index": 0
         }
@@ -885,7 +969,7 @@
       "id": 19,
       "type": "VaeDecodeTextureTrellis",
       "pos": [
-        1452,
+        1472,
         1444
       ],
       "size": [
@@ -899,17 +983,17 @@
         {
           "name": "samples",
           "type": "LATENT",
-          "link": 34
+          "link": 35
         },
         {
           "name": "vae",
           "type": "VAE",
-          "link": 35
+          "link": 36
         },
         {
           "name": "shape_subdivides",
           "type": "SHAPE_SUBDIVIDES",
-          "link": 36
+          "link": 37
         }
       ],
       "outputs": [
@@ -917,7 +1001,7 @@
           "name": "voxel_colors",
           "type": "VOXEL",
           "links": [
-            38
+            39
           ],
           "slot_index": 0
         }
@@ -933,7 +1017,7 @@
       "id": 20,
       "type": "PaintMesh",
       "pos": [
-        1452,
+        1472,
         1616
       ],
       "size": [
@@ -947,12 +1031,12 @@
         {
           "name": "mesh",
           "type": "MESH",
-          "link": 37
+          "link": 38
         },
         {
           "name": "voxel_colors",
           "type": "VOXEL",
-          "link": 38
+          "link": 39
         }
       ],
       "outputs": [
@@ -960,7 +1044,7 @@
           "name": "mesh",
           "type": "MESH",
           "links": [
-            39
+            40
           ],
           "slot_index": 0
         }
@@ -976,7 +1060,7 @@
       "id": 21,
       "type": "MeshToFile3D",
       "pos": [
-        1452,
+        1472,
         1768
       ],
       "size": [
@@ -990,7 +1074,7 @@
         {
           "name": "mesh",
           "type": "MESH",
-          "link": 39
+          "link": 40
         }
       ],
       "outputs": [
@@ -998,7 +1082,7 @@
           "name": "model_3d",
           "type": "FILE_3D_GLB",
           "links": [
-            40
+            41
           ],
           "slot_index": 0
         }
@@ -1014,7 +1098,7 @@
       "id": 22,
       "type": "SaveGLB",
       "pos": [
-        1452,
+        1472,
         1900
       ],
       "size": [
@@ -1028,7 +1112,7 @@
         {
           "name": "mesh",
           "type": "FILE_3D_GLB",
-          "link": 40
+          "link": 41
         }
       ],
       "outputs": [],
@@ -1042,7 +1126,46 @@
       "title": "Save GLB"
     },
     {
-      "id": 23,
+      "id": 24,
+      "type": "EZDCCOccupancyGate",
+      "pos": [
+        448,
+        990
+      ],
+      "size": [
+        280,
+        90
+      ],
+      "flags": {},
+      "order": 24,
+      "mode": 0,
+      "inputs": [
+        {
+          "name": "image",
+          "type": "IMAGE",
+          "link": 42
+        }
+      ],
+      "outputs": [
+        {
+          "name": "image",
+          "type": "IMAGE",
+          "links": [
+            1
+          ],
+          "slot_index": 0
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "EZDCCOccupancyGate"
+      },
+      "widgets_values": [
+        "trellis"
+      ],
+      "title": "Occupancy gate (trellis)"
+    },
+    {
+      "id": 25,
       "type": "EZQuality",
       "pos": [
         1176,
@@ -1073,7 +1196,7 @@
       "title": "Detail"
     },
     {
-      "id": 24,
+      "id": 26,
       "type": "EZModelCheck",
       "pos": [
         808,
@@ -1095,51 +1218,12 @@
         "Click Check models. Queue does not run this node."
       ],
       "title": "Check models"
-    },
-    {
-      "id": 25,
-      "type": "EZDCCOccupancyGate",
-      "pos": [
-        448,
-        990
-      ],
-      "size": [
-        280,
-        90
-      ],
-      "flags": {},
-      "order": 25,
-      "mode": 0,
-      "inputs": [
-        {
-          "name": "image",
-          "type": "IMAGE",
-          "link": 41
-        }
-      ],
-      "outputs": [
-        {
-          "name": "image",
-          "type": "IMAGE",
-          "links": [
-            1
-          ],
-          "slot_index": 0
-        }
-      ],
-      "properties": {
-        "Node name for S&R": "EZDCCOccupancyGate"
-      },
-      "widgets_values": [
-        "trellis"
-      ],
-      "title": "Occupancy gate (trellis)"
     }
   ],
   "links": [
     [
       1,
-      25,
+      24,
       0,
       3,
       0,
@@ -1149,12 +1233,20 @@
       2,
       3,
       0,
+      23,
+      0,
+      "IMAGE"
+    ],
+    [
+      3,
+      23,
+      0,
       8,
       1,
       "IMAGE"
     ],
     [
-      3,
+      4,
       4,
       0,
       8,
@@ -1162,7 +1254,7 @@
       "CLIP_VISION"
     ],
     [
-      4,
+      5,
       5,
       0,
       10,
@@ -1170,7 +1262,7 @@
       "MODEL"
     ],
     [
-      5,
+      6,
       8,
       0,
       10,
@@ -1178,7 +1270,7 @@
       "CONDITIONING"
     ],
     [
-      6,
+      7,
       8,
       1,
       10,
@@ -1186,7 +1278,7 @@
       "CONDITIONING"
     ],
     [
-      7,
+      8,
       9,
       0,
       10,
@@ -1194,7 +1286,7 @@
       "LATENT"
     ],
     [
-      8,
+      9,
       10,
       0,
       11,
@@ -1202,7 +1294,7 @@
       "LATENT"
     ],
     [
-      9,
+      10,
       6,
       0,
       11,
@@ -1210,23 +1302,23 @@
       "VAE"
     ],
     [
-      10,
-      8,
-      0,
-      12,
-      0,
-      "CONDITIONING"
-    ],
-    [
       11,
       8,
+      0,
+      12,
+      0,
+      "CONDITIONING"
+    ],
+    [
+      12,
+      8,
       1,
       12,
       1,
       "CONDITIONING"
     ],
     [
-      12,
+      13,
       11,
       0,
       12,
@@ -1234,7 +1326,7 @@
       "VOXEL"
     ],
     [
-      13,
+      14,
       5,
       0,
       13,
@@ -1242,7 +1334,7 @@
       "MODEL"
     ],
     [
-      14,
+      15,
       12,
       0,
       13,
@@ -1250,7 +1342,7 @@
       "CONDITIONING"
     ],
     [
-      15,
+      16,
       12,
       1,
       13,
@@ -1258,7 +1350,7 @@
       "CONDITIONING"
     ],
     [
-      16,
+      17,
       12,
       2,
       13,
@@ -1266,23 +1358,23 @@
       "LATENT"
     ],
     [
-      17,
-      12,
-      0,
-      14,
-      0,
-      "CONDITIONING"
-    ],
-    [
       18,
       12,
-      1,
+      0,
       14,
-      1,
+      0,
       "CONDITIONING"
     ],
     [
       19,
+      12,
+      1,
+      14,
+      1,
+      "CONDITIONING"
+    ],
+    [
+      20,
       13,
       0,
       14,
@@ -1290,7 +1382,7 @@
       "LATENT"
     ],
     [
-      20,
+      21,
       6,
       0,
       14,
@@ -1298,7 +1390,7 @@
       "VAE"
     ],
     [
-      21,
+      22,
       5,
       0,
       15,
@@ -1306,31 +1398,31 @@
       "MODEL"
     ],
     [
-      22,
+      23,
       14,
       0,
       15,
       1,
-      "CONDITIONING"
-    ],
-    [
-      23,
-      14,
-      1,
-      15,
-      2,
       "CONDITIONING"
     ],
     [
       24,
       14,
+      1,
+      15,
+      2,
+      "CONDITIONING"
+    ],
+    [
+      25,
+      14,
       2,
       15,
       3,
       "LATENT"
     ],
     [
-      25,
+      26,
       15,
       0,
       16,
@@ -1338,7 +1430,7 @@
       "LATENT"
     ],
     [
-      26,
+      27,
       6,
       0,
       16,
@@ -1346,23 +1438,23 @@
       "VAE"
     ],
     [
-      27,
-      14,
-      0,
-      17,
-      0,
-      "CONDITIONING"
-    ],
-    [
       28,
       14,
-      1,
+      0,
       17,
-      1,
+      0,
       "CONDITIONING"
     ],
     [
       29,
+      14,
+      1,
+      17,
+      1,
+      "CONDITIONING"
+    ],
+    [
+      30,
       15,
       0,
       17,
@@ -1370,7 +1462,7 @@
       "LATENT"
     ],
     [
-      30,
+      31,
       5,
       0,
       18,
@@ -1378,7 +1470,7 @@
       "MODEL"
     ],
     [
-      31,
+      32,
       17,
       0,
       18,
@@ -1386,7 +1478,7 @@
       "CONDITIONING"
     ],
     [
-      32,
+      33,
       17,
       1,
       18,
@@ -1394,7 +1486,7 @@
       "CONDITIONING"
     ],
     [
-      33,
+      34,
       17,
       2,
       18,
@@ -1402,7 +1494,7 @@
       "LATENT"
     ],
     [
-      34,
+      35,
       18,
       0,
       19,
@@ -1410,7 +1502,7 @@
       "LATENT"
     ],
     [
-      35,
+      36,
       7,
       0,
       19,
@@ -1418,7 +1510,7 @@
       "VAE"
     ],
     [
-      36,
+      37,
       16,
       1,
       19,
@@ -1426,7 +1518,7 @@
       "SHAPE_SUBDIVIDES"
     ],
     [
-      37,
+      38,
       16,
       0,
       20,
@@ -1434,7 +1526,7 @@
       "MESH"
     ],
     [
-      38,
+      39,
       19,
       0,
       20,
@@ -1442,7 +1534,7 @@
       "VOXEL"
     ],
     [
-      39,
+      40,
       20,
       0,
       21,
@@ -1450,7 +1542,7 @@
       "MESH"
     ],
     [
-      40,
+      41,
       21,
       0,
       22,
@@ -1458,10 +1550,10 @@
       "FILE_3D_GLB"
     ],
     [
-      41,
+      42,
       2,
       0,
-      25,
+      24,
       0,
       "IMAGE"
     ]
@@ -1538,8 +1630,8 @@
       "bounding": [
         1104,
         532,
-        320,
-        1716
+        340,
+        1938
       ],
       "color": "#3f789e",
       "font_size": 24,
@@ -1549,7 +1641,7 @@
       "id": 7,
       "title": "OUTPUT",
       "bounding": [
-        1432,
+        1452,
         532,
         340,
         1492
@@ -1561,7 +1653,7 @@
   ],
   "config": {},
   "extra": {
-    "lab_note": "## 3d/trellis2\n\nKlein still -> native TRELLIS.2 INT8 mesh (Comfy core nodes).\n\n```bash\nbazelisk run //:manage -- download-3d --tier trellis2\nbazelisk run //:manage -- occupancy enter trellis --yes\n```\n\nLoadImage: a Klein still (`ez_still_*.png` or a clay plate). OccupancyGate -> EZUnloadModels first.\nUNET: `trellis_2_int8_convrot.safetensors`. CLIP vision: `dino_v3_vit_l.safetensors` (DINOv3 license, opt-in pack).\nUpsample `target_resolution` is an int and ComfyUI only accepts 1024-2048 in steps of 128; this lab\ngraph runs the 1024 floor. Structure decode stays at 32. MeshToFile3D only converts in memory, so\nSaveGLB is the node that writes `output/assets/objects/_lab-trellis2/mesh_NNNNN_.glb`.\nTRELLIS-only canvas. Do not mint an Asset Bible row from this graph.\n\nDINOv3 is Meta's custom commercial-friendly license - not Apache. MIT TRELLIS weights without DINOv3 cannot Queue.\n\nOccupancy: trellis - stop Blender desk, LTX, Wan, Klein denoise. One GB10 job.\n\nHandoff: 3d/prop-variants. Load that graph next - the output is its input.\n",
+    "lab_note": "## 3d/trellis2\n\nKlein still -> native TRELLIS.2 INT8 mesh (Comfy core nodes).\n\n```bash\nbazelisk run //:manage -- download-3d --tier trellis2\nbazelisk run //:manage -- download-3d run --tier birefnet\nbazelisk run //:manage -- occupancy enter trellis --yes\n```\n\nLoadImage: a Klein still (`ez_still_*.png` or a clay plate). OccupancyGate -> EZUnloadModels -> EZCutout first.\nEZCutout (BiRefNet) cuts the character out of its backdrop before the still is conditioned, so the\nstructure stage meshes the subject instead of the room behind it. Backdrop ships `white`: a plate\ngoing to the mesh printer wants a painted colour, and `transparent` is the one pick that writes real\nalpha, which nothing downstream here consumes. Dilate 6 and Feather 4 keep hair and fur off the\nmatte edge. One subject per Queue is the contract - BiRefNet answers with one focal thing, so a\ngroup shot or a subject the tone of its wall wants a crop or a reshoot first.\nThe cut is opt-in and fails soft: `birefnet` is not a default download, and with no weights on disk,\na missing `timm` / `kornia` / `einops` / `transformers`, or `EZ_CUTOUT=0` the node hands back the\nuntouched still and says `no cutout model: image passed through` on the node. Queue without the pack\nand you get the old behaviour, background welded to the mesh and all.\nUNET: `trellis_2_int8_convrot.safetensors`. CLIP vision: `dino_v3_vit_l.safetensors` (DINOv3 license, opt-in pack).\nUpsample `target_resolution` is an int and ComfyUI only accepts 1024-2048 in steps of 128; this lab\ngraph runs the 1024 floor. Structure decode stays at 32. MeshToFile3D only converts in memory, so\nSaveGLB is the node that writes `output/assets/objects/_lab-trellis2/mesh_NNNNN_.glb`.\nTRELLIS-only canvas. Do not mint an Asset Bible row from this graph.\n\nDINOv3 is Meta's custom commercial-friendly license - not Apache. MIT TRELLIS weights without DINOv3 cannot Queue.\n\nOccupancy: trellis - stop Blender desk, LTX, Wan, Klein denoise. One GB10 job.\n\nHandoff: 3d/prop-variants. Load that graph next - the output is its input.\n",
     "lab_profile": "3d/trellis2",
     "lab_description": "Klein still to native TRELLIS.2 INT8 mesh. Upsample 1024. TRELLIS-only.",
     "lab_trellis": {
@@ -1588,15 +1680,39 @@
           "image",
           {
             "label": "Klein still",
-            "description": "Still already in input/ (the container inputs folder). The one plate this asset is printed from - pick the cleanest view you have."
+            "description": "Still already in input/ (the container inputs folder). The one plate this asset is printed from - pick the cleanest view you have. One subject per Queue: the cut keeps one focal thing."
           }
         ],
         [
-          23,
+          25,
           "quality",
           {
             "label": "Detail",
             "description": "draft is a quick look. standard is what this App ships tuned for. final is the best this App's own stack can do. A rung never changes size and never leaves this App's model stack. The caption names the steps, CFG, weights, and license Queue actually sends."
+          }
+        ],
+        [
+          23,
+          "backdrop",
+          {
+            "label": "Backdrop",
+            "description": "What the cut character sits on. White is the pick for a mesh printer: a flat colour the structure stage reads as nothing. transparent is the one value that writes real alpha and this graph has no node to consume it."
+          }
+        ],
+        [
+          23,
+          "dilate",
+          {
+            "label": "Dilate",
+            "description": "Pixels grown past the matte edge so hair and fur survive the cut. Clamped 0-32; this graph ships 6."
+          }
+        ],
+        [
+          23,
+          "feather",
+          {
+            "label": "Feather",
+            "description": "Soft-edge width in pixels so the rim is not a hard cut. Clamped 0-32; this graph ships 4."
           }
         ]
       ],
