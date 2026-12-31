@@ -1,10 +1,10 @@
 ---
-title: "business/ecommerce/table-unbox-av"
+title: "Business - Ecommerce Table Unbox AV"
 description: "Table unbox AV ~5 s"
 tags: [workflows, generated, comfyui, business]
 ---
 
-# business/ecommerce/table-unbox-av
+# Business - Ecommerce Table Unbox AV
 
 **What's on this page**
 

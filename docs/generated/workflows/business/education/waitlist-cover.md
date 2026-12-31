@@ -1,10 +1,10 @@
 ---
-title: "business/education/waitlist-cover"
+title: "Business - Education Waitlist Cover"
 description: "Silent waitlist cover 9:16"
 tags: [workflows, generated, comfyui, business]
 ---
 
-# business/education/waitlist-cover
+# Business - Education Waitlist Cover
 
 **What's on this page**
 

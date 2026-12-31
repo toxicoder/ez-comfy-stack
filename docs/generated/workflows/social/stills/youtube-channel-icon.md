@@ -1,10 +1,10 @@
 ---
-title: "social/stills/youtube-channel-icon"
+title: "Social - Stills Youtube Channel Icon"
 description: "YouTube channel icon, circle-safe 1:1"
 tags: [workflows, generated, comfyui, social]
 ---
 
-# social/stills/youtube-channel-icon
+# Social - Stills Youtube Channel Icon
 
 **What's on this page**
 

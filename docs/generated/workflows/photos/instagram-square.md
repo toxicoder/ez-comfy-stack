@@ -1,10 +1,10 @@
 ---
-title: "photos/instagram-square"
+title: "Photos - Instagram Square"
 description: "Klein 4B Instagram 1:1 still"
 tags: [workflows, generated, comfyui, photos]
 ---
 
-# photos/instagram-square
+# Photos - Instagram Square
 
 **What's on this page**
 

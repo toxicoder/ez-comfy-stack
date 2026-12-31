@@ -1,10 +1,10 @@
 ---
-title: "film/glasshouse/00-plate"
+title: "Film - Glasshouse 00 Plate"
 description: "Klein identity plate for storm glasshouse Prompt enhance is **off** so authored text (recipe, script labels, ACE tags, or film shots) is encoded as written. T"
 tags: [workflows, generated, comfyui, film]
 ---
 
-# film/glasshouse/00-plate
+# Film - Glasshouse 00 Plate
 
 **What's on this page**
 

@@ -1,10 +1,10 @@
 ---
-title: "business/real-estate/aerial-still"
+title: "Business - Real Estate Aerial Still"
 description: "Aerial listing still 16:9"
 tags: [workflows, generated, comfyui, business]
 ---
 
-# business/real-estate/aerial-still
+# Business - Real Estate Aerial Still
 
 **What's on this page**
 

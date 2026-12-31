@@ -1,10 +1,10 @@
 ---
-title: "business/podcast-clips/quote-vert"
+title: "Business - Podcast Clips Quote Vert"
 description: "Quote-card background 9:16"
 tags: [workflows, generated, comfyui, business]
 ---
 
-# business/podcast-clips/quote-vert
+# Business - Podcast Clips Quote Vert
 
 **What's on this page**
 

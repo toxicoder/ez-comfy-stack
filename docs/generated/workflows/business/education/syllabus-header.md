@@ -1,10 +1,10 @@
 ---
-title: "business/education/syllabus-header"
+title: "Business - Education Syllabus Header"
 description: "Syllabus header 16:9"
 tags: [workflows, generated, comfyui, business]
 ---
 
-# business/education/syllabus-header
+# Business - Education Syllabus Header
 
 **What's on this page**
 

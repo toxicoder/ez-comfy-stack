@@ -1,10 +1,10 @@
 ---
-title: "labs/opt-in/still-flux3-quality"
+title: "Labs - Opt in Still Flux3 Quality"
 description: "Gated FLUX 3 Klein base still; 50 steps, CFG 3.5 (Detail final). Klein 4B stays the Apache default"
 tags: [workflows, generated, comfyui, labs]
 ---
 
-# labs/opt-in/still-flux3-quality
+# Labs - Opt in Still Flux3 Quality
 
 **What's on this page**
 

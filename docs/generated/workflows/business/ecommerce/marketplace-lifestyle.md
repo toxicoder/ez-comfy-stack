@@ -1,10 +1,10 @@
 ---
-title: "business/ecommerce/marketplace-lifestyle"
+title: "Business - Ecommerce Marketplace Lifestyle"
 description: "Silent marketplace lifestyle ~5 s"
 tags: [workflows, generated, comfyui, business]
 ---
 
-# business/ecommerce/marketplace-lifestyle
+# Business - Ecommerce Marketplace Lifestyle
 
 **What's on this page**
 

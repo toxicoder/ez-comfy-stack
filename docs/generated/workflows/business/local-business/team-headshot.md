@@ -1,10 +1,10 @@
 ---
-title: "business/local-business/team-headshot"
+title: "Business - Local Business Team Headshot"
 description: "Team headshot 1:1"
 tags: [workflows, generated, comfyui, business]
 ---
 
-# business/local-business/team-headshot
+# Business - Local Business Team Headshot
 
 **What's on this page**
 

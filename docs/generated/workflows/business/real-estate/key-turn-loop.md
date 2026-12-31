@@ -1,10 +1,10 @@
 ---
-title: "business/real-estate/key-turn-loop"
+title: "Business - Real Estate Key Turn Loop"
 description: "Silent key-turn loop"
 tags: [workflows, generated, comfyui, business]
 ---
 
-# business/real-estate/key-turn-loop
+# Business - Real Estate Key Turn Loop
 
 **What's on this page**
 

@@ -1,10 +1,10 @@
 ---
-title: "business/ecommerce/shelf-scan-av"
+title: "Business - Ecommerce Shelf Scan AV"
 description: "Shelf-scan AV ~5 s"
 tags: [workflows, generated, comfyui, business]
 ---
 
-# business/ecommerce/shelf-scan-av
+# Business - Ecommerce Shelf Scan AV
 
 **What's on this page**
 

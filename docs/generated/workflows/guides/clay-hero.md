@@ -1,10 +1,10 @@
 ---
-title: "guides/clay-hero"
+title: "Control guides - Clay Hero"
 description: "Klein 4B edit of DCC clay first.png. Enhance on. 1280x704. Seed 42."
 tags: [workflows, generated, comfyui, guides]
 ---
 
-# guides/clay-hero
+# Control guides - Clay Hero
 
 **What's on this page**
 

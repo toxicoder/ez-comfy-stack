@@ -1,10 +1,10 @@
 ---
-title: "business/ecommerce/pdp-on-white"
+title: "Business - Ecommerce Pdp on White"
 description: "PDP on-white packshot 1:1"
 tags: [workflows, generated, comfyui, business]
 ---
 
-# business/ecommerce/pdp-on-white
+# Business - Ecommerce Pdp on White
 
 **What's on this page**
 

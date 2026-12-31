@@ -1,10 +1,10 @@
 ---
-title: "business/real-estate/listing-kitchen"
+title: "Business - Real Estate Listing Kitchen"
 description: "Listing kitchen still 16:9"
 tags: [workflows, generated, comfyui, business]
 ---
 
-# business/real-estate/listing-kitchen
+# Business - Real Estate Listing Kitchen
 
 **What's on this page**
 

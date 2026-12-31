@@ -1,10 +1,10 @@
 ---
-title: "social/stills/instagram-profile"
+title: "Social - Stills Instagram Profile"
 description: "Instagram profile photo, circle-safe"
 tags: [workflows, generated, comfyui, social]
 ---
 
-# social/stills/instagram-profile
+# Social - Stills Instagram Profile
 
 **What's on this page**
 

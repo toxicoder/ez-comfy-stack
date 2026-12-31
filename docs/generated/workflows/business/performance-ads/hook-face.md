@@ -1,10 +1,10 @@
 ---
-title: "business/performance-ads/hook-face"
+title: "Business - Performance Ads Hook Face"
 description: "Silent hook-face punch 9:16"
 tags: [workflows, generated, comfyui, business]
 ---
 
-# business/performance-ads/hook-face
+# Business - Performance Ads Hook Face
 
 **What's on this page**
 

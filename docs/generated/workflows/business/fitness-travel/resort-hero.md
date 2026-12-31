@@ -1,10 +1,10 @@
 ---
-title: "business/fitness-travel/resort-hero"
+title: "Business - Fitness Travel Resort Hero"
 description: "Silent resort-hero ~5 s"
 tags: [workflows, generated, comfyui, business]
 ---
 
-# business/fitness-travel/resort-hero
+# Business - Fitness Travel Resort Hero
 
 **What's on this page**
 

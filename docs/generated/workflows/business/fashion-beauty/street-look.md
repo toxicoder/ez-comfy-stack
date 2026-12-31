@@ -1,10 +1,10 @@
 ---
-title: "business/fashion-beauty/street-look"
+title: "Business - Fashion Beauty Street Look"
 description: "Silent street-look 9:16"
 tags: [workflows, generated, comfyui, business]
 ---
 
-# business/fashion-beauty/street-look
+# Business - Fashion Beauty Street Look
 
 **What's on this page**
 

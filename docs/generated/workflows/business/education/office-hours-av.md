@@ -1,10 +1,10 @@
 ---
-title: "business/education/office-hours-av"
+title: "Business - Education Office Hours AV"
 description: "Office-hours AV ~5 s"
 tags: [workflows, generated, comfyui, business]
 ---
 
-# business/education/office-hours-av
+# Business - Education Office Hours AV
 
 **What's on this page**
 

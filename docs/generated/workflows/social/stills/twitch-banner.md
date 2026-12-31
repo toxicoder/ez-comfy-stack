@@ -1,10 +1,10 @@
 ---
-title: "social/stills/twitch-banner"
+title: "Social - Stills Twitch Banner"
 description: "Twitch channel banner ~3:1"
 tags: [workflows, generated, comfyui, social]
 ---
 
-# social/stills/twitch-banner
+# Social - Stills Twitch Banner
 
 **What's on this page**
 

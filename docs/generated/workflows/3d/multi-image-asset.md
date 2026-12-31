@@ -1,10 +1,10 @@
 ---
-title: "3d/multi-image-asset"
+title: "3D - Multi Image Asset"
 description: "Four views of one object fused into one textured TRELLIS.2 mesh."
 tags: [workflows, generated, comfyui, 3d]
 ---
 
-# 3d/multi-image-asset
+# 3D - Multi Image Asset
 
 **What's on this page**
 

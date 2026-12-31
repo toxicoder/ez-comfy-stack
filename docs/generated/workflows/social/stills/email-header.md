@@ -1,10 +1,10 @@
 ---
-title: "social/stills/email-header"
+title: "Social - Stills Email Header"
 description: "Newsletter / email header ~1.91:1"
 tags: [workflows, generated, comfyui, social]
 ---
 
-# social/stills/email-header
+# Social - Stills Email Header
 
 **What's on this page**
 

@@ -1,10 +1,10 @@
 ---
-title: "business/performance-ads/testimonial-still"
+title: "Business - Performance Ads Testimonial Still"
 description: "Testimonial still 4:5"
 tags: [workflows, generated, comfyui, business]
 ---
 
-# business/performance-ads/testimonial-still
+# Business - Performance Ads Testimonial Still
 
 **What's on this page**
 

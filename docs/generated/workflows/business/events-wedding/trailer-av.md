@@ -1,10 +1,10 @@
 ---
-title: "business/events-wedding/trailer-av"
+title: "Business - Events Wedding Trailer AV"
 description: "Event trailer AV 9:16"
 tags: [workflows, generated, comfyui, business]
 ---
 
-# business/events-wedding/trailer-av
+# Business - Events Wedding Trailer AV
 
 **What's on this page**
 

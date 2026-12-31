@@ -1,10 +1,10 @@
 ---
-title: "business/fashion-beauty/glow-loop"
+title: "Business - Fashion Beauty Glow Loop"
 description: "Silent glow loop"
 tags: [workflows, generated, comfyui, business]
 ---
 
-# business/fashion-beauty/glow-loop
+# Business - Fashion Beauty Glow Loop
 
 **What's on this page**
 

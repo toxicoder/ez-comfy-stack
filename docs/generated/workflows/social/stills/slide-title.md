@@ -1,10 +1,10 @@
 ---
-title: "social/stills/slide-title"
+title: "Social - Stills Slide Title"
 description: "Course / webinar title plate 16:9"
 tags: [workflows, generated, comfyui, social]
 ---
 
-# social/stills/slide-title
+# Social - Stills Slide Title
 
 **What's on this page**
 

@@ -1,10 +1,10 @@
 ---
-title: "labs/assist/cinema-rack"
+title: "Labs - Assist Cinema Rack"
 description: "No-UNET Cinema Rack: splice cinematography axes into Klein / Wan / LTX"
 tags: [workflows, generated, comfyui, labs]
 ---
 
-# labs/assist/cinema-rack
+# Labs - Assist Cinema Rack
 
 **What's on this page**
 

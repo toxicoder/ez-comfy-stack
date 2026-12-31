@@ -1,10 +1,10 @@
 ---
-title: "guides/depth-control-8s"
+title: "Control guides - Depth Control 8s"
 description: "LTX-2.5 IC-LoRA Union Control envelope, 193 frames, depth default Prompt enhance is **off** so authored text (recipe, script labels, ACE tags, or film shots)"
 tags: [workflows, generated, comfyui, guides]
 ---
 
-# guides/depth-control-8s
+# Control guides - Depth Control 8s
 
 **What's on this page**
 

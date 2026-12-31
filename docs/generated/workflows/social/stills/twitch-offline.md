@@ -1,10 +1,10 @@
 ---
-title: "social/stills/twitch-offline"
+title: "Social - Stills Twitch Offline"
 description: "Twitch offline screen 16:9"
 tags: [workflows, generated, comfyui, social]
 ---
 
-# social/stills/twitch-offline
+# Social - Stills Twitch Offline
 
 **What's on this page**
 

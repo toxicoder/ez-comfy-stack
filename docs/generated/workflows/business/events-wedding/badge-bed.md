@@ -1,10 +1,10 @@
 ---
-title: "business/events-wedding/badge-bed"
+title: "Business - Events Wedding Badge Bed"
 description: "Badge bed 1:1"
 tags: [workflows, generated, comfyui, business]
 ---
 
-# business/events-wedding/badge-bed
+# Business - Events Wedding Badge Bed
 
 **What's on this page**
 

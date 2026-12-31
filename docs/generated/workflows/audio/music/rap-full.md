@@ -1,10 +1,10 @@
 ---
-title: "audio/music/rap-full"
+title: "Audio - Music Rap Full"
 description: "US-safe rap full track: ACE-Step 1.5 turbo AIO, pre-chorus boom-bap, invented vocal Prompt enhance is **off** so authored text (recipe, script labels, ACE tag"
 tags: [workflows, generated, comfyui, audio]
 ---
 
-# audio/music/rap-full
+# Audio - Music Rap Full
 
 **What's on this page**
 

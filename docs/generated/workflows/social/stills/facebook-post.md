@@ -1,10 +1,10 @@
 ---
-title: "social/stills/facebook-post"
+title: "Social - Stills Facebook Post"
 description: "Facebook shared-image still ~1.91:1"
 tags: [workflows, generated, comfyui, social]
 ---
 
-# social/stills/facebook-post
+# Social - Stills Facebook Post
 
 **What's on this page**
 

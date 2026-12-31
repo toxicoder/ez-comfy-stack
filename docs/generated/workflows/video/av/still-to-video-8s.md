@@ -1,10 +1,10 @@
 ---
-title: "video/av/still-to-video-8s"
+title: "Video - AV Still to Video 8s"
 description: "LTX-2.5 AV I2V smoke, 193 frames @ 24 fps"
 tags: [workflows, generated, comfyui, video]
 ---
 
-# video/av/still-to-video-8s
+# Video - AV Still to Video 8s
 
 **What's on this page**
 

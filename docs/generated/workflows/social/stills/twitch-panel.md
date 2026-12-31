@@ -1,10 +1,10 @@
 ---
-title: "social/stills/twitch-panel"
+title: "Social - Stills Twitch Panel"
 description: "Twitch about-panel art"
 tags: [workflows, generated, comfyui, social]
 ---
 
-# social/stills/twitch-panel
+# Social - Stills Twitch Panel
 
 **What's on this page**
 

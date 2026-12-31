@@ -1,10 +1,10 @@
 ---
-title: "business/performance-ads/bumper-av"
+title: "Business - Performance Ads Bumper AV"
 description: "Bumper AV 9:16"
 tags: [workflows, generated, comfyui, business]
 ---
 
-# business/performance-ads/bumper-av
+# Business - Performance Ads Bumper AV
 
 **What's on this page**
 

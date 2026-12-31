@@ -1,10 +1,10 @@
 ---
-title: "business/ecommerce/assemble-av"
+title: "Business - Ecommerce Assemble AV"
 description: "Assemble AV ~5 s"
 tags: [workflows, generated, comfyui, business]
 ---
 
-# business/ecommerce/assemble-av
+# Business - Ecommerce Assemble AV
 
 **What's on this page**
 

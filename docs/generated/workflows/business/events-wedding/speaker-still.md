@@ -1,10 +1,10 @@
 ---
-title: "business/events-wedding/speaker-still"
+title: "Business - Events Wedding Speaker Still"
 description: "Speaker still 4:5"
 tags: [workflows, generated, comfyui, business]
 ---
 
-# business/events-wedding/speaker-still
+# Business - Events Wedding Speaker Still
 
 **What's on this page**
 

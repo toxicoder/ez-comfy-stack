@@ -1,10 +1,10 @@
 ---
-title: "social/stills/linkedin-post"
+title: "Social - Stills Linkedin Post"
 description: "LinkedIn square post 1:1"
 tags: [workflows, generated, comfyui, social]
 ---
 
-# social/stills/linkedin-post
+# Social - Stills Linkedin Post
 
 **What's on this page**
 

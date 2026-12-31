@@ -1,10 +1,10 @@
 ---
-title: "social/silent/screen-bg-loop"
+title: "Social - Silent Screen Bg Loop"
 description: "Silent desk/screen loop Prompt enhance is **off** so authored text (recipe, script labels, ACE tags, or film shots) is encoded as written. Turn Enhance on onl"
 tags: [workflows, generated, comfyui, social]
 ---
 
-# social/silent/screen-bg-loop
+# Social - Silent Screen Bg Loop
 
 **What's on this page**
 

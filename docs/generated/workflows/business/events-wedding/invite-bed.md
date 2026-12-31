@@ -1,10 +1,10 @@
 ---
-title: "business/events-wedding/invite-bed"
+title: "Business - Events Wedding Invite Bed"
 description: "Invite bed 4:5"
 tags: [workflows, generated, comfyui, business]
 ---
 
-# business/events-wedding/invite-bed
+# Business - Events Wedding Invite Bed
 
 **What's on this page**
 

@@ -1,10 +1,10 @@
 ---
-title: "social/av/desk-work"
+title: "Social - AV Desk Work"
 description: "Desk / keyboard room-tone AV ~8 s"
 tags: [workflows, generated, comfyui, social]
 ---
 
-# social/av/desk-work
+# Social - AV Desk Work
 
 **What's on this page**
 

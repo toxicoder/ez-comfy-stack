@@ -1,10 +1,10 @@
 ---
-title: "business/performance-ads/ugc-mirror-av"
+title: "Business - Performance Ads Ugc Mirror AV"
 description: "UGC mirror AV 9:16"
 tags: [workflows, generated, comfyui, business]
 ---
 
-# business/performance-ads/ugc-mirror-av
+# Business - Performance Ads Ugc Mirror AV
 
 **What's on this page**
 

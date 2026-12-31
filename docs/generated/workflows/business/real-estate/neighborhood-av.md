@@ -1,10 +1,10 @@
 ---
-title: "business/real-estate/neighborhood-av"
+title: "Business - Real Estate Neighborhood AV"
 description: "Neighborhood AV ~5 s"
 tags: [workflows, generated, comfyui, business]
 ---
 
-# business/real-estate/neighborhood-av
+# Business - Real Estate Neighborhood AV
 
 **What's on this page**
 

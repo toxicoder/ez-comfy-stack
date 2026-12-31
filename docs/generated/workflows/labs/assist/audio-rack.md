@@ -1,10 +1,10 @@
 ---
-title: "labs/assist/audio-rack"
+title: "Labs - Assist Audio Rack"
 description: "No-UNET Audio Rack: splice music axes into ACE-Step tags / lyrics"
 tags: [workflows, generated, comfyui, labs]
 ---
 
-# labs/assist/audio-rack
+# Labs - Assist Audio Rack
 
 **What's on this page**
 

@@ -1,10 +1,10 @@
 ---
-title: "business/education/slide-break"
+title: "Business - Education Slide Break"
 description: "Silent slide-break ~5 s"
 tags: [workflows, generated, comfyui, business]
 ---
 
-# business/education/slide-break
+# Business - Education Slide Break
 
 **What's on this page**
 

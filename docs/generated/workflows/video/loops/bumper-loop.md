@@ -1,10 +1,10 @@
 ---
-title: "video/loops/bumper-loop"
+title: "Video - Loops Bumper Loop"
 description: "Wan 5B loopable MP4 bumper Prompt enhance is **off** so authored text (recipe, script labels, ACE tags, or film shots) is encoded as written. Turn Enhance on"
 tags: [workflows, generated, comfyui, video]
 ---
 
-# video/loops/bumper-loop
+# Video - Loops Bumper Loop
 
 **What's on this page**
 

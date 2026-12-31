@@ -1,10 +1,10 @@
 ---
-title: "business/fashion-beauty/look-back"
+title: "Business - Fashion Beauty Look Back"
 description: "Look back 4:5"
 tags: [workflows, generated, comfyui, business]
 ---
 
-# business/fashion-beauty/look-back
+# Business - Fashion Beauty Look Back
 
 **What's on this page**
 

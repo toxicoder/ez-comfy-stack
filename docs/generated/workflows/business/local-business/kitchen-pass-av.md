@@ -1,10 +1,10 @@
 ---
-title: "business/local-business/kitchen-pass-av"
+title: "Business - Local Business Kitchen Pass AV"
 description: "Kitchen-pass AV ~5 s"
 tags: [workflows, generated, comfyui, business]
 ---
 
-# business/local-business/kitchen-pass-av
+# Business - Local Business Kitchen Pass AV
 
 **What's on this page**
 

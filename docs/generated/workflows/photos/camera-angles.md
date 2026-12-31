@@ -1,10 +1,10 @@
 ---
-title: "photos/camera-angles"
+title: "Photos - Camera Angles"
 description: "Klein 4B wide/medium/close angle pack, new cameras"
 tags: [workflows, generated, comfyui, photos]
 ---
 
-# photos/camera-angles
+# Photos - Camera Angles
 
 **What's on this page**
 

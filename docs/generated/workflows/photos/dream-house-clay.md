@@ -1,10 +1,10 @@
 ---
-title: "photos/dream-house-clay"
+title: "Photos - Dream House Clay"
 description: "Ten Instagram 4:5 Klein edits of Blender clay views (3D persistence, AI finish)"
 tags: [workflows, generated, comfyui, photos]
 ---
 
-# photos/dream-house-clay
+# Photos - Dream House Clay
 
 **What's on this page**
 

@@ -1,10 +1,10 @@
 ---
-title: "social/av/fireplace"
+title: "Social - AV Fireplace"
 description: "Fireplace AV ~8 s"
 tags: [workflows, generated, comfyui, social]
 ---
 
-# social/av/fireplace
+# Social - AV Fireplace
 
 **What's on this page**
 

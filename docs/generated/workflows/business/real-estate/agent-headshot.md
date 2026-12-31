@@ -1,10 +1,10 @@
 ---
-title: "business/real-estate/agent-headshot"
+title: "Business - Real Estate Agent Headshot"
 description: "Agent headshot 1:1"
 tags: [workflows, generated, comfyui, business]
 ---
 
-# business/real-estate/agent-headshot
+# Business - Real Estate Agent Headshot
 
 **What's on this page**
 

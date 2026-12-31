@@ -1,10 +1,10 @@
 ---
-title: "film/breakwater/00-plate"
+title: "Film - Breakwater 00 Plate"
 description: "Klein identity plate for storm-wall walk Prompt enhance is **off** so authored text (recipe, script labels, ACE tags, or film shots) is encoded as written. Tu"
 tags: [workflows, generated, comfyui, film]
 ---
 
-# film/breakwater/00-plate
+# Film - Breakwater 00 Plate
 
 **What's on this page**
 

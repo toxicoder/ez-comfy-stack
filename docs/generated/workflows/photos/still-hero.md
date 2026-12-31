@@ -1,10 +1,10 @@
 ---
-title: "photos/still-hero"
+title: "Photos - Still Hero"
 description: "Klein 4B hero still, 1280x704, 8 steps"
 tags: [workflows, generated, comfyui, photos]
 ---
 
-# photos/still-hero
+# Photos - Still Hero
 
 **What's on this page**
 

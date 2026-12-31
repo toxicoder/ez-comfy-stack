@@ -1,10 +1,10 @@
 ---
-title: "social/av/product-unbox-av"
+title: "Social - AV Product Unbox AV"
 description: "Unbox AV with paper SFX ~8 s"
 tags: [workflows, generated, comfyui, social]
 ---
 
-# social/av/product-unbox-av
+# Social - AV Product Unbox AV
 
 **What's on this page**
 

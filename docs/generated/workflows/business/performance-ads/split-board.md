@@ -1,10 +1,10 @@
 ---
-title: "business/performance-ads/split-board"
+title: "Business - Performance Ads Split Board"
 description: "Split-board still ~1.91:1"
 tags: [workflows, generated, comfyui, business]
 ---
 
-# business/performance-ads/split-board
+# Business - Performance Ads Split Board
 
 **What's on this page**
 

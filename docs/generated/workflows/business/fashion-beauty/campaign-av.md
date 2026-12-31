@@ -1,10 +1,10 @@
 ---
-title: "business/fashion-beauty/campaign-av"
+title: "Business - Fashion Beauty Campaign AV"
 description: "Campaign AV ~5 s"
 tags: [workflows, generated, comfyui, business]
 ---
 
-# business/fashion-beauty/campaign-av
+# Business - Fashion Beauty Campaign AV
 
 **What's on this page**
 

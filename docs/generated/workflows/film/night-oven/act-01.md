@@ -1,10 +1,10 @@
 ---
-title: "film/night-oven/act-01"
+title: "Film - Night Oven Act 01"
 description: "Act 1 print pass: 18 LTX 5.00s AV shots + stitch Prompt enhance is **off** so authored text (recipe, script labels, ACE tags, or film shots) is encoded as wri"
 tags: [workflows, generated, comfyui, film]
 ---
 
-# film/night-oven/act-01
+# Film - Night Oven Act 01
 
 **What's on this page**
 

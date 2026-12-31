@@ -1,10 +1,10 @@
 ---
-title: "business/b2b-saas/report-cover"
+title: "Business - B2B SaaS Report Cover"
 description: "Report cover ~1.91:1"
 tags: [workflows, generated, comfyui, business]
 ---
 
-# business/b2b-saas/report-cover
+# Business - B2B SaaS Report Cover
 
 **What's on this page**
 

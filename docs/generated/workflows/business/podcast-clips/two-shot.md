@@ -1,10 +1,10 @@
 ---
-title: "business/podcast-clips/two-shot"
+title: "Business - Podcast Clips Two Shot"
 description: "Two-shot still 16:9"
 tags: [workflows, generated, comfyui, business]
 ---
 
-# business/podcast-clips/two-shot
+# Business - Podcast Clips Two Shot
 
 **What's on this page**
 

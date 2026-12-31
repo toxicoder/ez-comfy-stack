@@ -1,10 +1,10 @@
 ---
-title: "business/fitness-travel/city-arrive"
+title: "Business - Fitness Travel City Arrive"
 description: "Silent city-arrive ~5 s"
 tags: [workflows, generated, comfyui, business]
 ---
 
-# business/fitness-travel/city-arrive
+# Business - Fitness Travel City Arrive
 
 **What's on this page**
 

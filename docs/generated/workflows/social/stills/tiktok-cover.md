@@ -1,10 +1,10 @@
 ---
-title: "social/stills/tiktok-cover"
+title: "Social - Stills Tiktok Cover"
 description: "TikTok cover 9:16"
 tags: [workflows, generated, comfyui, social]
 ---
 
-# social/stills/tiktok-cover
+# Social - Stills Tiktok Cover
 
 **What's on this page**
 

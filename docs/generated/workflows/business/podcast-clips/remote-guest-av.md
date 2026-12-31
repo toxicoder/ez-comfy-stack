@@ -1,10 +1,10 @@
 ---
-title: "business/podcast-clips/remote-guest-av"
+title: "Business - Podcast Clips Remote Guest AV"
 description: "Remote-guest AV ~5 s"
 tags: [workflows, generated, comfyui, business]
 ---
 
-# business/podcast-clips/remote-guest-av
+# Business - Podcast Clips Remote Guest AV
 
 **What's on this page**
 

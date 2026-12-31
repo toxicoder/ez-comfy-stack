@@ -1,10 +1,10 @@
 ---
-title: "photos/cutout"
+title: "Photos - Cutout"
 description: "Cut one character or object out of its backdrop for image-to-3D. EZCutout writes the cut still and the grey matte. No model stack."
 tags: [workflows, generated, comfyui, photos]
 ---
 
-# photos/cutout
+# Photos - Cutout
 
 **What's on this page**
 

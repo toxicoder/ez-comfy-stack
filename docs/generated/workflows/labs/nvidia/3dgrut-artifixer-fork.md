@@ -1,10 +1,10 @@
 ---
-title: "labs/nvidia/3dgrut-artifixer-fork"
+title: "Labs - Nvidia 3dgrut Artifixer Fork"
 description: "3DGRUT-ArtiFixer (pinned fork) (opt-in) - The ArtiFixer-maintained fork of 3DGRUT that the ArtiFixer app vendors as thirdparty/3DGRUT-ArtiFixer. NVIDIA lab ca"
 tags: [workflows, generated, comfyui, labs]
 ---
 
-# labs/nvidia/3dgrut-artifixer-fork
+# Labs - Nvidia 3dgrut Artifixer Fork
 
 **What's on this page**
 

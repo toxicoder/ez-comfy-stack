@@ -1,10 +1,10 @@
 ---
-title: "social/stills/youtube-chapter-card"
+title: "Social - Stills Youtube Chapter Card"
 description: "YouTube chapter plate 16:9"
 tags: [workflows, generated, comfyui, social]
 ---
 
-# social/stills/youtube-chapter-card
+# Social - Stills Youtube Chapter Card
 
 **What's on this page**
 

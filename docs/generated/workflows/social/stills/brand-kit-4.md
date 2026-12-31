@@ -1,10 +1,10 @@
 ---
-title: "social/stills/brand-kit-4"
+title: "Social - Stills Brand Kit 4"
 description: "Four brand plates, same camera, different lights"
 tags: [workflows, generated, comfyui, social]
 ---
 
-# social/stills/brand-kit-4
+# Social - Stills Brand Kit 4
 
 **What's on this page**
 

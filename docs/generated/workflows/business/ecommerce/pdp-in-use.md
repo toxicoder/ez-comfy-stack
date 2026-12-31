@@ -1,10 +1,10 @@
 ---
-title: "business/ecommerce/pdp-in-use"
+title: "Business - Ecommerce Pdp in Use"
 description: "Silent in-use product motion ~5 s"
 tags: [workflows, generated, comfyui, business]
 ---
 
-# business/ecommerce/pdp-in-use
+# Business - Ecommerce Pdp in Use
 
 **What's on this page**
 

@@ -1,10 +1,10 @@
 ---
-title: "social/av/crowd-ambience"
+title: "Social - AV Crowd Ambience"
 description: "Distant crowd bed AV ~8 s"
 tags: [workflows, generated, comfyui, social]
 ---
 
-# social/av/crowd-ambience
+# Social - AV Crowd Ambience
 
 **What's on this page**
 

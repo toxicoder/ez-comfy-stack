@@ -1,10 +1,10 @@
 ---
-title: "business/b2b-saas/launch-still"
+title: "Business - B2B SaaS Launch Still"
 description: "Launch still 16:9"
 tags: [workflows, generated, comfyui, business]
 ---
 
-# business/b2b-saas/launch-still
+# Business - B2B SaaS Launch Still
 
 **What's on this page**
 

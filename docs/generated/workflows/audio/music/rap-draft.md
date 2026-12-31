@@ -1,10 +1,10 @@
 ---
-title: "audio/music/rap-draft"
+title: "Audio - Music Rap Draft"
 description: "US-safe rap draft: ACE-Step 1.5 turbo AIO, cold-open boom-bap, invented vocal Prompt enhance is **off** so authored text (recipe, script labels, ACE tags, or"
 tags: [workflows, generated, comfyui, audio]
 ---
 
-# audio/music/rap-draft
+# Audio - Music Rap Draft
 
 **What's on this page**
 

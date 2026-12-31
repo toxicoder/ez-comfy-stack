@@ -1,10 +1,10 @@
 ---
-title: "business/fitness-travel/check-in-av"
+title: "Business - Fitness Travel Check in AV"
 description: "Check-in AV ~5 s"
 tags: [workflows, generated, comfyui, business]
 ---
 
-# business/fitness-travel/check-in-av
+# Business - Fitness Travel Check in AV
 
 **What's on this page**
 

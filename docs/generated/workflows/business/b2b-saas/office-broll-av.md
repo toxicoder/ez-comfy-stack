@@ -1,10 +1,10 @@
 ---
-title: "business/b2b-saas/office-broll-av"
+title: "Business - B2B SaaS Office Broll AV"
 description: "Office B-roll AV ~5 s"
 tags: [workflows, generated, comfyui, business]
 ---
 
-# business/b2b-saas/office-broll-av
+# Business - B2B SaaS Office Broll AV
 
 **What's on this page**
 

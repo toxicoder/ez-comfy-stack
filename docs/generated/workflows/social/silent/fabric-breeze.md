@@ -1,10 +1,10 @@
 ---
-title: "social/silent/fabric-breeze"
+title: "Social - Silent Fabric Breeze"
 description: "Silent fabric/hair breeze ~5 s Prompt enhance is **off** so authored text (recipe, script labels, ACE tags, or film shots) is encoded as written. Turn Enhance"
 tags: [workflows, generated, comfyui, social]
 ---
 
-# social/silent/fabric-breeze
+# Social - Silent Fabric Breeze
 
 **What's on this page**
 

@@ -1,10 +1,10 @@
 ---
-title: "video/av/multishot-8s"
+title: "Video - AV Multishot 8s"
 description: "LTX-2.5 native multishot AV T2V with named cuts Prompt enhance is **off** so authored text (recipe, script labels, ACE tags, or film shots) is encoded as writ"
 tags: [workflows, generated, comfyui, video]
 ---
 
-# video/av/multishot-8s
+# Video - AV Multishot 8s
 
 **What's on this page**
 

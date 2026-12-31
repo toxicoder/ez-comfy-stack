@@ -1,10 +1,10 @@
 ---
-title: "business/real-estate/listing-hero"
+title: "Business - Real Estate Listing Hero"
 description: "Silent listing-hero ~5 s"
 tags: [workflows, generated, comfyui, business]
 ---
 
-# business/real-estate/listing-hero
+# Business - Real Estate Listing Hero
 
 **What's on this page**
 

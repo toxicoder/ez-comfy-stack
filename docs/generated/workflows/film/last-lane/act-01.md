@@ -1,10 +1,10 @@
 ---
-title: "film/last-lane/act-01"
+title: "Film - Last Lane Act 01"
 description: "Act 1 print pass: 18 LTX 5.00s AV shots + stitch Prompt enhance is **off** so authored text (recipe, script labels, ACE tags, or film shots) is encoded as wri"
 tags: [workflows, generated, comfyui, film]
 ---
 
-# film/last-lane/act-01
+# Film - Last Lane Act 01
 
 **What's on this page**
 

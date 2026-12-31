@@ -1,10 +1,10 @@
 ---
-title: "film/go-see/feature"
+title: "Film - Go See Feature"
 description: "One-click 90s print pass: 18 LTX 5.00s AV shots + stitch Prompt enhance is **off** so authored text (recipe, script labels, ACE tags, or film shots) is encode"
 tags: [workflows, generated, comfyui, film]
 ---
 
-# film/go-see/feature
+# Film - Go See Feature
 
 **What's on this page**
 

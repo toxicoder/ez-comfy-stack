@@ -1,10 +1,10 @@
 ---
-title: "photos/banner-wide"
+title: "Photos - Banner Wide"
 description: "Klein 4B wide banner ~3:1"
 tags: [workflows, generated, comfyui, photos]
 ---
 
-# photos/banner-wide
+# Photos - Banner Wide
 
 **What's on this page**
 

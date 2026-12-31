@@ -1,10 +1,10 @@
 ---
-title: "business/fashion-beauty/editorial-still"
+title: "Business - Fashion Beauty Editorial Still"
 description: "Editorial still 4:5"
 tags: [workflows, generated, comfyui, business]
 ---
 
-# business/fashion-beauty/editorial-still
+# Business - Fashion Beauty Editorial Still
 
 **What's on this page**
 

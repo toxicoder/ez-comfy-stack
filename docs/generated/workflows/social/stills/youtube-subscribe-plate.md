@@ -1,10 +1,10 @@
 ---
-title: "social/stills/youtube-subscribe-plate"
+title: "Social - Stills Youtube Subscribe Plate"
 description: "Subscribe-safe end plate 16:9"
 tags: [workflows, generated, comfyui, social]
 ---
 
-# social/stills/youtube-subscribe-plate
+# Social - Stills Youtube Subscribe Plate
 
 **What's on this page**
 

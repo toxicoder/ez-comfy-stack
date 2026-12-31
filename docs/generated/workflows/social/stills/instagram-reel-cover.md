@@ -1,10 +1,10 @@
 ---
-title: "social/stills/instagram-reel-cover"
+title: "Social - Stills Instagram Reel Cover"
 description: "Instagram Reel cover, center-weighted for the grid crop"
 tags: [workflows, generated, comfyui, social]
 ---
 
-# social/stills/instagram-reel-cover
+# Social - Stills Instagram Reel Cover
 
 **What's on this page**
 

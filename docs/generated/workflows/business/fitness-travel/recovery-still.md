@@ -1,10 +1,10 @@
 ---
-title: "business/fitness-travel/recovery-still"
+title: "Business - Fitness Travel Recovery Still"
 description: "Recovery still 4:5"
 tags: [workflows, generated, comfyui, business]
 ---
 
-# business/fitness-travel/recovery-still
+# Business - Fitness Travel Recovery Still
 
 **What's on this page**
 

@@ -1,10 +1,10 @@
 ---
-title: "business/ecommerce/pour-fill-loop"
+title: "Business - Ecommerce Pour Fill Loop"
 description: "Silent pour-fill loop"
 tags: [workflows, generated, comfyui, business]
 ---
 
-# business/ecommerce/pour-fill-loop
+# Business - Ecommerce Pour Fill Loop
 
 **What's on this page**
 

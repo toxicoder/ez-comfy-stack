@@ -1,10 +1,10 @@
 ---
-title: "business/ecommerce/turntable-loop"
+title: "Business - Ecommerce Turntable Loop"
 description: "Silent product turntable loop"
 tags: [workflows, generated, comfyui, business]
 ---
 
-# business/ecommerce/turntable-loop
+# Business - Ecommerce Turntable Loop
 
 **What's on this page**
 

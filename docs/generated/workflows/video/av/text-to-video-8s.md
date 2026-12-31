@@ -1,10 +1,10 @@
 ---
-title: "video/av/text-to-video-8s"
+title: "Video - AV Text to Video 8s"
 description: "LTX-2.5 AV T2V smoke, 193 frames @ 24 fps"
 tags: [workflows, generated, comfyui, video]
 ---
 
-# video/av/text-to-video-8s
+# Video - AV Text to Video 8s
 
 **What's on this page**
 

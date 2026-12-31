@@ -1,10 +1,10 @@
 ---
-title: "video/silent/parallax-still-5s"
+title: "Video - Silent Parallax Still 5s"
 description: "Wan 5B silent parallax I2V ~5s Prompt enhance is **off** so authored text (recipe, script labels, ACE tags, or film shots) is encoded as written. Turn Enhance"
 tags: [workflows, generated, comfyui, video]
 ---
 
-# video/silent/parallax-still-5s
+# Video - Silent Parallax Still 5s
 
 **What's on this page**
 

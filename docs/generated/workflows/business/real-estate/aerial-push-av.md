@@ -1,10 +1,10 @@
 ---
-title: "business/real-estate/aerial-push-av"
+title: "Business - Real Estate Aerial Push AV"
 description: "Aerial-push AV ~5 s"
 tags: [workflows, generated, comfyui, business]
 ---
 
-# business/real-estate/aerial-push-av
+# Business - Real Estate Aerial Push AV
 
 **What's on this page**
 

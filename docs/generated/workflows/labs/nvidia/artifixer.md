@@ -1,10 +1,10 @@
 ---
-title: "labs/nvidia/artifixer"
+title: "Labs - Nvidia Artifixer"
 description: "ArtiFixer (opt-in) - Repairs and extends under-observed regions of a Gaussian-Neural scene with an autoregressive video-diffusion prior. NVIDIA lab card: pref"
 tags: [workflows, generated, comfyui, labs]
 ---
 
-# labs/nvidia/artifixer
+# Labs - Nvidia Artifixer
 
 **What's on this page**
 

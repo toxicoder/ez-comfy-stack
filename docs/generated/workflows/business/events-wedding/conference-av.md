@@ -1,10 +1,10 @@
 ---
-title: "business/events-wedding/conference-av"
+title: "Business - Events Wedding Conference AV"
 description: "Conference AV ~5 s"
 tags: [workflows, generated, comfyui, business]
 ---
 
-# business/events-wedding/conference-av
+# Business - Events Wedding Conference AV
 
 **What's on this page**
 

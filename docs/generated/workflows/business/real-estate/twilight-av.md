@@ -1,10 +1,10 @@
 ---
-title: "business/real-estate/twilight-av"
+title: "Business - Real Estate Twilight AV"
 description: "Twilight AV ~5 s"
 tags: [workflows, generated, comfyui, business]
 ---
 
-# business/real-estate/twilight-av
+# Business - Real Estate Twilight AV
 
 **What's on this page**
 

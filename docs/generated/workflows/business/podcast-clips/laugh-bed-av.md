@@ -1,10 +1,10 @@
 ---
-title: "business/podcast-clips/laugh-bed-av"
+title: "Business - Podcast Clips Laugh Bed AV"
 description: "Laugh-bed AV ~5 s"
 tags: [workflows, generated, comfyui, business]
 ---
 
-# business/podcast-clips/laugh-bed-av
+# Business - Podcast Clips Laugh Bed AV
 
 **What's on this page**
 

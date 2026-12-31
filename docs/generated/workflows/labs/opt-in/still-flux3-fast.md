@@ -1,10 +1,10 @@
 ---
-title: "labs/opt-in/still-flux3-fast"
+title: "Labs - Opt in Still Flux3 Fast"
 description: "Gated FLUX 3 Klein distilled still; 16 steps, CFG 1.0 (Detail draft). Klein 4B stays the Apache default"
 tags: [workflows, generated, comfyui, labs]
 ---
 
-# labs/opt-in/still-flux3-fast
+# Labs - Opt in Still Flux3 Fast
 
 **What's on this page**
 

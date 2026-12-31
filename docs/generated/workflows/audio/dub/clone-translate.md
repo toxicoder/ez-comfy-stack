@@ -1,10 +1,10 @@
 ---
-title: "audio/dub/clone-translate"
+title: "Audio - Dub Clone Translate"
 description: "US-safe multi-speaker dub: rights-gated ingest, diarize, translate, Chatterbox ML V3 clone, duration-locked YouTube track Prompt enhance is **off** so authore"
 tags: [workflows, generated, comfyui, audio]
 ---
 
-# audio/dub/clone-translate
+# Audio - Dub Clone Translate
 
 **What's on this page**
 

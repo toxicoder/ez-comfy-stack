@@ -1,10 +1,10 @@
 ---
-title: "business/podcast-clips/desk-mic-av"
+title: "Business - Podcast Clips Desk Mic AV"
 description: "Desk-mic AV ~5 s"
 tags: [workflows, generated, comfyui, business]
 ---
 
-# business/podcast-clips/desk-mic-av
+# Business - Podcast Clips Desk Mic AV
 
 **What's on this page**
 

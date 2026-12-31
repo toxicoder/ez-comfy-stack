@@ -1,10 +1,10 @@
 ---
-title: "business/podcast-clips/end-slate"
+title: "Business - Podcast Clips End Slate"
 description: "End slate 16:9"
 tags: [workflows, generated, comfyui, business]
 ---
 
-# business/podcast-clips/end-slate
+# Business - Podcast Clips End Slate
 
 **What's on this page**
 

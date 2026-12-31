@@ -1,10 +1,10 @@
 ---
-title: "social/stills/linkedin-banner"
+title: "Social - Stills Linkedin Banner"
 description: "LinkedIn personal banner 4:1"
 tags: [workflows, generated, comfyui, social]
 ---
 
-# social/stills/linkedin-banner
+# Social - Stills Linkedin Banner
 
 **What's on this page**
 

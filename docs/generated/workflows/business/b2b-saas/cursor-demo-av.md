@@ -1,10 +1,10 @@
 ---
-title: "business/b2b-saas/cursor-demo-av"
+title: "Business - B2B SaaS Cursor Demo AV"
 description: "Cursor-demo AV ~5 s"
 tags: [workflows, generated, comfyui, business]
 ---
 
-# business/b2b-saas/cursor-demo-av
+# Business - B2B SaaS Cursor Demo AV
 
 **What's on this page**
 

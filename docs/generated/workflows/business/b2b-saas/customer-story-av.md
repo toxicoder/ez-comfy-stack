@@ -1,10 +1,10 @@
 ---
-title: "business/b2b-saas/customer-story-av"
+title: "Business - B2B SaaS Customer Story AV"
 description: "Customer-story AV 9:16"
 tags: [workflows, generated, comfyui, business]
 ---
 
-# business/b2b-saas/customer-story-av
+# Business - B2B SaaS Customer Story AV
 
 **What's on this page**
 

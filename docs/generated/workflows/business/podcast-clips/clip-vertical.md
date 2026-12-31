@@ -1,10 +1,10 @@
 ---
-title: "business/podcast-clips/clip-vertical"
+title: "Business - Podcast Clips Clip Vertical"
 description: "Podcast clip still 9:16"
 tags: [workflows, generated, comfyui, business]
 ---
 
-# business/podcast-clips/clip-vertical
+# Business - Podcast Clips Clip Vertical
 
 **What's on this page**
 

@@ -1,10 +1,10 @@
 ---
-title: "labs/assist/app-forge"
+title: "Labs - Assist App Forge"
 description: "No-UNET App Forge: clone a lab graph into live _user/"
 tags: [workflows, generated, comfyui, labs]
 ---
 
-# labs/assist/app-forge
+# Labs - Assist App Forge
 
 **What's on this page**
 

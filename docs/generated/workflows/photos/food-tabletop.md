@@ -1,10 +1,10 @@
 ---
-title: "photos/food-tabletop"
+title: "Photos - Food Tabletop"
 description: "Klein 4B food tabletop 4:5"
 tags: [workflows, generated, comfyui, photos]
 ---
 
-# photos/food-tabletop
+# Photos - Food Tabletop
 
 **What's on this page**
 

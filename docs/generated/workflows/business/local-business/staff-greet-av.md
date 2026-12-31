@@ -1,10 +1,10 @@
 ---
-title: "business/local-business/staff-greet-av"
+title: "Business - Local Business Staff Greet AV"
 description: "Staff greet AV 9:16"
 tags: [workflows, generated, comfyui, business]
 ---
 
-# business/local-business/staff-greet-av
+# Business - Local Business Staff Greet AV
 
 **What's on this page**
 

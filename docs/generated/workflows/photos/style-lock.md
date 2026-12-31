@@ -1,10 +1,10 @@
 ---
-title: "photos/style-lock"
+title: "Photos - Style Lock"
 description: "Klein 4B four-still place views, locked identity"
 tags: [workflows, generated, comfyui, photos]
 ---
 
-# photos/style-lock
+# Photos - Style Lock
 
 **What's on this page**
 

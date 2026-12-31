@@ -1,10 +1,10 @@
 ---
-title: "business/performance-ads/ugc-kitchen-av"
+title: "Business - Performance Ads Ugc Kitchen AV"
 description: "UGC kitchen AV 9:16"
 tags: [workflows, generated, comfyui, business]
 ---
 
-# business/performance-ads/ugc-kitchen-av
+# Business - Performance Ads Ugc Kitchen AV
 
 **What's on this page**
 

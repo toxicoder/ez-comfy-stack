@@ -1,10 +1,10 @@
 ---
-title: "business/local-business/gym-floor"
+title: "Business - Local Business Gym Floor"
 description: "Gym-floor still 16:9"
 tags: [workflows, generated, comfyui, business]
 ---
 
-# business/local-business/gym-floor
+# Business - Local Business Gym Floor
 
 **What's on this page**
 

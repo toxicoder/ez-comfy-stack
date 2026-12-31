@@ -1,10 +1,10 @@
 ---
-title: "business/b2b-saas/ui-hero"
+title: "Business - B2B SaaS UI Hero"
 description: "UI hero still 16:9"
 tags: [workflows, generated, comfyui, business]
 ---
 
-# business/b2b-saas/ui-hero
+# Business - B2B SaaS UI Hero
 
 **What's on this page**
 

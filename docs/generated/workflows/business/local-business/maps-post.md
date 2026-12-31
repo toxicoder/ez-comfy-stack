@@ -1,10 +1,10 @@
 ---
-title: "business/local-business/maps-post"
+title: "Business - Local Business Maps Post"
 description: "Local maps post 1:1"
 tags: [workflows, generated, comfyui, business]
 ---
 
-# business/local-business/maps-post
+# Business - Local Business Maps Post
 
 **What's on this page**
 

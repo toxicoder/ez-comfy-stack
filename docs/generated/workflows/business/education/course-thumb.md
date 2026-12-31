@@ -1,10 +1,10 @@
 ---
-title: "business/education/course-thumb"
+title: "Business - Education Course Thumb"
 description: "Course thumbnail 16:9"
 tags: [workflows, generated, comfyui, business]
 ---
 
-# business/education/course-thumb
+# Business - Education Course Thumb
 
 **What's on this page**
 

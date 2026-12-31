@@ -1,10 +1,10 @@
 ---
-title: "social/silent/tilt-reveal"
+title: "Social - Silent Tilt Reveal"
 description: "Silent tilt reveal ~5 s Prompt enhance is **off** so authored text (recipe, script labels, ACE tags, or film shots) is encoded as written. Turn Enhance on onl"
 tags: [workflows, generated, comfyui, social]
 ---
 
-# social/silent/tilt-reveal
+# Social - Silent Tilt Reveal
 
 **What's on this page**
 

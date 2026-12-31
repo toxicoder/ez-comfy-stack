@@ -1,10 +1,10 @@
 ---
-title: "social/stills/x-card"
+title: "Social - Stills X Card"
 description: "X link-card still ~1.91:1"
 tags: [workflows, generated, comfyui, social]
 ---
 
-# social/stills/x-card
+# Social - Stills X Card
 
 **What's on this page**
 

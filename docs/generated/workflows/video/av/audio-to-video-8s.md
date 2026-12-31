@@ -1,10 +1,10 @@
 ---
-title: "video/av/audio-to-video-8s"
+title: "Video - AV Audio to Video 8s"
 description: "LTX-2.5 A2V freeze: encode bed, mux original waveform Prompt enhance is **off** so authored text (recipe, script labels, ACE tags, or film shots) is encoded a"
 tags: [workflows, generated, comfyui, video]
 ---
 
-# video/av/audio-to-video-8s
+# Video - AV Audio to Video 8s
 
 **What's on this page**
 

@@ -1,10 +1,10 @@
 ---
-title: "business/b2b-saas/webinar-thumb"
+title: "Business - B2B SaaS Webinar Thumb"
 description: "Webinar thumbnail 16:9"
 tags: [workflows, generated, comfyui, business]
 ---
 
-# business/b2b-saas/webinar-thumb
+# Business - B2B SaaS Webinar Thumb
 
 **What's on this page**
 

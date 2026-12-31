@@ -1,10 +1,10 @@
 ---
-title: "labs/nvidia/3dgrut"
+title: "Labs - Nvidia 3dgrut"
 description: "3DGRUT (3DGRT + 3DGUT) (opt-in) - Trains and renders ray-traced and unscented-transform Gaussian particle scenes from a capture. NVIDIA lab card: preflight, t"
 tags: [workflows, generated, comfyui, labs]
 ---
 
-# labs/nvidia/3dgrut
+# Labs - Nvidia 3dgrut
 
 **What's on this page**
 

@@ -1,10 +1,10 @@
 ---
-title: "business/local-business/walk-in-av"
+title: "Business - Local Business Walk in AV"
 description: "Walk-in AV 9:16"
 tags: [workflows, generated, comfyui, business]
 ---
 
-# business/local-business/walk-in-av
+# Business - Local Business Walk in AV
 
 **What's on this page**
 

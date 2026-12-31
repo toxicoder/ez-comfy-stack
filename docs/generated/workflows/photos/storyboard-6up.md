@@ -1,10 +1,10 @@
 ---
-title: "photos/storyboard-6up"
+title: "Photos - Storyboard 6up"
 description: "Klein 4B six-frame storyboard pack, new cameras"
 tags: [workflows, generated, comfyui, photos]
 ---
 
-# photos/storyboard-6up
+# Photos - Storyboard 6up
 
 **What's on this page**
 

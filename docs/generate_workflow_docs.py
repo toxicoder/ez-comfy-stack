@@ -49,6 +49,20 @@ LANE_ORDER = [
     "guides",
     "labs",
 ]
+# Lane names a generated page title opens with, mirroring the ``_lab`` lane
+# registry the operator console reads. A lane absent here titles from its
+# directory name.
+LANE_TITLES = {
+    "photos": "Photos",
+    "video": "Video",
+    "social": "Social",
+    "business": "Business",
+    "film": "Film",
+    "audio": "Audio",
+    "3d": "3D",
+    "guides": "Control guides",
+    "labs": "Labs",
+}
 STYLES_FILE = REPO_ROOT / "custom_nodes" / "ez_prompt_enhance" / "styles.json"
 FORMATS_FILE = REPO_ROOT / "custom_nodes" / "ez_image" / "js" / "formats.json"
 MODES_FILE = REPO_ROOT / "custom_nodes" / "ez_image" / "js" / "modes.json"
@@ -168,6 +182,62 @@ def album_key_of(rel: str) -> str | None:
     if len(parts) >= 5 and parts[0] == "audio" and parts[1] == "albums":
         return f"audio/albums/{parts[2]}/{parts[3]}"
     return None
+
+
+# Words a title leaves lowercase between the capitals it earns.
+_TITLE_CONNECTORS = frozenset(
+    {"a", "an", "and", "for", "from", "in", "of", "on", "to", "with"}
+)
+# Segments shown the way the docs spell them, not title-cased.
+_TITLE_ACRONYMS = {
+    "av": "AV",
+    "b2b": "B2B",
+    "cta": "CTA",
+    "saas": "SaaS",
+    "ui": "UI",
+}
+
+
+def _title_words(stem: str) -> str:
+    """Return one path segment as readable words.
+
+    Args:
+        stem: Path segment such as ``act-03`` or ``still-to-shot``.
+
+    Returns:
+        ``Act 03``, ``Still to Shot``, or ``AV``.
+    """
+    words: list[str] = []
+    segments = (word for word in re.split(r"[-_]+", stem) if word)
+    for position, word in enumerate(segments):
+        lowered = word.lower()
+        if position and lowered in _TITLE_CONNECTORS:
+            words.append(lowered)
+        elif lowered in _TITLE_ACRONYMS:
+            words.append(_TITLE_ACRONYMS[lowered])
+        else:
+            words.append(lowered[:1].upper() + lowered[1:])
+    return " ".join(words)
+
+
+def page_title_of(lab_rel: str) -> str:
+    """Return the human title for a catalog id.
+
+    A bare stem is not unique (``cover``, ``act-03``, and ``00-plate`` repeat
+    across lanes and shows), so the title keeps the lane plus every segment
+    after it rather than the last one alone.
+
+    Args:
+        lab_rel: Catalog id such as ``film/breakwater/act-03``.
+
+    Returns:
+        ``Film - Breakwater Act 03``, or the lane name when the id has no
+        segment left to name.
+    """
+    lane, _, tail = lab_rel.partition("/")
+    lane_title = LANE_TITLES.get(lane) or _title_words(lane)
+    name = " ".join(_title_words(part) for part in tail.split("/") if part)
+    return f"{lane_title} - {name}" if name else lane_title
 
 
 def occupancy_of(data: dict[str, Any]) -> str:
@@ -899,7 +969,7 @@ def render_graph_page(
     types_used = _types_in_order(nodes)
     group_of = assign_groups(nodes, groups)
     mermaid = mermaid_for_graph(data)
-    title = lab_rel
+    title = page_title_of(lab_rel)
     body = [
         _frontmatter(
             title,

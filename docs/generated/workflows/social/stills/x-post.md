@@ -1,10 +1,10 @@
 ---
-title: "social/stills/x-post"
+title: "Social - Stills X Post"
 description: "X in-stream still 16:9"
 tags: [workflows, generated, comfyui, social]
 ---
 
-# social/stills/x-post
+# Social - Stills X Post
 
 **What's on this page**
 

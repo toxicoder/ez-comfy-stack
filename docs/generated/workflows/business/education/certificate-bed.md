@@ -1,10 +1,10 @@
 ---
-title: "business/education/certificate-bed"
+title: "Business - Education Certificate Bed"
 description: "Certificate bed 16:9"
 tags: [workflows, generated, comfyui, business]
 ---
 
-# business/education/certificate-bed
+# Business - Education Certificate Bed
 
 **What's on this page**
 

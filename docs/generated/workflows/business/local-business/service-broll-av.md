@@ -1,10 +1,10 @@
 ---
-title: "business/local-business/service-broll-av"
+title: "Business - Local Business Service Broll AV"
 description: "Service B-roll AV ~5 s"
 tags: [workflows, generated, comfyui, business]
 ---
 
-# business/local-business/service-broll-av
+# Business - Local Business Service Broll AV
 
 **What's on this page**
 

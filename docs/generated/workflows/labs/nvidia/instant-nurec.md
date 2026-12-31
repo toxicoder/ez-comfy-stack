@@ -1,10 +1,10 @@
 ---
-title: "labs/nvidia/instant-nurec"
+title: "Labs - Nvidia Instant Nurec"
 description: "Instant NuRec (deferred) - Reconstructs a simulatable multi-camera driving world in one feed-forward pass, no per-scene training. NVIDIA lab card: preflight,"
 tags: [workflows, generated, comfyui, labs]
 ---
 
-# labs/nvidia/instant-nurec
+# Labs - Nvidia Instant Nurec
 
 **What's on this page**
 

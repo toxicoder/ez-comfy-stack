@@ -1,10 +1,10 @@
 ---
-title: "business/fitness-travel/workout-av"
+title: "Business - Fitness Travel Workout AV"
 description: "Workout AV 9:16"
 tags: [workflows, generated, comfyui, business]
 ---
 
-# business/fitness-travel/workout-av
+# Business - Fitness Travel Workout AV
 
 **What's on this page**
 

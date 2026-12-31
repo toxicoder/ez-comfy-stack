@@ -1,10 +1,10 @@
 ---
-title: "social/silent/x-post-5s"
+title: "Social - Silent X Post 5s"
 description: "Silent X clip ~5 s 16:9 Prompt enhance is **off** so authored text (recipe, script labels, ACE tags, or film shots) is encoded as written. Turn Enhance on onl"
 tags: [workflows, generated, comfyui, social]
 ---
 
-# social/silent/x-post-5s
+# Social - Silent X Post 5s
 
 **What's on this page**
 

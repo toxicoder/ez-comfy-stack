@@ -1,10 +1,10 @@
 ---
-title: "business/performance-ads/vertical-ad"
+title: "Business - Performance Ads Vertical Ad"
 description: "Vertical ad still 9:16"
 tags: [workflows, generated, comfyui, business]
 ---
 
-# business/performance-ads/vertical-ad
+# Business - Performance Ads Vertical Ad
 
 **What's on this page**
 

@@ -1,10 +1,10 @@
 ---
-title: "social/stills/twitch-overlay"
+title: "Social - Stills Twitch Overlay"
 description: "Twitch webcam-hole overlay 16:9"
 tags: [workflows, generated, comfyui, social]
 ---
 
-# social/stills/twitch-overlay
+# Social - Stills Twitch Overlay
 
 **What's on this page**
 

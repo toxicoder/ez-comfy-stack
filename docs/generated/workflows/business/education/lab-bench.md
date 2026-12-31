@@ -1,10 +1,10 @@
 ---
-title: "business/education/lab-bench"
+title: "Business - Education Lab Bench"
 description: "Lab-bench still 16:9"
 tags: [workflows, generated, comfyui, business]
 ---
 
-# business/education/lab-bench
+# Business - Education Lab Bench
 
 **What's on this page**
 

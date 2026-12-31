@@ -1,10 +1,10 @@
 ---
-title: "social/stills/twitch-starting"
+title: "Social - Stills Twitch Starting"
 description: "Twitch starting-soon screen 16:9"
 tags: [workflows, generated, comfyui, social]
 ---
 
-# social/stills/twitch-starting
+# Social - Stills Twitch Starting
 
 **What's on this page**
 

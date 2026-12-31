@@ -1,10 +1,10 @@
 ---
-title: "social/av/recipe-pour"
+title: "Social - AV Recipe Pour"
 description: "Recipe pour AV 9:16"
 tags: [workflows, generated, comfyui, social]
 ---
 
-# social/av/recipe-pour
+# Social - AV Recipe Pour
 
 **What's on this page**
 

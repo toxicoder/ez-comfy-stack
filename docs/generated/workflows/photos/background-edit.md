@@ -1,10 +1,10 @@
 ---
-title: "photos/background-edit"
+title: "Photos - Background Edit"
 description: "Klein 4B background edit. LoadImage source still. Snap + ReferenceLatent. Restyle the environment in place. Prefix ez_bg_edit."
 tags: [workflows, generated, comfyui, photos]
 ---
 
-# photos/background-edit
+# Photos - Background Edit
 
 **What's on this page**
 

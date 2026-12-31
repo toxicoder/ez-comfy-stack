@@ -1,10 +1,10 @@
 ---
-title: "business/b2b-saas/changelog-card"
+title: "Business - B2B SaaS Changelog Card"
 description: "Silent changelog card ~5 s"
 tags: [workflows, generated, comfyui, business]
 ---
 
-# business/b2b-saas/changelog-card
+# Business - B2B SaaS Changelog Card
 
 **What's on this page**
 

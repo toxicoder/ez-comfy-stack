@@ -1,10 +1,10 @@
 ---
-title: "social/stills/product-lifestyle"
+title: "Social - Stills Product Lifestyle"
 description: "In-use product lifestyle 4:5"
 tags: [workflows, generated, comfyui, social]
 ---
 
-# social/stills/product-lifestyle
+# Social - Stills Product Lifestyle
 
 **What's on this page**
 

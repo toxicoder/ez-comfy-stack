@@ -1,10 +1,10 @@
 ---
-title: "social/stills/instagram-highlight"
+title: "Social - Stills Instagram Highlight"
 description: "Instagram Highlight cover, circle-safe"
 tags: [workflows, generated, comfyui, social]
 ---
 
-# social/stills/instagram-highlight
+# Social - Stills Instagram Highlight
 
 **What's on this page**
 

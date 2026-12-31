@@ -1,10 +1,10 @@
 ---
-title: "business/ecommerce/collection-banner"
+title: "Business - Ecommerce Collection Banner"
 description: "Collection banner 16:9"
 tags: [workflows, generated, comfyui, business]
 ---
 
-# business/ecommerce/collection-banner
+# Business - Ecommerce Collection Banner
 
 **What's on this page**
 

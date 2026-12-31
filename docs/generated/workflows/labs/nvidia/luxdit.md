@@ -1,10 +1,10 @@
 ---
-title: "labs/nvidia/luxdit"
+title: "Labs - Nvidia Luxdit"
 description: "LuxDiT (blocked-license) - Estimates image-based lighting from a single photo or video with a video diffusion transformer. NVIDIA lab card: preflight, the ver"
 tags: [workflows, generated, comfyui, labs]
 ---
 
-# labs/nvidia/luxdit
+# Labs - Nvidia Luxdit
 
 **What's on this page**
 

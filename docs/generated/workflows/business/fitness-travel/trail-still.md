@@ -1,10 +1,10 @@
 ---
-title: "business/fitness-travel/trail-still"
+title: "Business - Fitness Travel Trail Still"
 description: "Silent trail ~5 s"
 tags: [workflows, generated, comfyui, business]
 ---
 
-# business/fitness-travel/trail-still
+# Business - Fitness Travel Trail Still
 
 **What's on this page**
 

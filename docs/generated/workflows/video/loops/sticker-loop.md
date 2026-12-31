@@ -1,10 +1,10 @@
 ---
-title: "video/loops/sticker-loop"
+title: "Video - Loops Sticker Loop"
 description: "Wan 5B looping sticker MP4 Prompt enhance is **off** so authored text (recipe, script labels, ACE tags, or film shots) is encoded as written. Turn Enhance on"
 tags: [workflows, generated, comfyui, video]
 ---
 
-# video/loops/sticker-loop
+# Video - Loops Sticker Loop
 
 **What's on this page**
 

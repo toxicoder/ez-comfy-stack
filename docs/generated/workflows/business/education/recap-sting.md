@@ -1,10 +1,10 @@
 ---
-title: "business/education/recap-sting"
+title: "Business - Education Recap Sting"
 description: "Silent recap sting ~5 s"
 tags: [workflows, generated, comfyui, business]
 ---
 
-# business/education/recap-sting
+# Business - Education Recap Sting
 
 **What's on this page**
 

@@ -1,10 +1,10 @@
 ---
-title: "business/b2b-saas/case-cover"
+title: "Business - B2B SaaS Case Cover"
 description: "Case-study cover ~1.91:1"
 tags: [workflows, generated, comfyui, business]
 ---
 
-# business/b2b-saas/case-cover
+# Business - B2B SaaS Case Cover
 
 **What's on this page**
 

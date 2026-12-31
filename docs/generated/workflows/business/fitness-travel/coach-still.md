@@ -1,10 +1,10 @@
 ---
-title: "business/fitness-travel/coach-still"
+title: "Business - Fitness Travel Coach Still"
 description: "Silent coach motion 9:16"
 tags: [workflows, generated, comfyui, business]
 ---
 
-# business/fitness-travel/coach-still
+# Business - Fitness Travel Coach Still
 
 **What's on this page**
 

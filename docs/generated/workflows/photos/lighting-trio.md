@@ -1,10 +1,10 @@
 ---
-title: "photos/lighting-trio"
+title: "Photos - Lighting Trio"
 description: "Klein 4B three-light study of one subject"
 tags: [workflows, generated, comfyui, photos]
 ---
 
-# photos/lighting-trio
+# Photos - Lighting Trio
 
 **What's on this page**
 

@@ -1,10 +1,10 @@
 ---
-title: "business/fitness-travel/waves-loop"
+title: "Business - Fitness Travel Waves Loop"
 description: "Silent waves loop"
 tags: [workflows, generated, comfyui, business]
 ---
 
-# business/fitness-travel/waves-loop
+# Business - Fitness Travel Waves Loop
 
 **What's on this page**
 

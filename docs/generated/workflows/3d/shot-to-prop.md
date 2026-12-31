@@ -1,10 +1,10 @@
 ---
-title: "3d/shot-to-prop"
+title: "3D - Shot to Prop"
 description: "Guide still of a shot to textured TRELLIS.2 prop mesh. Upsample 1024."
 tags: [workflows, generated, comfyui, 3d]
 ---
 
-# 3d/shot-to-prop
+# 3D - Shot to Prop
 
 **What's on this page**
 

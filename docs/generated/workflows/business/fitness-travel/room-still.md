@@ -1,10 +1,10 @@
 ---
-title: "business/fitness-travel/room-still"
+title: "Business - Fitness Travel Room Still"
 description: "Resort room still 16:9"
 tags: [workflows, generated, comfyui, business]
 ---
 
-# business/fitness-travel/room-still
+# Business - Fitness Travel Room Still
 
 **What's on this page**
 

@@ -1,10 +1,10 @@
 ---
-title: "business/ecommerce/pdp-texture-macro"
+title: "Business - Ecommerce Pdp Texture Macro"
 description: "PDP texture macro 1:1"
 tags: [workflows, generated, comfyui, business]
 ---
 
-# business/ecommerce/pdp-texture-macro
+# Business - Ecommerce Pdp Texture Macro
 
 **What's on this page**
 

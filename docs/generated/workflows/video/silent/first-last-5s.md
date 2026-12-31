@@ -1,10 +1,10 @@
 ---
-title: "video/silent/first-last-5s"
+title: "Video - Silent First Last 5s"
 description: "Wan 2.2 Fun InP first-last-frame 5 s draft. Opt-in pack (~47 GB). MagCache off. Unload LTX first."
 tags: [workflows, generated, comfyui, video]
 ---
 
-# video/silent/first-last-5s
+# Video - Silent First Last 5s
 
 **What's on this page**
 

@@ -1,10 +1,10 @@
 ---
-title: "photos/hook-still"
+title: "Photos - Hook Still"
 description: "Klein 4B 9:16 Shorts hook still"
 tags: [workflows, generated, comfyui, photos]
 ---
 
-# photos/hook-still
+# Photos - Hook Still
 
 **What's on this page**
 

@@ -1,10 +1,10 @@
 ---
-title: "labs/nvidia/splatpainting"
+title: "Labs - Nvidia Splatpainting"
 description: "SplatPainting (blocked-license) - Paints and edits a Gaussian Splat scene interactively with a brush. NVIDIA lab card: preflight, the verdict card, and the wh"
 tags: [workflows, generated, comfyui, labs]
 ---
 
-# labs/nvidia/splatpainting
+# Labs - Nvidia Splatpainting
 
 **What's on this page**
 

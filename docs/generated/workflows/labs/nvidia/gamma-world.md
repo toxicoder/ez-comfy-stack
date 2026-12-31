@@ -1,10 +1,10 @@
 ---
-title: "labs/nvidia/gamma-world"
+title: "Labs - Nvidia Gamma World"
 description: "Gamma-World (deferred) - Rolls out synchronized future observations and actions for several agents in one interactive world model. NVIDIA lab card: preflight,"
 tags: [workflows, generated, comfyui, labs]
 ---
 
-# labs/nvidia/gamma-world
+# Labs - Nvidia Gamma World
 
 **What's on this page**
 

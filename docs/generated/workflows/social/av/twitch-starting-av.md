@@ -1,10 +1,10 @@
 ---
-title: "social/av/twitch-starting-av"
+title: "Social - AV Twitch Starting AV"
 description: "Twitch starting-soon AV ~8 s"
 tags: [workflows, generated, comfyui, social]
 ---
 
-# social/av/twitch-starting-av
+# Social - AV Twitch Starting AV
 
 **What's on this page**
 

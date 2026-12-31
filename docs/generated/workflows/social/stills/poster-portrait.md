@@ -1,10 +1,10 @@
 ---
-title: "social/stills/poster-portrait"
+title: "Social - Stills Poster Portrait"
 description: "Print poster 2:3"
 tags: [workflows, generated, comfyui, social]
 ---
 
-# social/stills/poster-portrait
+# Social - Stills Poster Portrait
 
 **What's on this page**
 

@@ -1,10 +1,10 @@
 ---
-title: "business/real-estate/listing-bedroom"
+title: "Business - Real Estate Listing Bedroom"
 description: "Listing bedroom still 16:9"
 tags: [workflows, generated, comfyui, business]
 ---
 
-# business/real-estate/listing-bedroom
+# Business - Real Estate Listing Bedroom
 
 **What's on this page**
 

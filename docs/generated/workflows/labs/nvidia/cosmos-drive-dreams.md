@@ -1,10 +1,10 @@
 ---
-title: "labs/nvidia/cosmos-drive-dreams"
+title: "Labs - Nvidia Cosmos Drive Dreams"
 description: "Cosmos Drive Dreams (blocked-platform) - Generates synthetic multi-view autonomous-vehicle video and LiDAR from HD map, bounding box, and LiDAR conditions. NV"
 tags: [workflows, generated, comfyui, labs]
 ---
 
-# labs/nvidia/cosmos-drive-dreams
+# Labs - Nvidia Cosmos Drive Dreams
 
 **What's on this page**
 

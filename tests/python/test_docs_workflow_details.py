@@ -159,6 +159,74 @@ def test_every_lab_graph_has_details_coverage() -> None:
     assert missing == [], "lab graphs missing from generated docs:\n" + "\n".join(missing)
 
 
+def _frontmatter_title(text: str) -> str:
+    """Return the YAML frontmatter title of a generated page.
+
+    Args:
+        text: Page markdown.
+
+    Returns:
+        Title string, empty when the page carries no frontmatter title.
+    """
+    for line in text.splitlines()[:8]:
+        if line.startswith("title: "):
+            return line.removeprefix("title: ").strip().strip('"')
+    return ""
+
+
+def _graph_titles() -> list[tuple[str, str]]:
+    """Return ``(lab_rel, frontmatter title)`` for every non-album page.
+
+    Returns:
+        Pairs in ``_lab`` walk order.
+    """
+    gen = _load_gen()
+    pages = _generated_pages()
+    rows: list[tuple[str, str]] = []
+    for lab_rel, path, _data in _lab_graphs():
+        rel_file = path.relative_to(LAB).as_posix()
+        if gen.album_key_of(rel_file):
+            continue
+        rows.append(
+            (
+                lab_rel,
+                _frontmatter_title(pages.get(f"generated/workflows/{lab_rel}.md", "")),
+            )
+        )
+    return rows
+
+
+def test_generated_graph_title_is_a_human_name() -> None:
+    """A details page is titled with a name, not the repo path it loads from."""
+    gen = _load_gen()
+    assert gen.page_title_of("film/breakwater/act-03") == "Film - Breakwater Act 03"
+    bad: list[str] = []
+    for lab_rel, title in _graph_titles():
+        lane = lab_rel.partition("/")[0]
+        head, sep, name = title.partition(" - ")
+        if (
+            not sep
+            or head != gen.LANE_TITLES.get(lane, lane)
+            or not name.strip()
+            or "/" in title
+            or title == lab_rel
+        ):
+            bad.append(f"{lab_rel} titled {title!r}")
+    assert bad == [], "generated pages not titled lane + name:\n" + "\n".join(bad[:20])
+
+
+def test_generated_graph_titles_are_unique() -> None:
+    """Bare stems repeat across lanes, so a title has to carry its lane name."""
+    seen: dict[str, str] = {}
+    dupes: list[str] = []
+    for lab_rel, title in _graph_titles():
+        if title in seen:
+            dupes.append(f"{seen[title]} and {lab_rel} both titled {title!r}")
+        else:
+            seen[title] = lab_rel
+    assert dupes == [], "duplicate generated page titles:\n" + "\n".join(dupes[:20])
+
+
 def test_details_page_lists_every_node_id() -> None:
     """Non-album pages name every node id from that JSON."""
     gen = _load_gen()

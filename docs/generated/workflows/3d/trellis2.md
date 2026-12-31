@@ -1,10 +1,10 @@
 ---
-title: "3d/trellis2"
+title: "3D - Trellis2"
 description: "Klein still to native TRELLIS.2 INT8 mesh. Upsample 1024. TRELLIS-only."
 tags: [workflows, generated, comfyui, 3d]
 ---
 
-# 3d/trellis2
+# 3D - Trellis2
 
 **What's on this page**
 

@@ -1,10 +1,10 @@
 ---
-title: "video/av/clip-chain"
+title: "Video - AV Clip Chain"
 description: "Four LTX AV beats with last-frame continuity, 8.00 s / 193 each"
 tags: [workflows, generated, comfyui, video]
 ---
 
-# video/av/clip-chain
+# Video - AV Clip Chain
 
 **What's on this page**
 

@@ -1,10 +1,10 @@
 ---
-title: "social/stills/youtube-end-screen"
+title: "Social - Stills Youtube End Screen"
 description: "YouTube end-screen plate, left-weighted"
 tags: [workflows, generated, comfyui, social]
 ---
 
-# social/stills/youtube-end-screen
+# Social - Stills Youtube End Screen
 
 **What's on this page**
 

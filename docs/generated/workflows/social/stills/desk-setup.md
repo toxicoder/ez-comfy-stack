@@ -1,10 +1,10 @@
 ---
-title: "social/stills/desk-setup"
+title: "Social - Stills Desk Setup"
 description: "Workspace establishing still 16:9"
 tags: [workflows, generated, comfyui, social]
 ---
 
-# social/stills/desk-setup
+# Social - Stills Desk Setup
 
 **What's on this page**
 

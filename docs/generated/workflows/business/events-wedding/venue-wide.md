@@ -1,10 +1,10 @@
 ---
-title: "business/events-wedding/venue-wide"
+title: "Business - Events Wedding Venue Wide"
 description: "Silent venue-wide ~5 s"
 tags: [workflows, generated, comfyui, business]
 ---
 
-# business/events-wedding/venue-wide
+# Business - Events Wedding Venue Wide
 
 **What's on this page**
 

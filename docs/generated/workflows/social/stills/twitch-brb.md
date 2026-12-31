@@ -1,10 +1,10 @@
 ---
-title: "social/stills/twitch-brb"
+title: "Social - Stills Twitch Brb"
 description: "Twitch BRB screen 16:9"
 tags: [workflows, generated, comfyui, social]
 ---
 
-# social/stills/twitch-brb
+# Social - Stills Twitch Brb
 
 **What's on this page**
 

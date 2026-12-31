@@ -1,10 +1,10 @@
 ---
-title: "business/fashion-beauty/swatch-macro"
+title: "Business - Fashion Beauty Swatch Macro"
 description: "Swatch macro 1:1"
 tags: [workflows, generated, comfyui, business]
 ---
 
-# business/fashion-beauty/swatch-macro
+# Business - Fashion Beauty Swatch Macro
 
 **What's on this page**
 

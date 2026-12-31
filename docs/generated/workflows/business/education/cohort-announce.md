@@ -1,10 +1,10 @@
 ---
-title: "business/education/cohort-announce"
+title: "Business - Education Cohort Announce"
 description: "Cohort announce still ~1.91:1"
 tags: [workflows, generated, comfyui, business]
 ---
 
-# business/education/cohort-announce
+# Business - Education Cohort Announce
 
 **What's on this page**
 

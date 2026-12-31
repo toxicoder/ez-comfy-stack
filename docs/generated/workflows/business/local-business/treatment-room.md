@@ -1,10 +1,10 @@
 ---
-title: "business/local-business/treatment-room"
+title: "Business - Local Business Treatment Room"
 description: "Treatment-room still 16:9"
 tags: [workflows, generated, comfyui, business]
 ---
 
-# business/local-business/treatment-room
+# Business - Local Business Treatment Room
 
 **What's on this page**
 

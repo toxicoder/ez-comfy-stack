@@ -1,10 +1,10 @@
 ---
-title: "business/podcast-clips/waveform-bed"
+title: "Business - Podcast Clips Waveform Bed"
 description: "Waveform bed 16:9"
 tags: [workflows, generated, comfyui, business]
 ---
 
-# business/podcast-clips/waveform-bed
+# Business - Podcast Clips Waveform Bed
 
 **What's on this page**
 

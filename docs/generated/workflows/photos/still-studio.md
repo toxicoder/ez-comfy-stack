@@ -1,10 +1,10 @@
 ---
-title: "photos/still-studio"
+title: "Photos - Still Studio"
 description: "Klein 4B still desk: format/platform picker, style, enhance, look recipe"
 tags: [workflows, generated, comfyui, photos]
 ---
 
-# photos/still-studio
+# Photos - Still Studio
 
 **What's on this page**
 

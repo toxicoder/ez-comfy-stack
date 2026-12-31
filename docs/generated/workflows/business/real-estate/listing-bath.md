@@ -1,10 +1,10 @@
 ---
-title: "business/real-estate/listing-bath"
+title: "Business - Real Estate Listing Bath"
 description: "Listing bath still 16:9"
 tags: [workflows, generated, comfyui, business]
 ---
 
-# business/real-estate/listing-bath
+# Business - Real Estate Listing Bath
 
 **What's on this page**
 

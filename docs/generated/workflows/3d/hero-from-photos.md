@@ -1,10 +1,10 @@
 ---
-title: "3d/hero-from-photos"
+title: "3D - Hero from Photos"
 description: "One Klein still to one textured TRELLIS.2 hero mesh. Upsample 1024."
 tags: [workflows, generated, comfyui, 3d]
 ---
 
-# 3d/hero-from-photos
+# 3D - Hero from Photos
 
 **What's on this page**
 

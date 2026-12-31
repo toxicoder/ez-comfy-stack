@@ -1,10 +1,10 @@
 ---
-title: "photos/image-studio"
+title: "Photos - Image Studio"
 description: "Klein 4B universal still desk: 100 creator modes, format/platform, optional ref, iterate"
 tags: [workflows, generated, comfyui, photos]
 ---
 
-# photos/image-studio
+# Photos - Image Studio
 
 **What's on this page**
 

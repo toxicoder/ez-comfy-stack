@@ -1,10 +1,10 @@
 ---
-title: "social/stills/zoom-bg"
+title: "Social - Stills Zoom Bg"
 description: "Webcam-safe Zoom / Meet background 16:9"
 tags: [workflows, generated, comfyui, social]
 ---
 
-# social/stills/zoom-bg
+# Social - Stills Zoom Bg
 
 **What's on this page**
 

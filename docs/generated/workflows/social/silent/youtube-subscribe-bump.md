@@ -1,10 +1,10 @@
 ---
-title: "social/silent/youtube-subscribe-bump"
+title: "Social - Silent Youtube Subscribe Bump"
 description: "Silent YouTube subscribe bumper loop Prompt enhance is **off** so authored text (recipe, script labels, ACE tags, or film shots) is encoded as written. Turn E"
 tags: [workflows, generated, comfyui, social]
 ---
 
-# social/silent/youtube-subscribe-bump
+# Social - Silent Youtube Subscribe Bump
 
 **What's on this page**
 

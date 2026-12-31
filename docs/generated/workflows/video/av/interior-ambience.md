@@ -1,10 +1,10 @@
 ---
-title: "video/av/interior-ambience"
+title: "Video - AV Interior Ambience"
 description: "LTX-2.5 interior ambience AV ~8s"
 tags: [workflows, generated, comfyui, video]
 ---
 
-# video/av/interior-ambience
+# Video - AV Interior Ambience
 
 **What's on this page**
 

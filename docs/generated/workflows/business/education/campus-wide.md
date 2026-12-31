@@ -1,10 +1,10 @@
 ---
-title: "business/education/campus-wide"
+title: "Business - Education Campus Wide"
 description: "Silent campus-wide ~5 s"
 tags: [workflows, generated, comfyui, business]
 ---
 
-# business/education/campus-wide
+# Business - Education Campus Wide
 
 **What's on this page**
 

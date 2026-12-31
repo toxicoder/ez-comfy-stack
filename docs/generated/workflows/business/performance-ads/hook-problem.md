@@ -1,10 +1,10 @@
 ---
-title: "business/performance-ads/hook-problem"
+title: "Business - Performance Ads Hook Problem"
 description: "Problem-hook still 4:5"
 tags: [workflows, generated, comfyui, business]
 ---
 
-# business/performance-ads/hook-problem
+# Business - Performance Ads Hook Problem
 
 **What's on this page**
 

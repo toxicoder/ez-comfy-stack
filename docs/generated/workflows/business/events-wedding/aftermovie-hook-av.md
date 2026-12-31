@@ -1,10 +1,10 @@
 ---
-title: "business/events-wedding/aftermovie-hook-av"
+title: "Business - Events Wedding Aftermovie Hook AV"
 description: "Aftermovie hook AV 9:16"
 tags: [workflows, generated, comfyui, business]
 ---
 
-# business/events-wedding/aftermovie-hook-av
+# Business - Events Wedding Aftermovie Hook AV
 
 **What's on this page**
 

@@ -1,10 +1,10 @@
 ---
-title: "video/av/talking-head"
+title: "Video - AV Talking Head"
 description: "Talking-head: Klein still + LTX A2V freeze smoke. MagCache off. S2V opt-in. Prompt enhance is **off** so authored text (recipe, script labels, ACE tags, or fi"
 tags: [workflows, generated, comfyui, video]
 ---
 
-# video/av/talking-head
+# Video - AV Talking Head
 
 **What's on this page**
 

@@ -1,10 +1,10 @@
 ---
-title: "social/stills/linkedin-landscape"
+title: "Social - Stills Linkedin Landscape"
 description: "LinkedIn landscape post ~1.91:1"
 tags: [workflows, generated, comfyui, social]
 ---
 
-# social/stills/linkedin-landscape
+# Social - Stills Linkedin Landscape
 
 **What's on this page**
 

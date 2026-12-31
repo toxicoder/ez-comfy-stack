@@ -1,10 +1,10 @@
 ---
-title: "social/stills/youtube-channel-art"
+title: "Social - Stills Youtube Channel Art"
 description: "YouTube channel art 16:9 with a mobile-safe center band"
 tags: [workflows, generated, comfyui, social]
 ---
 
-# social/stills/youtube-channel-art
+# Social - Stills Youtube Channel Art
 
 **What's on this page**
 

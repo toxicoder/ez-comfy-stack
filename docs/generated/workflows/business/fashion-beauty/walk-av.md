@@ -1,10 +1,10 @@
 ---
-title: "business/fashion-beauty/walk-av"
+title: "Business - Fashion Beauty Walk AV"
 description: "Fashion walk AV 9:16"
 tags: [workflows, generated, comfyui, business]
 ---
 
-# business/fashion-beauty/walk-av
+# Business - Fashion Beauty Walk AV
 
 **What's on this page**
 

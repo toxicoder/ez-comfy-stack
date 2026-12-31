@@ -1,10 +1,10 @@
 ---
-title: "labs/nvidia/gen3c"
+title: "Labs - Nvidia Gen3c"
 description: "GEN3C (opt-in) - Generates a world-consistent video from one or more images plus a camera trajectory. NVIDIA lab card: preflight, the CLI job card, and the wh"
 tags: [workflows, generated, comfyui, labs]
 ---
 
-# labs/nvidia/gen3c
+# Labs - Nvidia Gen3c
 
 **What's on this page**
 

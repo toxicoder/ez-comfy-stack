@@ -1,10 +1,10 @@
 ---
-title: "business/b2b-saas/founder-still"
+title: "Business - B2B SaaS Founder Still"
 description: "Silent founder motion ~5 s"
 tags: [workflows, generated, comfyui, business]
 ---
 
-# business/b2b-saas/founder-still
+# Business - B2B SaaS Founder Still
 
 **What's on this page**
 

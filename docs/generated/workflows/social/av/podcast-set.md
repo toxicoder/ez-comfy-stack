@@ -1,10 +1,10 @@
 ---
-title: "social/av/podcast-set"
+title: "Social - AV Podcast Set"
 description: "Podcast-set AV ~8 s"
 tags: [workflows, generated, comfyui, social]
 ---
 
-# social/av/podcast-set
+# Social - AV Podcast Set
 
 **What's on this page**
 

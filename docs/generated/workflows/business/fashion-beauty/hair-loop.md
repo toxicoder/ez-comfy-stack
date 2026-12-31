@@ -1,10 +1,10 @@
 ---
-title: "business/fashion-beauty/hair-loop"
+title: "Business - Fashion Beauty Hair Loop"
 description: "Silent hair loop 9:16"
 tags: [workflows, generated, comfyui, business]
 ---
 
-# business/fashion-beauty/hair-loop
+# Business - Fashion Beauty Hair Loop
 
 **What's on this page**
 

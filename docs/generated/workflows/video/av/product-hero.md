@@ -1,10 +1,10 @@
 ---
-title: "video/av/product-hero"
+title: "Video - AV Product Hero"
 description: "LTX-2.5 product-hero I2V from a Klein packshot Prompt enhance is **off** so authored text (recipe, script labels, ACE tags, or film shots) is encoded as writt"
 tags: [workflows, generated, comfyui, video]
 ---
 
-# video/av/product-hero
+# Video - AV Product Hero
 
 **What's on this page**
 

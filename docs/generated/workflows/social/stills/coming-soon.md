@@ -1,10 +1,10 @@
 ---
-title: "social/stills/coming-soon"
+title: "Social - Stills Coming Soon"
 description: "Launch / coming-soon plate 16:9"
 tags: [workflows, generated, comfyui, social]
 ---
 
-# social/stills/coming-soon
+# Social - Stills Coming Soon
 
 **What's on this page**
 

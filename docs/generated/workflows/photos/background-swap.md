@@ -1,10 +1,10 @@
 ---
-title: "photos/background-swap"
+title: "Photos - Background Swap"
 description: "Klein 4B background swap. LoadImage source still. Empty Flux.2 canvas. Photo reference for place swaps. Cubic block world uses a people-erased block study and"
 tags: [workflows, generated, comfyui, photos]
 ---
 
-# photos/background-swap
+# Photos - Background Swap
 
 **What's on this page**
 

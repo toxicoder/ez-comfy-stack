@@ -1,10 +1,10 @@
 ---
-title: "business/b2b-saas/culture-still"
+title: "Business - B2B SaaS Culture Still"
 description: "Culture still 16:9"
 tags: [workflows, generated, comfyui, business]
 ---
 
-# business/b2b-saas/culture-still
+# Business - B2B SaaS Culture Still
 
 **What's on this page**
 

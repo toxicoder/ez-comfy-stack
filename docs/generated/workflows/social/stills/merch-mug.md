@@ -1,10 +1,10 @@
 ---
-title: "social/stills/merch-mug"
+title: "Social - Stills Merch Mug"
 description: "Merch mug mock 1:1"
 tags: [workflows, generated, comfyui, social]
 ---
 
-# social/stills/merch-mug
+# Social - Stills Merch Mug
 
 **What's on this page**
 

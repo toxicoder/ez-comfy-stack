@@ -1,10 +1,10 @@
 ---
-title: "social/stills/spotify-canvas-still"
+title: "Social - Stills Spotify Canvas Still"
 description: "Spotify Canvas still 9:16 (silent JPG stand-in)"
 tags: [workflows, generated, comfyui, social]
 ---
 
-# social/stills/spotify-canvas-still
+# Social - Stills Spotify Canvas Still
 
 **What's on this page**
 

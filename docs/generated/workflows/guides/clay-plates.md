@@ -1,10 +1,10 @@
 ---
-title: "guides/clay-plates"
+title: "Control guides - Clay Plates"
 description: "Klein 4B edit of one clay still into four creator plates. Enhance on. Seed 42."
 tags: [workflows, generated, comfyui, guides]
 ---
 
-# guides/clay-plates
+# Control guides - Clay Plates
 
 **What's on this page**
 

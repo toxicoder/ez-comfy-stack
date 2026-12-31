@@ -1,10 +1,10 @@
 ---
-title: "3d/character-batch"
+title: "3D - Character Batch"
 description: "Klein still to four textured TRELLIS.2 character candidates in one queue."
 tags: [workflows, generated, comfyui, 3d]
 ---
 
-# 3d/character-batch
+# 3D - Character Batch
 
 **What's on this page**
 

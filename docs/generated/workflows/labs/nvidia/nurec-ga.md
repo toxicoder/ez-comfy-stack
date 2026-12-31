@@ -1,10 +1,10 @@
 ---
-title: "labs/nvidia/nurec-ga"
+title: "Labs - Nvidia Nurec Ga"
 description: "Omniverse NuRec GA (NGC nre-ga) (deferred) - Trains and serves Gaussian-Neural 3DGRT and 3DGUT scenes over gRPC and renders novel views from them. NVIDIA lab"
 tags: [workflows, generated, comfyui, labs]
 ---
 
-# labs/nvidia/nurec-ga
+# Labs - Nvidia Nurec Ga
 
 **What's on this page**
 

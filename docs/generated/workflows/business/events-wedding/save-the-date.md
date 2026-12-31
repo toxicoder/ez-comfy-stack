@@ -1,10 +1,10 @@
 ---
-title: "business/events-wedding/save-the-date"
+title: "Business - Events Wedding Save The Date"
 description: "Save-the-date still 4:5"
 tags: [workflows, generated, comfyui, business]
 ---
 
-# business/events-wedding/save-the-date
+# Business - Events Wedding Save The Date
 
 **What's on this page**
 

@@ -1,10 +1,10 @@
 ---
-title: "social/silent/twitch-starting-loop"
+title: "Social - Silent Twitch Starting Loop"
 description: "Silent starting-soon loop 16:9 Prompt enhance is **off** so authored text (recipe, script labels, ACE tags, or film shots) is encoded as written. Turn Enhance"
 tags: [workflows, generated, comfyui, social]
 ---
 
-# social/silent/twitch-starting-loop
+# Social - Silent Twitch Starting Loop
 
 **What's on this page**
 

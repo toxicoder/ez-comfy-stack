@@ -1,10 +1,10 @@
 ---
-title: "social/av/workshop-tools"
+title: "Social - AV Workshop Tools"
 description: "Workshop tools AV ~8 s"
 tags: [workflows, generated, comfyui, social]
 ---
 
-# social/av/workshop-tools
+# Social - AV Workshop Tools
 
 **What's on this page**
 

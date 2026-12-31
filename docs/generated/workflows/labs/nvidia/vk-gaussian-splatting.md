@@ -1,10 +1,10 @@
 ---
-title: "labs/nvidia/vk-gaussian-splatting"
+title: "Labs - Nvidia Vk Gaussian Splatting"
 description: "Vulkan Gaussian Splatting viewer (opt-in) - Renders Gaussian Splat and 3DGRT particle scenes natively over Vulkan. NVIDIA lab card: preflight, the verdict car"
 tags: [workflows, generated, comfyui, labs]
 ---
 
-# labs/nvidia/vk-gaussian-splatting
+# Labs - Nvidia Vk Gaussian Splatting
 
 **What's on this page**
 

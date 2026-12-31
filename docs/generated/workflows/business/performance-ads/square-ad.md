@@ -1,10 +1,10 @@
 ---
-title: "business/performance-ads/square-ad"
+title: "Business - Performance Ads Square Ad"
 description: "Square ad still 1:1"
 tags: [workflows, generated, comfyui, business]
 ---
 
-# business/performance-ads/square-ad
+# Business - Performance Ads Square Ad
 
 **What's on this page**
 

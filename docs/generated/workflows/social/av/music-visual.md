@@ -1,10 +1,10 @@
 ---
-title: "social/av/music-visual"
+title: "Social - AV Music Visual"
 description: "Light / particle visualizer bed AV ~8 s"
 tags: [workflows, generated, comfyui, social]
 ---
 
-# social/av/music-visual
+# Social - AV Music Visual
 
 **What's on this page**
 

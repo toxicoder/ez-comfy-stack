@@ -1,10 +1,10 @@
 ---
-title: "social/av/instagram-reel-lifestyle"
+title: "Social - AV Instagram Reel Lifestyle"
 description: "Instagram lifestyle reel AV 9:16"
 tags: [workflows, generated, comfyui, social]
 ---
 
-# social/av/instagram-reel-lifestyle
+# Social - AV Instagram Reel Lifestyle
 
 **What's on this page**
 

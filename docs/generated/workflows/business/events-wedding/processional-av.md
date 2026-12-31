@@ -1,10 +1,10 @@
 ---
-title: "business/events-wedding/processional-av"
+title: "Business - Events Wedding Processional AV"
 description: "Processional AV ~5 s"
 tags: [workflows, generated, comfyui, business]
 ---
 
-# business/events-wedding/processional-av
+# Business - Events Wedding Processional AV
 
 **What's on this page**
 

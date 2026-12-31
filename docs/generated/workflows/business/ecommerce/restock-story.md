@@ -1,10 +1,10 @@
 ---
-title: "business/ecommerce/restock-story"
+title: "Business - Ecommerce Restock Story"
 description: "Silent restock story 9:16"
 tags: [workflows, generated, comfyui, business]
 ---
 
-# business/ecommerce/restock-story
+# Business - Ecommerce Restock Story
 
 **What's on this page**
 

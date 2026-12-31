@@ -1,10 +1,10 @@
 ---
-title: "social/silent/steam-loop"
+title: "Social - Silent Steam Loop"
 description: "Silent steam / kettle loop Prompt enhance is **off** so authored text (recipe, script labels, ACE tags, or film shots) is encoded as written. Turn Enhance on"
 tags: [workflows, generated, comfyui, social]
 ---
 
-# social/silent/steam-loop
+# Social - Silent Steam Loop
 
 **What's on this page**
 

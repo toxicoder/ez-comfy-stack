@@ -1,10 +1,10 @@
 ---
-title: "social/stills/lyric-card"
+title: "Social - Stills Lyric Card"
 description: "Lyric-card background 1:1"
 tags: [workflows, generated, comfyui, social]
 ---
 
-# social/stills/lyric-card
+# Social - Stills Lyric Card
 
 **What's on this page**
 

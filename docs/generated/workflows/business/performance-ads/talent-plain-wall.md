@@ -1,10 +1,10 @@
 ---
-title: "business/performance-ads/talent-plain-wall"
+title: "Business - Performance Ads Talent Plain Wall"
 description: "Talent on a plain wall 4:5"
 tags: [workflows, generated, comfyui, business]
 ---
 
-# business/performance-ads/talent-plain-wall
+# Business - Performance Ads Talent Plain Wall
 
 **What's on this page**
 

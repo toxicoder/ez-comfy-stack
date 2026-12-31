@@ -1,10 +1,10 @@
 ---
-title: "audio/stem-mix"
+title: "Audio - Stem Mix"
 description: "Picture-lock stem mix desk. Occupancy audio. Mix via stem-mix.sh; the Save prefix row names the master."
 tags: [workflows, generated, comfyui, audio]
 ---
 
-# audio/stem-mix
+# Audio - Stem Mix
 
 **What's on this page**
 

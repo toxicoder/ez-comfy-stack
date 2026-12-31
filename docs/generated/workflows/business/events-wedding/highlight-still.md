@@ -1,10 +1,10 @@
 ---
-title: "business/events-wedding/highlight-still"
+title: "Business - Events Wedding Highlight Still"
 description: "Highlight still 4:5"
 tags: [workflows, generated, comfyui, business]
 ---
 
-# business/events-wedding/highlight-still
+# Business - Events Wedding Highlight Still
 
 **What's on this page**
 

@@ -1,10 +1,10 @@
 ---
-title: "social/stills/youtube-shorts-thumb"
+title: "Social - Stills Youtube Shorts Thumb"
 description: "YouTube Shorts thumbnail 9:16"
 tags: [workflows, generated, comfyui, social]
 ---
 
-# social/stills/youtube-shorts-thumb
+# Social - Stills Youtube Shorts Thumb
 
 **What's on this page**
 

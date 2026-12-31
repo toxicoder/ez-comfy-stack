@@ -1,10 +1,10 @@
 ---
-title: "business/performance-ads/stitch-setup"
+title: "Business - Performance Ads Stitch Setup"
 description: "Silent stitch-setup 9:16"
 tags: [workflows, generated, comfyui, business]
 ---
 
-# business/performance-ads/stitch-setup
+# Business - Performance Ads Stitch Setup
 
 **What's on this page**
 

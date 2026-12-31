@@ -1,10 +1,10 @@
 ---
-title: "video/av/broll-ambient"
+title: "Video - AV Broll Ambient"
 description: "LTX-2.5 ambient B-roll AV ~8s"
 tags: [workflows, generated, comfyui, video]
 ---
 
-# video/av/broll-ambient
+# Video - AV Broll Ambient
 
 **What's on this page**
 
