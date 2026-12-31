@@ -379,6 +379,10 @@
           {
             "title": "Backup and restore",
             "path": "operate/backup-restore.md"
+          },
+          {
+            "title": "Browse generated files",
+            "path": "operate/files.md"
           }
         ]
       },

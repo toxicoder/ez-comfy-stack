@@ -81,6 +81,7 @@ filegroup(
         "occupancy.mdx",
         "operate/backup-restore.mdx",
         "operate/daily.mdx",
+        "operate/files.mdx",
         "operate/mcp.mdx",
         "operate/models-packs.mdx",
         "operate/models-sharing.md",
