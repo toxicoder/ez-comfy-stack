@@ -1,0 +1,292 @@
+---
+title: Files browser
+description: The Files sidebar panel - the two roots it can see, lazy tree browsing, search, rename and move, and the delete that unlinks for good
+tags: [files, output, input, comfyui, safety, troubleshooting]
+---
+
+# Files browser
+
+**What's on this page**
+
+- **Opening it** - the **Files** tab in the graph sidebar, and the launcher plus pane in App Mode
+- **The two roots** - `output` and `input`, resolved by the server, and nothing else
+- **Browsing** - the tree, lazy expansion, and what the detail column says
+- **Search** - file-name matching, the two-character floor, and what a miss looks like
+- **Select, rename, and move** - one row for the first two, any number for the destructive one
+- **Delete** - the permanent verb, and the confirm step that stands in front of it
+- **What gets refused, and why** - every code, and the safety rule behind it
+- **The five routes** - what the panel calls, and the shape of a refusal
+- **Troubleshooting the panel**
+
+**What this enables**
+
+- **Finding** one generation among every file the stack has ever written
+- **Tidying** output, or seeding `input/`, without leaving the browser
+- **Knowing** which refusals are the panel protecting you and which is a real gap
+
+The Files panel is the studio's file browser. It lists the two folders this stack writes to and
+reads from, and inside them it renames, moves, and deletes. It is `custom_nodes/ez_files/`: a
+sidebar panel plus five HTTP routes, and no canvas node at all - `NODE_CLASS_MAPPINGS` is empty
+(`custom_nodes/ez_files/__init__.py:16-21`), so Files never appears in the node search and nothing
+here touches the graph.
+
+Read this before you use it: **delete is permanent**. The route calls `Path.unlink()` with no trash,
+no backup, and no move-aside (`custom_nodes/ez_files/browser.py:396-400`, `434`), and the panel says
+so in the confirm step. Everything else on this page can be undone by hand; that one cannot.
+
+## Opening the panel
+
+In graph view the panel is the **Files** tab in the left sidebar rail. It registers with the id
+`ez-files`, a folder icon, the title **Files**, and the tooltip `Browse the output and input
+folders` (`custom_nodes/ez_files/js/ez_files.js:138-142`). The registration needs the frontend to
+expose `registerSidebarTab`, so the pack asks three times, 100 ms apart - a missing handle can mean
+the Vue root has not mounted yet - and then warns in the browser console rather than leaving you a
+blank pane (`custom_nodes/ez_files/js/ez_files.js:169-170`, `377-390`).
+
+App Mode is different, and say it plainly: **the sidebar rail is gone, so the launcher is the only
+way in.** App Mode replaces the node canvas with a widget form and takes the sidebar rail with it
+(`custom_nodes/ez_files/js/ez_files.js:174-176`). While that widgets host
+(`[data-testid=linear-widgets]`) is on the page, the panel appends a **Files** launcher button of
+its own and a pane; the button opens the pane and the same button closes it again, and the pane is
+drawn by the same `mount` function the tab renders with, so it is one panel and not a second copy
+(`custom_nodes/ez_files/js/ez_files.js:1081-1104`, `1180-1199`). The pane carries a close `x` in
+its own head; the sidebar tab does not, because there the rail is the way out
+(`custom_nodes/ez_files/js/ez_files.js:520-530`).
+
+The mount is re-checked on the graph `configured` event and on every change to the page body,
+because entering or leaving App Mode does not always raise a graph event, and going back to graph
+view takes both elements down again - the tab is already there, and a launcher beside it would be a
+second way in (`custom_nodes/ez_files/js/ez_files.js:1207-1222`, `1231-1252`). The same pattern is
+described for the Outputs, Feedback, and Edit panels in
+[ComfyUI Apps](../studio-apps.mdx#side-panels-in-app-mode).
+
+Each mount keeps its own state in its own closure, so the tab and the App Mode pane never share a
+selection, a search box, or an open folder (`custom_nodes/ez_files/js/ez_files.js:457-467`).
+
+## The two roots
+
+The panel can see two directories and nothing else. You never type a path for a root: the panel
+sends a root id and the server resolves it.
+
+| Button | Root id | What the server resolves it to |
+| --- | --- | --- |
+| **Output** | `output` | `ez_common.output_root()`, then `COMFY_OUTPUT_DIR`, then Comfy's `folder_paths.get_output_directory()`, then `/outputs` (`custom_nodes/ez_files/browser.py:122-136`) |
+| **Input** | `input` | Comfy's `folder_paths.get_input_directory()`, falling back to `input/` under the output root (`custom_nodes/ez_files/browser.py:137-146`) |
+
+Two consequences follow from that allowlist. An id other than those two is refused as `bad-root`
+rather than quietly falling back to the output folder (`custom_nodes/ez_files/browser.py:107-148`),
+and there is no setting that widens it: the panel is a window on two directories, not a file
+manager for the host.
+
+The head of the panel prints the absolute directory the server resolved the current root to, so you
+can see which folder you are actually looking at. That line comes from the tree answer; the search
+answer carries no path, so the line empties while a search is showing and comes back when you clear
+the box (`custom_nodes/ez_files/routes.py:179-186`, `209-215`;
+`custom_nodes/ez_files/js/ez_files.js:900-902`).
+
+## Browsing the tree
+
+The list shows one directory at a time. A directory row fetches its own children on the click that
+asks for it, and nothing else is walked: the output root holds every generation the stack has ever
+written, so listing it on open would be one request per folder
+(`custom_nodes/ez_files/js/ez_files.js:822-844`).
+
+- **Expanding.** The mark beside a directory is `+` when it is closed and `-` when it is open, and a
+  file carries no mark so the column still lines up
+  (`custom_nodes/ez_files/js/ez_files.js:248-253`). Expansion is not remembered across a relist: a
+  root switch, a search, or any change that lands collapses the tree and clears the selection
+  (`custom_nodes/ez_files/js/ez_files.js:850-866`).
+- **Order.** Directories first, then by name, case-insensitively
+  (`custom_nodes/ez_files/browser.py:280-286`).
+- **A cap.** A listing stops at 500 rows, and the route answers `truncated` when it hits that cap.
+  The panel does not draw that flag, so a folder fuller than 500 rows looks complete
+  (`custom_nodes/ez_files/browser.py:15`; `custom_nodes/ez_files/js/ez_files.js:56`).
+- **The detail column.** Every row is a mark, a name, and a muted detail column. For a file that
+  column is the kind and the size, as in `image - 1.4 MB`; for a directory it reads `other folder`,
+  because a directory is always kind `other` and reports no size
+  (`custom_nodes/ez_files/browser.py:187-199`; `custom_nodes/ez_files/js/ez_files.js:221-228`).
+  Sizes are formatted as `B`, `KB`, `MB`, `GB`, or `TB` with one decimal
+  (`custom_nodes/ez_files/js/ez_files.js:201-213`).
+- **There is no time column.** The route carries a modified-time value (`mtime`) for every row and
+  the panel never draws it, so read dates outside the browser
+  (`custom_nodes/ez_files/js/ez_files.js:32`).
+
+The kind comes from the file's suffix; anything not listed reads `other`.
+
+| Kind | Suffixes |
+| --- | --- |
+| `image` | `.png`, `.jpg`, `.jpeg`, `.webp`, `.gif`, `.bmp` |
+| `video` | `.mp4`, `.webm`, `.mkv`, `.mov`, `.avi` |
+| `audio` | `.wav`, `.flac`, `.mp3`, `.m4a`, `.ogg`, `.aac` |
+| `text` | `.txt`, `.md`, `.json`, `.yaml`, `.yml`, `.csv`, `.log`, `.py` |
+| `model` | `.safetensors`, `.ckpt`, `.pt`, `.pth`, `.bin`, `.gguf`, `.onnx`, `.glb` |
+| `other` | every other suffix, and every directory |
+
+Sizes and times are read with `lstat`, so a symlink reports its own bytes and not its target's, and
+never lies about what it is (`custom_nodes/ez_files/browser.py:177-178`, `191-192`).
+
+## Search
+
+One box, placeholder `Search this root`, and it searches the root you are on - never both
+(`custom_nodes/ez_files/js/ez_files.js:539-547`, `276-284`).
+
+- **Debounce.** The search runs 200 ms after you stop typing, so a name is one request and not one
+  per keystroke (`custom_nodes/ez_files/js/ez_files.js:172`, `909-916`).
+- **It replaces the list.** A search spans the whole root while the list shows one directory, so the
+  results take the place of the listing instead of filtering it
+  (`custom_nodes/ez_files/js/ez_files.js:875-893`).
+- **What it matches.** A case-folded substring of the **file name only**, over every file under the
+  root. A folder name matches nothing, and a search for `2026` finds every file whose name holds it
+  wherever it sits under that root (`custom_nodes/ez_files/browser.py:306-328`).
+- **How long a query has to be.** At least two characters once stripped. One character is refused as
+  `bad-name` with the line `search needs at least 2 characters`, which the panel shows in red
+  (`custom_nodes/ez_files/browser.py:306-308`).
+- **A cap.** Hits stop at 200, flagged `truncated` in the answer and, as with the tree, not drawn by
+  the panel (`custom_nodes/ez_files/browser.py:18`; `custom_nodes/ez_files/routes.py:214`).
+- **No matches.** A dashed empty box reading `No match for <your text>`
+  (`custom_nodes/ez_files/js/ez_files.js:735-742`).
+- **Leaving a search.** Clearing the box lists the directory again, and pressing **Output** or
+  **Input** clears the box and the query along with the root switch
+  (`custom_nodes/ez_files/js/ez_files.js:875-880`, `922-934`).
+
+## Select, rename, and move
+
+Click a row to toggle its selection; a selected row is tinted and carries the accent bar on its left
+edge (`custom_nodes/ez_files/js/ez_files.css:244-251`). Rows are keyboard-reachable: **Enter** or
+**Space** on a focused row does what a click does, which for a directory means select it and open it
+(`custom_nodes/ez_files/js/ez_files.js:689-733`, `805-810`).
+
+The three buttons are not symmetric. **Rename** and **Move** act on exactly one row and are dimmed
+otherwise; **Delete** acts on any number of rows and is dimmed only at zero
+(`custom_nodes/ez_files/js/ez_files.js:676-681`). Selection is cleared by a root switch, by a
+search, and by any change that lands - a change that succeeds draws no confirmation line at all, it
+just relists (`custom_nodes/ez_files/js/ez_files.js:850-866`, `964-981`).
+
+**Rename** opens an inline field labelled **New name**, prefilled with the current file name, with
+**Apply** and **Cancel** beside it. Nothing is posted until you press **Apply**
+(`custom_nodes/ez_files/js/ez_files.js:609-634`, `988-998`). A rename changes the name and nothing
+else: the new name may not be empty and may not carry a `/` or a `\`, because a name with a
+separator in it would move the file rather than rename it
+(`custom_nodes/ez_files/browser.py:347-350`).
+
+**Move** reuses that same field row, labelled **Move to directory** and starting empty
+(`custom_nodes/ez_files/js/ez_files.js:995`). Type a directory under the root you are browsing, or
+leave it empty to move the file to the top of that root. What a move can and cannot do:
+
+- **It stays inside one root.** The panel always sends the root it is showing as the destination
+  root, so a move refiles a file within `output` or within `input`. It cannot carry a file from
+  `output` to `input`, even though the route itself accepts a different destination root id
+  (`custom_nodes/ez_files/js/ez_files.js:1013-1032`; `custom_nodes/ez_files/browser.py:360-390`).
+- **It keeps the file's name.** The destination path is the destination directory plus the source
+  name, so a move cannot rename as well - rename first if you want both
+  (`custom_nodes/ez_files/browser.py:386`).
+- **The destination must already exist**, and must be a directory. The panel does not create a
+  folder for you (`custom_nodes/ez_files/browser.py:382-385`).
+- **Nothing is overwritten.** A name already taken at the destination is refused, including when
+  what holds it is a symlink (`custom_nodes/ez_files/browser.py:354-355`, `387-388`).
+
+## Delete is permanent
+
+**Delete** is the only destructive verb in the panel, the only control tinted as danger at rest
+(`custom_nodes/ez_files/js/ez_files.css:403-415`), and the only one that asks twice. Pressing it
+posts nothing. It opens a boxed confirm step titled `Permanently delete 1 row?` (or `Permanently
+delete N rows?`) over the note `This unlinks the files from disk for good. There is no trash and no
+way to undo it.`, with **Delete permanently** and **Cancel**
+(`custom_nodes/ez_files/js/ez_files.js:580-607`, `941-950`).
+
+<Callout type="error" title="There is no undo">
+  The server-side operation is `Path.unlink()` and nothing else: no trash directory, no `.bak` copy,
+  no move-aside (`custom_nodes/ez_files/browser.py:396-400`, `434`). Once **Delete permanently** is
+  pressed the file is gone from disk. The confirm step tells you how many rows it will take and no
+  more, so read the file names in the list before you press it. If you want the file kept, rename or
+  move it instead, or back the folder up first: a backup is a host-level act, and
+  [Backup and restore](backup-restore.mdx) covers what belongs in one.
+</Callout>
+
+- **A refused row does not stop the batch.** The answer is a 200 carrying per-row `errors`, and the
+  panel says `N of M rows were refused.` before relisting
+  (`custom_nodes/ez_files/browser.py:428-435`; `custom_nodes/ez_files/routes.py:288-294`;
+  `custom_nodes/ez_files/js/ez_files.js:964-981`).
+- **Directories cannot be deleted.** A folder in the batch is refused as `not-a-file` and lands in
+  that per-row `errors` list (`custom_nodes/ez_files/browser.py:250-251`).
+- **The batch is capped at 500 files** (`cap-exceeded`), and a batch with nothing in it is refused
+  as `empty-batch` (`custom_nodes/ez_files/browser.py:421-424`).
+
+## What gets refused, and why
+
+Every refusal is one stable machine code plus one line for a human, and the code is what a client
+switches on rather than the text (`custom_nodes/ez_files/browser.py:44-48`). This panel does not
+branch on the code - it shows the message line and nothing else - so the table below is how you read
+what it says. Each code exists because of a rule about what the panel is allowed to do.
+
+| Code | When it fires | The rule behind it |
+| --- | --- | --- |
+| `bad-root` | An id other than `output` or `input` | The two-root allowlist is the whole authority on where the panel may look, so an unknown id refuses instead of defaulting to the output folder (`custom_nodes/ez_files/browser.py:107-148`) |
+| `path-escapes-root` | A `.` or `..` segment, or a path that resolves outside the root | Nothing may leave the root it was named under. The panel itself never sends a root path - it sends an id plus a relative path - so this fires on a hand-built request or a destination typed with `..` (`custom_nodes/ez_files/browser.py:217-224`) |
+| `symlink-refused` | A symlink on rename, move, or delete | A link is a pointer somebody else owns, so writing through it would act outside the panel's reach. Reads still follow links, and report the link's own bytes (`custom_nodes/ez_files/browser.py:246-247`, `4-6`) |
+| `bad-name` | A new name that is empty, holds `/`, `\`, or a NUL, or is `.` or `..`; a search under two characters | A name cannot carry a directory part, or a "rename" would relocate the file, and a one-character search is too cheap to run over a whole root (`custom_nodes/ez_files/browser.py:306-308`, `347-350`) |
+| `destination-exists` | The target name is already taken, by a file or a symlink | Nothing is overwritten, so a collision stops the write instead of destroying the file that is already there (`custom_nodes/ez_files/browser.py:354-355`, `387-388`) |
+| `missing` | A directory or a file that is not there | The panel lists and edits what exists; it never creates a path (`custom_nodes/ez_files/browser.py:248-249`, `275-276`) |
+| `not-a-directory` / `not-a-file` | Expanding or moving into something that is not a folder; renaming or deleting a folder | Each verb acts on one shape of thing, and the shape is checked before the write (`custom_nodes/ez_files/browser.py:250-251`, `277-278`) |
+| `cap-exceeded` / `empty-batch` | A delete batch over 500 files, or an empty one | A batch is bounded so one mistaken selection cannot become a large silent sweep (`custom_nodes/ez_files/browser.py:421-424`) |
+| `internal` | Anything the handlers did not expect | The routes answer 200 or 400 and never a 500, so an unexpected failure arrives as a readable line instead of a stack trace (`custom_nodes/ez_files/routes.py:176-177`) |
+
+## The five routes
+
+The panel is chrome over five endpoints the pack registers with PromptServer
+(`custom_nodes/ez_files/routes.py:433-437`).
+
+| Route | Body | What it answers |
+| --- | --- | --- |
+| `GET /ez_files/tree` | query `root`, `path` | One directory's rows, the absolute `rootPath`, and `truncated` |
+| `GET /ez_files/search` | query `root`, `q` | Up to 200 name matches, and `truncated` |
+| `POST /ez_files/rename` | `{root, rel, name}` | The new relative path |
+| `POST /ez_files/move` | `{root, rel, toRoot, toDir}` | The new relative path, relative to `toRoot` |
+| `POST /ez_files/delete` | `{root, rels}` | `deleted`, plus per-row `errors` |
+
+Every answer is a 200 or a 400, and a refusal is always
+`{ok: false, error: <code>, message: <line>}` (`custom_nodes/ez_files/routes.py:51-61`). In the
+panel a refusal, a body that is not JSON, and a network failure all read the same way - `ok` false,
+with the server's message, or `ez_files: <error>` when the request itself never landed - so nothing
+throws in the browser and the line you see is the one to act on
+(`custom_nodes/ez_files/js/ez_files.js:296-307`).
+
+## Troubleshooting the panel
+
+- **The list is empty.** `Nothing here yet.` in a dashed box means the directory genuinely has no
+  rows. Check the absolute directory line in the head first: if it names a folder you did not mean,
+  you are on the wrong root. A root the server cannot find answers `missing: /`, and the panel shows
+  that red line above an empty list (`custom_nodes/ez_files/browser.py:275-276`;
+  `custom_nodes/ez_files/js/ez_files.js:735-742`, `850-866`).
+- **A red line, and the loading bar will not finish.** That pair means the last request failed, and
+  it is reachable after a search: the panel repaints the list only on a successful answer, so a
+  refused search leaves the placeholder standing. The usual cause is a one-character query, which
+  the route refuses. Clear the box, or press **Output** or **Input**, to list again
+  (`custom_nodes/ez_files/js/ez_files.js:758-765`, `875-893`).
+- **A change says `destination-exists`.** Something already holds that name in that folder, often a
+  file you renamed earlier in the same session. Pick another name, or clear the way - knowing that
+  delete is permanent.
+- **A change says `symlink-refused`.** The row is a symlink and the panel will not write through
+  one. Act on the real file, or leave the link alone.
+- **Rows are missing from a very full folder.** A listing stops at 500 rows and a search at 200, and
+  the panel does not show that it stopped. Narrow with the search box, or sort outside the browser.
+- **No Files tab in the rail.** The frontend has to expose `registerSidebarTab`; the pack asked
+  three times and warned in the console when it could not. The App Mode launcher still appears while
+  the widgets host is on the page, because that mount does not need the sidebar API
+  (`custom_nodes/ez_files/js/ez_files.js:350-390`, `1309-1314`).
+- **No launcher in App Mode either.** Both elements exist only while `[data-testid=linear-widgets]`
+  is in the document, so if the App form has not mounted there is nothing to attach to and neither
+  element is created (`custom_nodes/ez_files/js/ez_files.js:1067-1072`, `1207-1222`).
+- **The panel never appears at all.** ComfyUI loads custom packs from its own `custom_nodes/`, and
+  the container copies the in-tree packs in during start
+  (`docker/entrypoint.sh:1849-1854`, from the read-only bind at `docker/docker-compose.yml:126`), so
+  a pack that never landed needs `bazelisk run //:manage -- restart`, not only a browser refresh.
+  Then hard-reload the browser tab. Every warning this panel writes is prefixed `ez_files:`.
+
+## Next
+
+1. [Troubleshooting](../troubleshooting.mdx) - find the cause before you file
+2. [ComfyUI Apps](../studio-apps.mdx#side-panels-in-app-mode) - the App Mode pattern the launcher follows
+3. [Backup and restore](backup-restore.mdx) - what to keep before you delete anything
+4. [Daily loop](daily.mdx) - back to the loop this panel tidies up after
+5. [Troubleshooting - studio canvas](troubleshooting-canvas.mdx) - a custom-node frontend that never loads

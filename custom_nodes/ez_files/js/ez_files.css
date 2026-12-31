@@ -1,0 +1,680 @@
+/* Files sidebar: the file-browser panel (head, search row, results tree,
+ * actions bar, delete confirm, refusal toast) plus the App Mode launcher and
+ * the docked body fallback.
+ *
+ * Theming: every color is a Comfy theme custom property with a dark fallback,
+ * so the panel matches the default dark theme and a light one. The only
+ * literals are neutrals and the low-saturation status tints.
+ *
+ * Layout: the panel root is a flex column and the token host. The results list
+ * (`#ez-files-results`) is the only scroller, so the head, the search row, the
+ * actions bar, the confirm box and the toast stay pinned outside it and a
+ * 500-entry tree cannot push the delete control out of reach. A row is a
+ * three-column grid - glyph slot, name, meta - indented by
+ * `--ez-files-depth` times `--ez-files-indent`, so this sheet never needs to
+ * know how deep a row is and the JS only writes one number.
+ *
+ * Stacking: the App Mode launcher (z 1201) sits over the pane it opens
+ * (z 1200), and the docked fallback is that same pane at z 1200. Nothing
+ * inside the panel stacks - the sections are DOM-ordered - so the panel JS
+ * never needs an inline z-index.
+ *
+ * Hooks: the ids are the contract for the structural parts
+ * (`#ez-files-search`, `#ez-files-results`, `#ez-files-actions`,
+ * `#ez-files-confirm`, and the `#ez-files-rename` / `-move` / `-delete`
+ * buttons), and rows are reached by `[data-ez-files-row]` with selection on
+ * `[data-ez-files-selected="true"]`. The classes name the parts drawn inside
+ * those: `.ez-files-head` / `-title` / `-root-path` / `-close`,
+ * `.ez-files-searchbar`, `.ez-files-row` and `.ez-files-row-dir`, `.ez-files-glyph`,
+ * `.ez-files-name`, `.ez-files-meta`, `.ez-files-btn` and `-danger`,
+ * `.ez-files-confirm-title` / `-note` / `-actions`, `.ez-files-toast` (with
+ * `.is-ok` / `.is-warn` / `.is-bad`), `.ez-files-empty`, `.ez-files-loading`
+ * and `-bar`, and the App Mode `.ez-files-app-launch` /
+ * `.ez-files-app-launch-btn` / `.ez-files-app-pane` / `.ez-files-fallback`
+ * set. Every selector is scoped to that namespace.
+ *
+ * Motion: every transition and the loading shimmer live under
+ * `@media (prefers-reduced-motion: no-preference)`; the reduce block at the
+ * bottom neutralises them. */
+
+/* Tokens are declared on every host that draws the panel: the sidebar tab
+ * root, the App Mode pane, that pane's docked fallback, and the launcher,
+ * whose row sits outside the root subtree. */
+.ez-files,
+.ez-files-app-pane,
+.ez-files-fallback,
+.ez-files-app-launch {
+  --ez-files-fg: var(--fg-color, #e8e8e8);
+  --ez-files-bg: var(--comfy-menu-bg, #1e1e1e);
+  --ez-files-muted: var(--descrip-text, #9a9a9a);
+  --ez-files-border: var(--border-color, rgba(255, 255, 255, 0.12));
+  --ez-files-accent: var(--p-primary-color, #6ea8fe);
+  --ez-files-card: var(--content-bg, rgba(255, 255, 255, 0.04));
+  --ez-files-well: var(--p-form-background, rgba(0, 0, 0, 0.22));
+  --ez-files-ok: var(--p-green-500, #9fd0a8);
+  --ez-files-warn: var(--p-amber-500, #ddc48f);
+  --ez-files-bad: var(--p-red-500, #f0a0a0);
+  /* Depth and metrics. The indent is one number the JS raises per level. */
+  --ez-files-depth: 0;
+  --ez-files-indent: 14px;
+  --ez-files-row-pad: 3px 6px;
+  --ez-files-field-pad: 4px 8px;
+  --ez-files-gap: 6px;
+  --ez-files-pad: 8px;
+  --ez-files-radius: 8px;
+  --ez-files-radius-sm: 6px;
+  --ez-files-line: 1.45;
+}
+
+/* --- Panel box, shared by the three hosts -------------------------------- */
+
+.ez-files,
+.ez-files-app-pane,
+.ez-files-fallback {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: var(--ez-files-gap);
+  min-width: 0;
+  min-height: 0;
+  padding: var(--ez-files-pad);
+  color: var(--ez-files-fg);
+  background: var(--ez-files-bg);
+  font: 12px/var(--ez-files-line) ui-sans-serif, system-ui, sans-serif;
+  container-type: inline-size;
+  container-name: ez-files;
+}
+
+/* The sidebar tab is height-bound by the rail, so the list scrolls inside it. */
+.ez-files {
+  height: 100%;
+  overflow: hidden;
+}
+
+.ez-files-confirm[hidden],
+.ez-files-toast[hidden],
+.ez-files-empty[hidden],
+.ez-files-loading[hidden],
+.ez-files-app-pane[hidden],
+.ez-files-fallback[hidden] {
+  display: none;
+}
+
+/* --- Head: title plus the close affordance ------------------------------- */
+
+.ez-files-head {
+  box-sizing: border-box;
+  flex: 0 0 auto;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px var(--ez-files-gap);
+  align-items: center;
+  padding-bottom: 6px;
+  border-bottom: 1px solid var(--ez-files-border);
+}
+
+.ez-files-title {
+  flex: 1 1 auto;
+  min-width: 0;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.ez-files-root-path {
+  flex: 1 1 100%;
+  min-width: 0;
+  color: var(--ez-files-muted);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.ez-files-close {
+  box-sizing: border-box;
+  appearance: none;
+  flex: 0 0 auto;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: var(--ez-files-radius-sm);
+  background: transparent;
+  color: var(--ez-files-muted);
+  font: inherit;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.ez-files-close:hover {
+  border-color: var(--ez-files-border);
+  background: color-mix(in srgb, var(--ez-files-accent) 14%, transparent);
+  color: var(--ez-files-fg);
+}
+
+/* --- Search row ---------------------------------------------------------- */
+
+.ez-files-searchbar {
+  flex: 0 0 auto;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px var(--ez-files-gap);
+  align-items: center;
+}
+
+#ez-files-search,
+.ez-files-search {
+  box-sizing: border-box;
+  flex: 1 1 140px;
+  min-width: 0;
+  min-height: 26px;
+  padding: var(--ez-files-field-pad);
+  border: 1px solid var(--ez-files-border);
+  border-radius: var(--ez-files-radius-sm);
+  background: var(--ez-files-well);
+  color: inherit;
+  font: inherit;
+}
+
+#ez-files-search::placeholder,
+.ez-files-search::placeholder {
+  color: var(--ez-files-muted);
+  opacity: 1;
+}
+
+#ez-files-search:focus-visible,
+.ez-files-search:focus-visible {
+  border-color: var(--ez-files-accent);
+  outline: 2px solid var(--ez-files-accent);
+  outline-offset: 1px;
+}
+
+/* --- Results tree -------------------------------------------------------- */
+
+#ez-files-results,
+.ez-files-results {
+  box-sizing: border-box;
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  padding: 2px;
+  border: 1px solid var(--ez-files-border);
+  border-radius: var(--ez-files-radius);
+  background: var(--ez-files-well);
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+}
+
+#ez-files-results > [data-ez-files-row],
+.ez-files-row {
+  box-sizing: border-box;
+  display: grid;
+  grid-template-columns: 16px minmax(0, 1fr) auto;
+  gap: 6px;
+  align-items: center;
+  min-width: 0;
+  padding: var(--ez-files-row-pad);
+  padding-left: calc(6px + (var(--ez-files-depth) * var(--ez-files-indent)));
+  border: 1px solid transparent;
+  border-left-width: 3px;
+  border-radius: var(--ez-files-radius-sm);
+  background: transparent;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+#ez-files-results > [data-ez-files-row]:hover,
+.ez-files-row:hover {
+  background: color-mix(in srgb, var(--ez-files-accent) 8%, transparent);
+}
+
+/* Selection: a tinted row plus the left accent bar, both mixed from the theme
+ * accent so they survive the light theme as well as the dark one. */
+/* The id-scoped form repeats the row attribute so it outranks both the row
+ * rule and the row hover rule, which carry the same weight otherwise. */
+#ez-files-results > [data-ez-files-row][data-ez-files-selected="true"],
+.ez-files-row[data-ez-files-selected="true"],
+.ez-files-row.is-selected {
+  border-color: color-mix(in srgb, var(--ez-files-accent) 45%, transparent);
+  border-left-color: var(--ez-files-accent);
+  background: color-mix(in srgb, var(--ez-files-accent) 18%, transparent);
+  font-weight: 600;
+}
+
+/* Directories read as containers, not as files: heavier name, accent glyph,
+ * and a meta column that stays muted so a byte count never out-shouts it. */
+.ez-files-row-dir,
+.ez-files-row[data-ez-files-dir] {
+  font-weight: 600;
+}
+
+.ez-files-row-dir .ez-files-glyph,
+.ez-files-row[data-ez-files-dir] .ez-files-glyph {
+  color: var(--ez-files-accent);
+}
+
+.ez-files-row-dir .ez-files-meta,
+.ez-files-row[data-ez-files-dir] .ez-files-meta {
+  font-weight: 400;
+}
+
+.ez-files-glyph {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 16px;
+  height: 16px;
+  color: var(--ez-files-muted);
+  font-size: 11px;
+  line-height: 1;
+  user-select: none;
+}
+
+.ez-files-name {
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.ez-files-meta {
+  color: var(--ez-files-muted);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+/* --- Empty and loading --------------------------------------------------- */
+
+.ez-files-empty {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  align-items: center;
+  justify-content: center;
+  margin: 10px 4px;
+  padding: 14px 10px;
+  border: 1px dashed var(--ez-files-border);
+  border-radius: var(--ez-files-radius);
+  color: var(--ez-files-muted);
+  text-align: center;
+}
+
+.ez-files-loading {
+  box-sizing: border-box;
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  margin: 10px 4px;
+  padding: 8px 10px;
+  border: 1px solid var(--ez-files-border);
+  border-radius: var(--ez-files-radius);
+  color: var(--ez-files-muted);
+}
+
+.ez-files-loading-bar {
+  position: relative;
+  flex: 1 1 auto;
+  height: 6px;
+  border-radius: 999px;
+  background: var(--ez-files-well);
+  overflow: hidden;
+}
+
+.ez-files-loading-bar::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    color-mix(in srgb, var(--ez-files-accent) 65%, transparent),
+    transparent
+  );
+  transform: translateX(-100%);
+}
+
+/* --- Actions bar --------------------------------------------------------- */
+
+#ez-files-actions,
+.ez-files-actions {
+  box-sizing: border-box;
+  flex: 0 0 auto;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px var(--ez-files-gap);
+  align-items: center;
+  padding-top: 6px;
+  border-top: 1px solid var(--ez-files-border);
+}
+
+#ez-files-rename,
+#ez-files-move,
+#ez-files-delete,
+.ez-files-btn {
+  box-sizing: border-box;
+  appearance: none;
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 26px;
+  padding: var(--ez-files-field-pad);
+  border: 1px solid var(--ez-files-border);
+  border-radius: var(--ez-files-radius-sm);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  line-height: 1.3;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+#ez-files-rename:hover,
+#ez-files-move:hover,
+#ez-files-delete:hover,
+.ez-files-btn:hover {
+  border-color: var(--ez-files-accent);
+}
+
+#ez-files-rename:disabled,
+#ez-files-move:disabled,
+#ez-files-delete:disabled,
+.ez-files-btn:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+#ez-files-rename:disabled:hover,
+#ez-files-move:disabled:hover,
+#ez-files-delete:disabled:hover,
+.ez-files-btn:disabled:hover {
+  border-color: var(--ez-files-border);
+}
+
+/* Delete is the one destructive control in the panel, so it carries the danger
+ * tint at rest rather than only on hover. */
+#ez-files-delete,
+.ez-files-btn-danger {
+  border-color: color-mix(in srgb, var(--ez-files-bad) 55%, var(--ez-files-border));
+  color: var(--ez-files-bad);
+}
+
+#ez-files-delete:hover,
+.ez-files-btn-danger:hover {
+  border-color: var(--ez-files-bad);
+  background: color-mix(in srgb, var(--ez-files-bad) 16%, transparent);
+}
+
+/* --- Confirm step -------------------------------------------------------- */
+
+/* The delete is permanent, so the confirm is a boxed interruption: a heavy
+ * left edge, a tint that fills the box, and its own action row. */
+#ez-files-confirm,
+.ez-files-confirm {
+  box-sizing: border-box;
+  flex: 0 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 8px;
+  border: 1px solid color-mix(in srgb, var(--ez-files-bad) 55%, var(--ez-files-border));
+  border-left-width: 4px;
+  border-radius: var(--ez-files-radius);
+  background: color-mix(in srgb, var(--ez-files-bad) 12%, var(--ez-files-bg));
+}
+
+.ez-files-confirm-title {
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  color: var(--ez-files-bad);
+  overflow-wrap: anywhere;
+}
+
+.ez-files-confirm-note {
+  color: var(--ez-files-muted);
+  font-size: 11px;
+  overflow-wrap: anywhere;
+}
+
+.ez-files-confirm-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px var(--ez-files-gap);
+}
+
+/* --- Toast / refusal line ------------------------------------------------ */
+
+.ez-files-toast {
+  box-sizing: border-box;
+  flex: 0 0 auto;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 8px;
+  align-items: baseline;
+  min-height: 20px;
+  padding: 4px 6px;
+  border: 1px solid var(--ez-files-border);
+  border-radius: var(--ez-files-radius-sm);
+  background: var(--ez-files-card);
+  color: var(--ez-files-muted);
+  font-size: 11px;
+  overflow-wrap: anywhere;
+}
+
+.ez-files-toast:empty {
+  display: none;
+}
+
+.ez-files-toast.is-ok {
+  border-color: color-mix(in srgb, var(--ez-files-ok) 45%, var(--ez-files-border));
+  color: var(--ez-files-ok);
+}
+
+.ez-files-toast.is-warn {
+  border-color: color-mix(in srgb, var(--ez-files-warn) 45%, var(--ez-files-border));
+  color: var(--ez-files-warn);
+}
+
+.ez-files-toast.is-bad {
+  border-color: color-mix(in srgb, var(--ez-files-bad) 55%, var(--ez-files-border));
+  background: color-mix(in srgb, var(--ez-files-bad) 10%, transparent);
+  color: var(--ez-files-bad);
+}
+
+/* --- Focus rings --------------------------------------------------------- */
+
+#ez-files-rename:focus-visible,
+#ez-files-move:focus-visible,
+#ez-files-delete:focus-visible,
+.ez-files-btn:focus-visible,
+.ez-files-close:focus-visible {
+  outline: 2px solid var(--ez-files-accent);
+  outline-offset: 2px;
+}
+
+#ez-files-results > [data-ez-files-row]:focus-visible,
+.ez-files-row:focus-visible {
+  outline: 2px solid var(--ez-files-accent);
+  outline-offset: -2px;
+}
+
+/* --- Narrow pane --------------------------------------------------------- */
+
+/* The pane is min(420px, 92vw) wide in the body fallback and full-width in a
+ * narrow App Mode column, so the tightening is a container query on the panel
+ * box, not a viewport query: both hosts get it from the same rule. */
+@container ez-files (width < 340px) {
+  .ez-files-head {
+    padding-bottom: 4px;
+  }
+
+  #ez-files-results > [data-ez-files-row],
+  .ez-files-row {
+    gap: 4px;
+    --ez-files-indent: 10px;
+  }
+
+  .ez-files-meta {
+    font-size: 10px;
+  }
+
+  #ez-files-rename,
+  #ez-files-move,
+  #ez-files-delete,
+  .ez-files-btn {
+    padding: 2px 6px;
+  }
+
+  .ez-files-confirm,
+  .ez-files-loading {
+    padding: 6px;
+  }
+}
+
+/* --- App Mode chrome ----------------------------------------------------- */
+
+/* The rail that carried the tab belongs to the graph view, so the launcher and
+ * the pane are host-level elements. Both are static in the host column and only
+ * differ in stacking: the launcher paints over the pane it opens, which is why
+ * the panel JS carries no inline z-index. */
+.ez-files-app-launch {
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  z-index: 1201;
+}
+
+.ez-files-app-launch-btn {
+  box-sizing: border-box;
+  appearance: none;
+  padding: 4px 10px;
+  border: 1px solid var(--ez-files-border);
+  border-radius: var(--ez-files-radius-sm);
+  background: var(--ez-files-bg);
+  color: var(--ez-files-fg);
+  font: 12px/var(--ez-files-line) ui-sans-serif, system-ui, sans-serif;
+  white-space: nowrap;
+  cursor: pointer;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35);
+}
+
+.ez-files-app-launch-btn:hover {
+  border-color: var(--ez-files-accent);
+  background: color-mix(in srgb, var(--ez-files-accent) 14%, var(--ez-files-bg));
+}
+
+/* The pane is visible whenever the JS keeps it in the host, and scrolls with
+ * the host column rather than claiming a height of its own. */
+.ez-files-app-pane {
+  position: static;
+  z-index: 1200;
+  flex: 0 0 auto;
+  min-height: 200px;
+  border: 1px solid var(--border-color, rgba(255, 255, 255, 0.18));
+  border-radius: 8px;
+  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.45);
+  overflow: hidden;
+}
+
+/* The body fallback: the same pane docked to the viewport, standing in for the
+ * sidebar rail. This rule owns the anchor and the width; the JS writes no
+ * inline geometry, it only adds this class when there is no host to anchor
+ * into. */
+.ez-files-fallback {
+  position: fixed;
+  left: 16px;
+  /* Clears the ComfyUI top bar by the offset the Outputs dock clears it by. */
+  top: 56px;
+  bottom: 16px;
+  width: min(420px, 92vw);
+  z-index: 1200;
+  border: 1px solid var(--border-color, rgba(255, 255, 255, 0.18));
+  border-radius: 8px;
+  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.45);
+  overflow: hidden;
+}
+
+/* --- Motion -------------------------------------------------------------- */
+
+@keyframes ez-files-shimmer {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(100%);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .ez-files-loading-bar::after {
+    animation: ez-files-shimmer 1.4s ease-in-out infinite;
+  }
+
+  .ez-files-row,
+  .ez-files-btn,
+  .ez-files-close,
+  .ez-files-app-launch-btn,
+  #ez-files-rename,
+  #ez-files-move,
+  #ez-files-delete {
+    transition:
+      border-color 120ms ease-out,
+      background-color 120ms ease-out,
+      color 120ms ease-out;
+  }
+
+  .ez-files-results {
+    scroll-behavior: smooth;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ez-files-loading-bar::after {
+    animation: none;
+    transform: none;
+    opacity: 0.5;
+  }
+
+  .ez-files-row,
+  .ez-files-btn,
+  .ez-files-close,
+  .ez-files-app-launch-btn,
+  #ez-files-rename,
+  #ez-files-move,
+  #ez-files-delete {
+    transition: none;
+  }
+
+  .ez-files-results {
+    scroll-behavior: auto;
+  }
+}
+
+/* --- High contrast ------------------------------------------------------- */
+
+@media (forced-colors: active) {
+  .ez-files-row,
+  .ez-files-btn,
+  .ez-files-close,
+  #ez-files-rename,
+  #ez-files-move,
+  #ez-files-delete {
+    border-color: CanvasText;
+  }
+
+  #ez-files-results > [data-ez-files-row][data-ez-files-selected="true"],
+  .ez-files-row[data-ez-files-selected="true"],
+  .ez-files-row.is-selected {
+    outline: 2px solid Highlight;
+  }
+}

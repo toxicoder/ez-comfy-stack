@@ -15,7 +15,13 @@ if str(CUSTOM) not in sys.path:
     sys.path.insert(0, str(CUSTOM))
 
 from ez_music import fs  # noqa: E402
-from ez_music.fs import AUDIO_SUFFIXES, FLAC_SUFFIXES, ID3_SUFFIXES, output_dir, write_json
+from ez_music.fs import (
+    AUDIO_SUFFIXES,
+    FLAC_SUFFIXES,
+    ID3_SUFFIXES,
+    output_dir,
+    write_json,
+)
 
 
 def test_suffix_tuples_compose_the_pack_constant() -> None:
@@ -93,40 +99,73 @@ def test_pack_and_metadata_share_the_fs_constant() -> None:
     assert callable(album_dir_from_env)
 
 
-def _without_ez_common() -> tuple[str, ...]:
+def _without_ez_common() -> tuple[tuple[str, ...], types.ModuleType | None]:
     """Make ``ez_common`` unimportable and drop it from ``sys.path``.
 
+    The module object is kept so :func:`_restore_ez_common` can put the very
+    same object back. Popping the entry instead orphans every module that
+    already imported ``ez_common``: their references keep pointing at the old
+    object while a later ``from ez_common import ...`` loads a fresh,
+    unpatched one, so a monkeypatch lands where nothing reads it.
+
     Returns:
-        The ``sys.path`` entries removed, for restoration by the caller.
+        The ``sys.path`` entries removed and the module object to restore,
+        both for restoration by the caller.
     """
+    saved = sys.modules.get("ez_common")
     sys.modules["ez_common"] = None  # type: ignore[assignment]
     removed = tuple(p for p in sys.path if Path(p).resolve() == CUSTOM.resolve())
     sys.path[:] = [p for p in sys.path if p not in removed]
-    return removed
+    return removed, saved
 
 
-def _restore_ez_common(removed: tuple[str, ...]) -> None:
+def _restore_ez_common(state: tuple[tuple[str, ...], types.ModuleType | None]) -> None:
     """Undo :func:`_without_ez_common`.
 
     Args:
-        removed: Entries previously removed from ``sys.path``.
+        state: What :func:`_without_ez_common` returned.
     """
-    sys.modules.pop("ez_common", None)
+    removed, saved = state
+    if saved is None:
+        sys.modules.pop("ez_common", None)
+    else:
+        sys.modules["ez_common"] = saved
     for entry in removed:
         if entry not in sys.path:
             sys.path.insert(0, entry)
 
 
-def test_log_falls_back_when_ez_common_missing(capsys: pytest.CaptureFixture[str]) -> None:
+def test_restore_puts_the_same_module_object_back() -> None:
+    """Restore must hand back the object that was there, never a fresh one.
+
+    Several test modules import ``ez_common`` at module level. Popping the
+    entry on the way out orphans those references: a later
+    ``from ez_common import ...`` loads a second module, so a monkeypatch
+    applied through the first lands where nothing reads it. That only shows
+    up under xdist, where this file can run before the file it breaks.
+    """
+    import ez_common as before
+
+    state = _without_ez_common()
+    try:
+        assert sys.modules.get("ez_common") is None
+    finally:
+        _restore_ez_common(state)
+    assert sys.modules.get("ez_common") is before
+
+
+def test_log_falls_back_when_ez_common_missing(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
     import ez_music.metadata as metadata
     import ez_music.nodes as nodes
 
-    removed = _without_ez_common()
+    state = _without_ez_common()
     try:
         nodes._log("nodes fallback")
         metadata._log("metadata fallback")
     finally:
-        _restore_ez_common(removed)
+        _restore_ez_common(state)
     err = capsys.readouterr().err
     assert "[ez_music] nodes fallback\n" in err
     assert "[ez_music] metadata fallback\n" in err
@@ -149,7 +188,7 @@ def test_log_delegates_to_shared_node_log(monkeypatch: pytest.MonkeyPatch) -> No
 def test_path_helper_falls_back_when_ez_common_missing() -> None:
     import ez_music.nodes as nodes
 
-    removed = _without_ez_common()
+    state = _without_ez_common()
     saved = list(sys.path)
     try:
         sys.path[:] = [p for p in sys.path if Path(p).resolve() != CUSTOM.resolve()]
@@ -157,7 +196,7 @@ def test_path_helper_falls_back_when_ez_common_missing() -> None:
         assert Path(sys.path[0]).resolve() == CUSTOM.resolve()
     finally:
         sys.path[:] = saved
-        _restore_ez_common(removed)
+        _restore_ez_common(state)
 
 
 def test_path_helper_delegates_to_ez_common(

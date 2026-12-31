@@ -5,6 +5,7 @@
   "custom_nodes/ez_feedback/js/ez_feedback.js": 7,
   "custom_nodes/ez_feedback/js/ez_feedback_core.js": 6,
   "custom_nodes/ez_feedback/js/ez_feedback_panel.js": 4,
+  "custom_nodes/ez_files/js/ez_files.js": 1,
   "custom_nodes/ez_film/js/ez_film_preview.js": 1,
   "custom_nodes/ez_image/js/ez_image_format.js": 1,
   "custom_nodes/ez_image/js/ez_image_mode.js": 1,

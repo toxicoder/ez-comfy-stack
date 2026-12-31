@@ -198,6 +198,8 @@ filegroup(
         "python/test_ez_edit_timeline.py",
         "python/test_ez_feedback.py",
         "python/test_ez_feedback_js.py",
+        "python/test_ez_files_browser.py",
+        "python/test_ez_files_routes.py",
         "python/test_ez_film.py",
         "python/test_ez_film_coverage.py",
         "python/test_ez_image.py",
@@ -374,6 +376,7 @@ filegroup(
     srcs = [
         "js/ez_edit_panel.test.mjs",
         "js/ez_feedback.test.mjs",
+        "js/ez_files.test.mjs",
         "js/ez_frontend_stub.mjs",
         "js/ez_image_mode.test.mjs",
         "js/ez_outputs.test.mjs",
