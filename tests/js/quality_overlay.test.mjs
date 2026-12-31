@@ -1116,3 +1116,177 @@ describe("EZModelCheck on nodes with no widgets", () => {
     );
   });
 });
+
+/**
+ * The GitHub mark on the Report failure button.
+ *
+ * Every other report surface in the stack renders the shared octicon; this one
+ * is a native `addWidget("button")`, which renders text only. The node now
+ * keeps the widget the frontend handed back and prepends
+ * `window.EzFeedback.githubIcon()` to the element it exposed, under whichever
+ * of the two names this frontend uses for it.
+ *
+ * The decoration is the small half of the contract. What is asserted below is
+ * mostly the fail-soft half: a widget with no element, a pack that is absent,
+ * a mark that throws, and a node whose prepend throws all leave the button
+ * filing its report exactly as it did before.
+ */
+describe("EZModelCheck report button mark", () => {
+  /**
+   * Load the node and drive its mount hook.
+   * Returns:
+   *   The node class `beforeRegisterNodeDef` decorated.
+   */
+  async function loadMount() {
+    Object.defineProperty(globalThis, "window", {
+      configurable: true,
+      writable: true,
+      value: globalThis,
+    });
+    const { ext } = await loadExtension(MODEL_CHECK_JS, "ez_quality.model_check");
+    const nodeType = { prototype: {} };
+    await ext.beforeRegisterNodeDef(nodeType, { name: "EZModelCheck" });
+    assert.equal(typeof nodeType.prototype.onNodeCreated, "function", "the class mounts its buttons");
+    return nodeType;
+  }
+
+  /**
+   * A DOM stand-in: an element that records what was prepended and answers the
+   * duplicate check with whatever the test parked on it.
+   * Arguments:
+   *   existing - what querySelector finds already on the node, or null
+   *   opts - {prependThrows} makes the write hostile
+   */
+  function makeElement(existing, opts = {}) {
+    return {
+      nodeType: 1,
+      prepended: [],
+      querySelector() {
+        return existing;
+      },
+      prepend(node) {
+        if (opts.prependThrows === true) {
+          throw new Error("prepend is not allowed here");
+        }
+        this.prepended.push(node);
+      },
+    };
+  }
+
+  /**
+   * Run onNodeCreated over a node whose addWidget hands back what the test
+   * says this frontend returns.
+   * Arguments:
+   *   nodeType - the class loadMount() decorated
+   *   widgetFor - (name) => the widget the frontend would return
+   * Returns:
+   *   Every widget the node was asked for, in mount order.
+   */
+  function mountButtons(nodeType, widgetFor) {
+    const widgets = [];
+    const node = {
+      widgets,
+      addWidget(type, name, value, callback) {
+        const widget = widgetFor(name);
+        // The real frontend hangs the callback on the widget it returns.
+        if (widget && typeof widget === "object") {
+          widget.callback = callback;
+        }
+        widgets.push(widget);
+        return widget;
+      },
+    };
+    nodeType.prototype.onNodeCreated.call(node);
+    return widgets;
+  }
+
+  /** Park a pack on the page and return the drafts its openReport received. */
+  function stubPack(icon) {
+    const filed = [];
+    globalThis.EzFeedback = {
+      openReport: (draft) => filed.push(draft),
+      githubIcon: icon,
+    };
+    return filed;
+  }
+
+  test("the octicon is prepended to the element the widget exposes", async () => {
+    const nodeType = await loadMount();
+    const icon = { nodeType: 1 };
+    stubPack(() => icon);
+
+    const element = makeElement(null);
+    const widgets = mountButtons(nodeType, () => ({ name: "report", inputEl: element }));
+
+    assert.deepEqual(widgets[1].name, "report", "the second button is the report");
+    assert.deepEqual(element.prepended, [icon], "the shared mark leads the label");
+  });
+
+  test("a newer frontend's wrapper element is decorated too", async () => {
+    const nodeType = await loadMount();
+    const icon = { nodeType: 1 };
+    stubPack(() => icon);
+
+    const element = makeElement(null);
+    mountButtons(nodeType, () => ({ name: "report", parentEl: element }));
+
+    assert.deepEqual(element.prepended, [icon], "parentEl carries the mark as well");
+  });
+
+  test("a node that already carries the mark is left alone", async () => {
+    const nodeType = await loadMount();
+    const existing = { nodeType: 1 };
+    stubPack(() => ({ nodeType: 1 }));
+
+    const element = makeElement(existing);
+    mountButtons(nodeType, () => ({ name: "report", inputEl: element }));
+
+    assert.deepEqual(element.prepended, [], "one mark per button, never two");
+  });
+
+  test("a widget with no element, and no widget at all, mount without a mark", async () => {
+    const nodeType = await loadMount();
+    stubPack(() => ({ nodeType: 1 }));
+
+    const bare = mountButtons(nodeType, () => ({ name: "report" }));
+    assert.equal(typeof bare[1].callback, "function", "the report callback survives");
+
+    const nothing = mountButtons(nodeType, () => undefined);
+    assert.equal(nothing.length, 2, "both buttons were still created");
+  });
+
+  test("an absent pack, a missing mark, and a throwing pack all decorate nothing", async () => {
+    const nodeType = await loadMount();
+
+    delete globalThis.EzFeedback;
+    const withoutPack = makeElement(null);
+    mountButtons(nodeType, () => ({ name: "report", inputEl: withoutPack }));
+    assert.deepEqual(withoutPack.prepended, [], "no pack means no mark");
+
+    const noIcon = makeElement(null);
+    stubPack(() => null);
+    mountButtons(nodeType, () => ({ name: "report", inputEl: noIcon }));
+    assert.deepEqual(noIcon.prepended, [], "a null mark is not prepended");
+
+    const throwing = makeElement(null);
+    stubPack(() => {
+      throw new Error("githubIcon is broken");
+    });
+    mountButtons(nodeType, () => ({ name: "report", inputEl: throwing }));
+    assert.deepEqual(throwing.prepended, [], "a throwing pack is swallowed");
+  });
+
+  test("a hostile element still leaves the button filing its report", async () => {
+    const nodeType = await loadMount();
+    const filed = stubPack(() => ({ nodeType: 1 }));
+
+    const element = makeElement(null, { prependThrows: true });
+    const widgets = mountButtons(nodeType, () => ({ name: "report", inputEl: element }));
+
+    assert.deepEqual(element.prepended, [], "the refused write is recorded as nothing");
+    widgets[1].callback();
+    assert.equal(filed.length, 1, "the report still files");
+    assert.equal(filed[0].surface, "model-check", "on the model-check surface");
+    assert.equal(filed[0].kind, "bug", "as a bug");
+  });
+});

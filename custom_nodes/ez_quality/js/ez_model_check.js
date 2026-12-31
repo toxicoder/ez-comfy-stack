@@ -37,6 +37,8 @@ const ENHANCE = new Set([
  * @property {string=} name Name widgetValue and setStatus match on.
  * @property {string|number|boolean|null=} value Value the node carries.
  * @property {(text: string) => void=} callback Fired after a value write.
+ * @property {EzDomNode=} inputEl Element the widget renders through.
+ * @property {EzDomNode=} parentEl Wrapper a newer frontend hangs it off.
  */
 
 /**
@@ -133,10 +135,20 @@ const ENHANCE = new Set([
  */
 
 /**
+ * A DOM node as this file reads it. Duck typed on nodeType rather than
+ * instanceof HTMLElement, which the node test harness does not have.
+ * @typedef {Object} EzDomNode
+ * @property {number=} nodeType 1 marks an element.
+ * @property {(selector: string) => EzDomNode|null=} querySelector First match.
+ * @property {(...nodes: Array<EzDomNode>) => void=} prepend Add before first.
+ */
+
+/**
  * The ez_feedback client off window, reached lazily at click time.
  * @typedef {Object} EzFeedbackClient
  * @property {(draft: EzReportDraft) => void=} openReport Open the dialog.
  * @property {(record: EzErrorRecord) => void=} recordError Push one line.
+ * @property {() => EzDomNode|null=} githubIcon The shared octicon.
  * @property {string=} REPO Repo the direct-to-GitHub link points at.
  */
 
@@ -304,6 +316,91 @@ function collectHints(graph) {
 function feedbackApi() {
   const fb = typeof window === "undefined" ? null : window.EzFeedback;
   return fb && typeof fb.openReport === "function" ? fb : null;
+}
+
+/**
+ * Class the shared octicon carries, and the key that keeps a second mark from
+ * landing on a node that already has one.
+ */
+const ICON_CLASS = "ez-fb-icon";
+
+/**
+ * True when a value reads as a DOM element. Duck typed on nodeType: the node
+ * test harness has no HTMLElement, so instanceof would reject every real
+ * element there too.
+ * @param {EzDomNode|undefined} value Candidate off a widget or the pack.
+ * @returns {boolean} True when it is an element.
+ */
+function isElement(value) {
+  return Boolean(value && value.nodeType === 1);
+}
+
+/**
+ * The element the frontend gave this widget. ComfyUI has carried it under
+ * different names across releases, so both are probed and only a node that
+ * can answer the duplicate check and take a child is accepted; a Nodes 2.0
+ * button widget that renders through Vue carries neither.
+ * @param {EzWidget|undefined} widget Widget addWidget() handed back.
+ * @returns {EzDomNode|null} The element, or null when the widget has none.
+ */
+function widgetElement(widget) {
+  if (!widget) {
+    return null;
+  }
+  for (const candidate of [widget.inputEl, widget.parentEl]) {
+    if (
+      isElement(candidate) &&
+      typeof candidate.querySelector === "function" &&
+      typeof candidate.prepend === "function"
+    ) {
+      return candidate;
+    }
+  }
+  return null;
+}
+
+/**
+ * The shared GitHub mark, or null when the pack is not on the page, ships no
+ * DOM, or hands back something that is not an element. The mark rides the one
+ * object feedbackApi() already resolves, so it needs no second read of the
+ * page global.
+ * @returns {EzDomNode|null} The icon, or null.
+ */
+function reportIcon() {
+  const fb = feedbackApi();
+  if (!fb || typeof fb.githubIcon !== "function") {
+    return null;
+  }
+  try {
+    const icon = fb.githubIcon();
+    return isElement(icon) ? icon : null;
+  } catch (err) {
+    return null;
+  }
+}
+
+/**
+ * Prepend the shared mark to the report button so it reads like the other
+ * report surfaces in the stack. Best effort end to end: a widget with no
+ * element, a pack with no mark, or a node that throws all leave the
+ * text-only button working exactly as it did.
+ * @param {EzWidget|undefined} widget The report widget addWidget() returned.
+ * @returns {void}
+ */
+function decorateReportButton(widget) {
+  const el = widgetElement(widget);
+  const icon = reportIcon();
+  if (!el || !icon) {
+    return;
+  }
+  try {
+    if (el.querySelector(`.${ICON_CLASS}`)) {
+      return;
+    }
+    el.prepend(icon);
+  } catch (err) {
+    // A widget that will not take an icon keeps the label it already has.
+  }
 }
 
 /**
@@ -559,9 +656,10 @@ app.registerExtension({
       this.addWidget("button", "Check models", "check", () => {
         runOnNode(this);
       });
-      this.addWidget("button", "Report failure", "report", () => {
+      const reportButton = this.addWidget("button", "Report failure", "report", () => {
         reportFailure(this);
       });
+      decorateReportButton(reportButton);
     };
   },
 });
