@@ -76,6 +76,14 @@ function makeElement(tag, ns) {
       el._classes = new Set(String(value).split(/\s+/).filter(Boolean));
     },
   });
+  // The App Mode mount compares parentElement to the host to decide whether an
+  // insertion would move a node that is already where it belongs.
+  Object.defineProperty(el, "parentElement", {
+    configurable: true,
+    get() {
+      return el.parentNode;
+    },
+  });
   el.classList = {
     add: (...names) => names.forEach((n) => el._classes.add(n)),
     remove: (...names) => names.forEach((n) => el._classes.delete(n)),
@@ -208,11 +216,13 @@ function camel(name) {
  * @returns {boolean} True when the element matches.
  */
 function matchesCompound(el, want) {
-  const parts = want.match(/^[a-zA-Z][\w-]*|\.[\w-]+|\[[^\]=]+(?:="[^"]*")?\]/g);
+  // An attribute value may be quoted or bare, the way a CSS parser takes it:
+  // the App Mode host is looked up as "[data-testid=linear-widgets]".
+  const parts = want.match(/^[a-zA-Z][\w-]*|\.[\w-]+|\[[^\]=]+(?:="[^"]*"|=[^\]\s]+)?\]/g);
   if (!parts || !parts.length) {
     return false;
   }
-  if (want.replace(/[a-zA-Z][\w-]*|\.[\w-]+|\[[^\]=]+(?:="[^"]*")?\]/g, "")) {
+  if (want.replace(/^[a-zA-Z][\w-]*|\.[\w-]+|\[[^\]=]+(?:="[^"]*"|=[^\]\s]+)?\]/g, "")) {
     return false;
   }
   return parts.every((part) => {
@@ -220,19 +230,38 @@ function matchesCompound(el, want) {
       return el._classes.has(part.slice(1));
     }
     if (part.startsWith("[")) {
-      const attr = part.match(/^\[([^\]=]+)(?:="([^"]*)")?\]$/);
+      const attr = part.match(/^\[([^\]=]+)(?:="([^"]*)"|=([^\]\s]+))?\]$/);
       if (!attr) {
         return false;
       }
+      const value = attr[2] === undefined ? attr[3] : attr[2];
       const have = el.getAttribute(attr[1]);
-      return have !== null && (attr[2] === undefined || have === attr[2]);
+      return have !== null && (value === undefined || have === value);
     }
     return el.tagName === part.toUpperCase();
   });
 }
 
+/** The MutationObserver instances the installed DOM has seen, in creation order. */
+let installedObservers = [];
+
+/**
+ * Every node in the document, head first.
+ * @param {object} doc The fake document.
+ * @returns {Array<object>} The nodes, the two roots included.
+ */
+function everyNode(doc) {
+  return [...doc.head.walk(), ...doc.body.walk()];
+}
+
+/** Fire every installed observer's callback, the way a DOM change would. */
+function fireMutations() {
+  installedObservers.forEach((observer) => observer.cb([]));
+}
+
 /** Install the globals the panel touches. */
 function installDom() {
+  installedObservers = [];
   const doc = {
     head: makeElement("head"),
     body: makeElement("body"),
@@ -244,7 +273,12 @@ function installDom() {
       node._text = String(text);
       return node;
     },
-    getElementById: () => null,
+    // The App Mode mount is guarded by id, so an answer that is always null
+    // would let a duplicate through instead of finding the one in the page.
+    getElementById: (id) =>
+      everyNode(doc).find((n) => n.id === id || n.getAttribute("id") === id) || null,
+    querySelectorAll: (selector) => everyNode(doc).filter((n) => n.matches(selector)),
+    querySelector: (selector) => everyNode(doc).filter((n) => n.matches(selector))[0] || null,
     execCommand: () => false,
   };
   Object.defineProperty(globalThis, "document", {
@@ -272,6 +306,16 @@ function installDom() {
   };
   globalThis.confirm = () => true;
   globalThis.open = () => null;
+  // The App Mode mount re-evaluates on a body change; the tests drive that by
+  // hand, so the instance is recorded rather than wired to anything.
+  globalThis.MutationObserver = class {
+    constructor(cb) {
+      this.cb = cb;
+      installedObservers.push(this);
+    }
+    observe() {}
+    disconnect() {}
+  };
   return doc;
 }
 
@@ -1373,5 +1417,278 @@ describe("ez_outputs results that fit the output type", () => {
     const { el } = await mountOutputs({ items: makeRows(3) });
     assert.equal(el.querySelectorAll(".ez-out-line").length, 0);
     assert.equal(el.querySelectorAll(".ez-out-card").length, 3);
+  });
+});
+
+/**
+ * The App Mode widget host, installed into the page.
+ * @param {object} doc The fake document.
+ * @returns {object} The host element.
+ */
+function addAppHost(doc) {
+  const host = makeElement("div");
+  host.setAttribute("data-testid", "linear-widgets");
+  doc.body.appendChild(host);
+  return host;
+}
+
+/**
+ * A graph carrying the event hooks the panel listens on and nothing else, the
+ * same shape tests/js/harness.mjs builds: no removeEventListener, so a torn
+ * down mount can only be kept down by the watchers flag.
+ * @returns {object} A graph-shaped object.
+ */
+function makeEventGraph() {
+  const listeners = new Map();
+  return {
+    addEventListener(type, fn) {
+      if (!listeners.has(type)) {
+        listeners.set(type, []);
+      }
+      listeners.get(type).push(fn);
+    },
+    dispatchEvent(event) {
+      for (const fn of listeners.get(event.type) || []) {
+        fn(event);
+      }
+    },
+  };
+}
+
+/**
+ * An app.api carrying the two listener methods mount() uses, plus the count
+ * and the dispatch the Queue assertions read. Unlike makeEventGraph() this one
+ * has removeEventListener, because the listener has to come back off it.
+ * @returns {object} A bus-shaped object.
+ */
+function makeEventBus() {
+  const listeners = new Map();
+  return {
+    addEventListener(type, fn) {
+      if (!listeners.has(type)) {
+        listeners.set(type, []);
+      }
+      listeners.get(type).push(fn);
+    },
+    removeEventListener(type, fn) {
+      const list = listeners.get(type) || [];
+      const at = list.indexOf(fn);
+      if (at >= 0) {
+        list.splice(at, 1);
+      }
+    },
+    dispatchEvent(event) {
+      for (const fn of listeners.get(event.type) || []) {
+        fn(event);
+      }
+    },
+    count(type) {
+      return (listeners.get(type) || []).length;
+    },
+  };
+}
+
+/**
+ * Mount the extension with the App Mode mount live.
+ * @param {object} [opts] Options.
+ * @param {boolean} [opts.host] Install the widget host before setup runs.
+ * @param {boolean} [opts.graph] Hang a graph the extension can listen on.
+ * @param {boolean} [opts.tab] Give the frontend a sidebar registry.
+ * @param {boolean} [opts.api] Hang an app.api the mount can register on.
+ * @returns {Promise<object>} `{ext, app, doc, host, tabs, bus}`.
+ */
+async function mountAppMode(opts = {}) {
+  const { host = false, graph = false, tab = true, api = false } = opts;
+  installDom();
+  stubFetch();
+  const doc = globalThis.document;
+  const widgets = host ? addAppHost(doc) : null;
+  const { ext, app } = await loadExtension(PANEL_JS, "ez.outputs");
+  if (graph) {
+    app.graph = makeEventGraph();
+  }
+  // The stub app outlives the test that filled it, so the bus is set on every
+  // pass rather than only when one asks for it.
+  const bus = makeEventBus();
+  app.api = api ? bus : undefined;
+  const tabs = [];
+  app.extensionManager = tab ? { registerSidebarTab: (t) => tabs.push(t) } : {};
+  await ext.setup();
+  return { ext, app, doc, host: widgets, tabs, bus };
+}
+
+/**
+ * Count the elements one class names in the page.
+ * @param {object} doc The fake document.
+ * @param {string} cls Class name.
+ * @returns {number} How many are in the page.
+ */
+function countClass(doc, cls) {
+  return doc.querySelectorAll("." + cls).length;
+}
+
+describe("ez_outputs App Mode", () => {
+  test("graph mode keeps the rail and gets no launcher", async () => {
+    const { doc } = await mountAppMode();
+    // The sidebar tab is the way in here, so a second one beside it is noise.
+    assert.equal(doc.getElementById("ez-out-app-launch"), null);
+    assert.equal(doc.getElementById("ez-out-app-pane"), null);
+    assert.equal(countClass(doc, "ez-out-app-launch"), 0);
+    assert.equal(countClass(doc, "ez-out-app-pane"), 0);
+  });
+
+  test("the launcher reaches the page once the widget host is there", async () => {
+    const { doc, host } = await mountAppMode({ host: true });
+    const launcher = doc.getElementById("ez-out-app-launch");
+    assert.ok(launcher, "with the rail gone, the panel still has a way in");
+    assert.equal(launcher.parentElement, doc.body, "the launcher is a page-level element");
+    assert.equal(launcher.style.getPropertyValue("position"), "fixed");
+    const button = launcher.querySelector("button");
+    assert.ok(button, "the launcher carries one button");
+    assert.match(button.textContent.trim(), /Outputs/, "the button names the panel");
+    assert.equal(button.getAttribute("aria-expanded"), "false", "the pane starts closed");
+    const pane = doc.getElementById("ez-out-app-pane");
+    assert.equal(pane.parentElement, host, "and the pane arrives inside the host");
+    // In the host the pane is part of the form, so the placement it carries is
+    // static and it anchors nothing of its own.
+    assert.equal(pane.style.getPropertyValue("position"), "static", "static in the host");
+    assert.equal(pane.style.getPropertyValue("left"), "", "the pane anchors nothing");
+    assert.equal(pane.style.getPropertyValue("top"), "", "and is not pinned under a bar");
+  });
+
+  test("the pane starts closed and the launcher button toggles it", async () => {
+    const { doc } = await mountAppMode({ host: true });
+    const pane = doc.getElementById("ez-out-app-pane");
+    const button = doc.getElementById("ez-out-app-launch").querySelector("button");
+    assert.equal(pane.hasAttribute("hidden"), true, "closed by default");
+    assert.equal(pane.children.length, 0, "a closed pane has not been filled yet");
+    button.click();
+    assert.equal(pane.hasAttribute("hidden"), false, "opening shows it");
+    assert.ok(pane.classList.contains("is-open"));
+    assert.equal(button.getAttribute("aria-expanded"), "true");
+    assert.ok(pane.querySelector(".ez-out"), "filled by the mount() the tab uses");
+    button.click();
+    assert.equal(pane.hasAttribute("hidden"), true, "closing hides it");
+    assert.ok(!pane.classList.contains("is-open"));
+    assert.equal(countClass(doc, "ez-out"), 1, "closing empties nothing");
+  });
+
+  test("opening twice never leaves a second explorer", async () => {
+    const { doc } = await mountAppMode({ host: true });
+    const pane = doc.getElementById("ez-out-app-pane");
+    const button = doc.getElementById("ez-out-app-launch").querySelector("button");
+    button.click();
+    await settle();
+    button.click();
+    button.click();
+    await settle();
+    assert.equal(countClass(doc, "ez-out-app-pane"), 1, "one pane in the page");
+    assert.equal(pane.children.length, 1, "one body to fill");
+    assert.equal(pane.querySelectorAll(".ez-out").length, 1, "one explorer inside it");
+  });
+
+  test("leaving App Mode takes the launcher and the pane back down", async () => {
+    const { app, doc, host } = await mountAppMode({ host: true, graph: true });
+    assert.ok(doc.getElementById("ez-out-app-launch"), "App Mode mounted it");
+    doc.body.removeChild(host);
+    app.graph.dispatchEvent({ type: "configured" });
+    assert.equal(doc.getElementById("ez-out-app-launch"), null, "the host is gone");
+    assert.equal(doc.getElementById("ez-out-app-pane"), null);
+    const again = addAppHost(doc);
+    app.graph.dispatchEvent({ type: "configured" });
+    assert.equal(
+      doc.getElementById("ez-out-app-pane").parentElement,
+      again,
+      "re-entry rebuilds cleanly into the new host",
+    );
+    assert.equal(countClass(doc, "ez-out-app-launch"), 1, "and builds exactly one launcher");
+  });
+
+  test("the graph's configured event re-evaluates the mount", async () => {
+    const { app, doc } = await mountAppMode({ graph: true });
+    assert.equal(doc.getElementById("ez-out-app-pane"), null, "no host yet");
+    const host = addAppHost(doc);
+    app.graph.dispatchEvent({ type: "configured" });
+    assert.equal(doc.getElementById("ez-out-app-pane").parentElement, host, "the pane moved in");
+    assert.equal(countClass(doc, "ez-out-app-launch"), 1, "and the launcher was not duplicated");
+  });
+
+  test("a body change re-evaluates the mount", async () => {
+    const { doc } = await mountAppMode();
+    const host = addAppHost(doc);
+    fireMutations();
+    assert.equal(doc.getElementById("ez-out-app-pane").parentElement, host);
+  });
+
+  test("setup twice leaves exactly one launcher and one pane", async () => {
+    const { ext, doc } = await mountAppMode({ host: true });
+    doc.getElementById("ez-out-app-launch").querySelector("button").click();
+    await ext.setup();
+    await ext.setup();
+    assert.equal(countClass(doc, "ez-out-app-launch"), 1);
+    assert.equal(countClass(doc, "ez-out-app-pane"), 1);
+    assert.equal(countClass(doc, "ez-out"), 1, "the second setup mounted no second explorer");
+    assert.equal(
+      doc.getElementById("ez-out-app-launch").querySelectorAll("button").length,
+      1,
+      "one button, so one click handler",
+    );
+  });
+
+  test("the sidebar tab registration path is untouched", async () => {
+    const { doc, tabs } = await mountAppMode({ tab: true });
+    assert.equal(tabs.length, 1, "the tab still registers");
+    assert.equal(tabs[0].id, "ez-outputs");
+    assert.equal(typeof tabs[0].render, "function");
+    assert.equal(fallbackDock(), null, "a working tab needs no dock");
+    assert.equal(doc.getElementById("ez-out-app-launch"), null, "graph mode, so no launcher");
+  });
+
+  test("destroy takes the launcher and the pane out of the page", async () => {
+    const { app, doc, ext } = await mountAppMode({ host: true, graph: true });
+    ext.destroy();
+    assert.equal(doc.getElementById("ez-out-app-launch"), null);
+    assert.equal(doc.getElementById("ez-out-app-pane"), null);
+    // The graph offers no removeEventListener, so the watchers flag is what
+    // keeps a late event from mounting the panel back.
+    app.graph.dispatchEvent({ type: "configured" });
+    assert.equal(doc.getElementById("ez-out-app-launch"), null, "a torn-down mount stays down");
+  });
+
+  test("destroy takes the Queue listener down with the pane", async () => {
+    const { bus, doc, ext } = await mountAppMode({ host: true, graph: true, api: true });
+    doc.getElementById("ez-out-app-launch").querySelector("button").click();
+    await settle();
+    assert.equal(bus.count("executed"), 1, "the mount hung a Queue listener");
+    ext.destroy();
+    // The listener hangs off app.api and not off the page, so taking the pane
+    // out is not enough on its own.
+    assert.equal(bus.count("executed"), 0, "destroy left the listener on a pane gone");
+    const timers = watchTimers();
+    try {
+      bus.dispatchEvent({ type: "executed" });
+      assert.deepEqual(timers.delays, [], "a queue step refreshed nothing");
+    } finally {
+      timers.stop();
+    }
+  });
+
+  test("a queue step after destroy leaves zero launcher and zero pane", async () => {
+    const { bus, doc, ext } = await mountAppMode({ host: true, graph: true, api: true });
+    ext.destroy();
+    bus.dispatchEvent({ type: "executed" });
+    await settle();
+    assert.equal(countClass(doc, "ez-out-app-launch"), 0, "zero launcher");
+    assert.equal(countClass(doc, "ez-out-app-pane"), 0, "zero pane");
+    assert.equal(countClass(doc, "ez-out"), 0, "and no explorer behind either");
+  });
+
+  test("a failed tab registration does not dock beside the live pane", async () => {
+    const { doc } = await mountAppMode({ host: true, tab: false });
+    assert.ok(doc.getElementById("ez-out-app-launch"), "App Mode gave a way in");
+    assert.equal(fallbackDock(), null, "the dock must not build a second explorer");
+    doc.getElementById("ez-out-app-launch").querySelector("button").click();
+    await settle();
+    assert.equal(countClass(doc, "ez-out"), 1, "one explorer, in the pane the launcher opens");
   });
 });

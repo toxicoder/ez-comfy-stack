@@ -52,7 +52,7 @@ import {
   recentErrors,
   reportPayload,
 } from "../../custom_nodes/ez_feedback/js/ez_feedback_core.js";
-import { REPO_ROOT, loadExtension } from "./harness.mjs";
+import { REPO_ROOT, loadExtension, makeGraph } from "./harness.mjs";
 
 const PANEL_JS = path.join(REPO_ROOT, "custom_nodes", "ez_feedback", "js", "ez_feedback_panel.js");
 
@@ -275,13 +275,34 @@ describe("ez_feedback core without a DOM", () => {
   });
 });
 
+/** The class names an element currently carries. */
+function classesOf(el) {
+  return String(el.className || "").split(/\s+/).filter(Boolean);
+}
+
+/**
+ * Take a node out of whatever parent holds it.
+ *
+ * The real DOM's appendChild moves a node rather than copying it, and the App
+ * Mode mount moves the pane between the widgets host and the page, so a node
+ * left in two parents would be counted twice and never fully removed.
+ * @param {object} node The node to detach.
+ * @returns {void}
+ */
+function detach(node) {
+  if (node && node.parent) {
+    node.parent.children = node.parent.children.filter((child) => child !== node);
+  }
+}
+
 /**
  * Build one element of the throwaway DOM the panel renders into.
  *
  * Only the members the panel and the dialog actually touch exist, so nothing can
  * lean on a browser feature this file has not modelled: children (with the
- * parent link `remove()` needs), attributes (with the `data-*` to dataset mapping
- * the kind toggle reads), listeners, the input fields, and selection.
+ * parent link `remove()` needs), the class list the App Mode chrome toggles,
+ * attributes (with the `data-*` to dataset mapping the kind toggle reads),
+ * listeners, the input fields, and selection.
  * @param {string} tag Element name, for failure messages only.
  * @returns {object} The fake element.
  */
@@ -304,10 +325,39 @@ function makeElement(tag) {
     spellcheck: true,
     placeholder: "",
     tabIndex: 0,
-    classList: { add() {}, remove() {}, toggle() {} },
+    hidden: false,
+    classList: {
+      add(...names) {
+        names.forEach((name) => {
+          const parts = classesOf(el);
+          if (!parts.includes(name)) {
+            parts.push(name);
+            el.className = parts.join(" ");
+          }
+        });
+      },
+      remove(...names) {
+        names.forEach((name) => {
+          el.className = classesOf(el).filter((part) => part !== name).join(" ");
+        });
+      },
+      toggle(name, force) {
+        const on = typeof force === "boolean" ? force : !el.classList.contains(name);
+        if (on) {
+          el.classList.add(name);
+        } else {
+          el.classList.remove(name);
+        }
+        return on;
+      },
+      contains(name) {
+        return classesOf(el).includes(name);
+      },
+    },
     append(...nodes) {
       nodes.forEach((node) => {
         if (node) {
+          detach(node);
           node.parent = el;
         }
       });
@@ -315,6 +365,7 @@ function makeElement(tag) {
     },
     appendChild(node) {
       if (node) {
+        detach(node);
         node.parent = el;
       }
       el.children.push(node);
@@ -324,10 +375,8 @@ function makeElement(tag) {
       el.children = [...nodes];
     },
     remove() {
-      if (el.parent) {
-        el.parent.children = el.parent.children.filter((node) => node !== el);
-        el.parent = null;
-      }
+      detach(el);
+      el.parent = null;
     },
     select() {
       el.selected = true;
@@ -357,6 +406,14 @@ function makeElement(tag) {
       (el.listeners.change || []).forEach((handler) => handler({ type: "change" }));
     },
   };
+  // The App Mode chrome moves elements between the host and the page, and asks
+  // for the parent by the name the real DOM gives it.
+  Object.defineProperty(el, "parentElement", {
+    configurable: true,
+    get() {
+      return el.parent;
+    },
+  });
   // textContent mirrors what the panel does with it: a set is the node's own
   // text (the preview, the status line), otherwise it reads its children.
   Object.defineProperty(el, "textContent", {
@@ -439,19 +496,128 @@ function fakeCore(overrides = {}) {
   );
 }
 
+/** The host selector the panel mounts into; mirrors the panel's constant. */
+const APP_HOST_SELECTOR = "[data-testid=linear-widgets]";
+/** Launcher and pane ids; mirror the panel's constants. */
+const APP_LAUNCH_ID = "ez-fb-app-launch";
+const APP_PANE_ID = "ez-fb-app-pane";
+
+/**
+ * The page the panel's App Mode chrome mounts into.
+ *
+ * `body` is where the launcher goes, `getElementById` is what the idempotence
+ * guards read, and `querySelector` answers the widgets host the way the real
+ * frontend does: by testid, wherever in the tree it happens to sit.
+ * @returns {object} The fake document.
+ */
+function makePage() {
+  const head = makeElement("head");
+  const body = makeElement("body");
+  return {
+    head,
+    body,
+    createElement: makeElement,
+    createTextNode: (text) => ({ nodeType: 3, textContent: text }),
+    getElementById(id) {
+      const all = [head, body].concat(every(head), every(body));
+      return all.find((node) => node && node.id === id) || null;
+    },
+    querySelector(sel) {
+      if (sel !== APP_HOST_SELECTOR) {
+        return null;
+      }
+      return every(body).find((node) => node && node.attrs["data-testid"] === "linear-widgets") || null;
+    },
+  };
+}
+
+/**
+ * Swap MutationObserver for one that keeps its callbacks.
+ * @returns {Array<object>} The observers the extension created, in order.
+ */
+function watchMutations() {
+  const made = [];
+  globalThis.MutationObserver = class {
+    constructor(callback) {
+      this.callback = callback;
+      this.disconnected = false;
+      made.push(this);
+    }
+    observe(target, options) {
+      this.target = target;
+      this.options = options;
+    }
+    disconnect() {
+      this.disconnected = true;
+    }
+  };
+  return made;
+}
+
+/** How many elements in the page carry `id`. */
+function countById(doc, id) {
+  const all = [doc.head, doc.body].concat(every(doc.head), every(doc.body));
+  return all.filter((node) => node && node.id === id).length;
+}
+
+/**
+ * Put the page into App Mode and let the chrome notice.
+ * @param {object} doc The fake document.
+ * @param {Array<object>} observers The observers the extension created.
+ * @returns {object} The widgets host the chrome mounts into.
+ */
+function enterAppMode(doc, observers) {
+  const host = makeElement("div");
+  host.setAttribute("data-testid", "linear-widgets");
+  doc.body.appendChild(host);
+  observers[0].callback([], observers[0]);
+  return host;
+}
+
+/**
+ * A graph whose listener list behaves like the real event target's.
+ *
+ * `makeGraph` pushes handlers into a list nothing can take back out, so the
+ * leak a teardown has to close is invisible in it. This records what the chrome
+ * adds, drops what it removes, and fires only what is still on the list.
+ * @param {string} labRel Graph the chrome reads the App Mode context from.
+ * @returns {object} `{graph, count}` - the graph, and the live listener count.
+ */
+function trackedGraph(labRel) {
+  const graph = makeGraph({ lab_rel: labRel });
+  const live = [];
+  graph.addEventListener = (type, handler) => {
+    live.push([type, handler]);
+  };
+  graph.removeEventListener = (type, handler) => {
+    const at = live.findIndex(([kept, fn]) => kept === type && fn === handler);
+    if (at >= 0) {
+      live.splice(at, 1);
+    }
+  };
+  graph.dispatchEvent = (event) => {
+    live
+      .slice()
+      .filter(([type]) => type === event?.type)
+      .forEach(([, handler]) => handler(event));
+  };
+  return { graph, count: () => live.length };
+}
+
 /**
  * Mount the real panel against the real frontend stub and a fake core.
  * @param {object} core The object published as `window.EzFeedback`.
  * @param {Array<Array<*>>|null} [pairs] Context pairs the chrome pack gives.
- * @returns {Promise<object>} `{el, tab, core}`.
+ * @param {object} [opts] `{graph}` - attached to the stub before setup, so the
+ *   graph `configured` event the chrome listens for can be fired.
+ * @returns {Promise<object>} `{app, core, doc, el, ext, observers, tab}`.
  */
-async function mountPanel(core, pairs) {
+async function mountPanel(core, pairs, opts) {
+  const options = opts || {};
+  const doc = makePage();
   Object.defineProperty(globalThis, "document", {
     configurable: true,
-    value: {
-      createElement: makeElement,
-      createTextNode: (text) => ({ nodeType: 3, textContent: text }),
-    },
+    value: doc,
   });
   Object.defineProperty(globalThis, "window", { configurable: true, value: globalThis });
   Object.defineProperty(globalThis, "navigator", {
@@ -461,15 +627,19 @@ async function mountPanel(core, pairs) {
   });
   globalThis.EzFeedback = core;
   globalThis.__ezFeedbackGraphContext = () => (pairs === undefined ? null : pairs);
+  const observers = watchMutations();
 
   const { ext, app } = await loadExtension(PANEL_JS, "ez.feedback.panel");
+  if (options.graph) {
+    app.graph = options.graph;
+  }
   const tabs = [];
   app.extensionManager = { registerSidebarTab: (tab) => tabs.push(tab) };
   await ext.setup();
   const tab = tabs[0];
   const el = makeElement("div");
   tab.render(el);
-  return { el, tab, core };
+  return { app, core, doc, el, ext, observers, tab };
 }
 
 const STUDIO_PAIRS = [
@@ -985,5 +1155,162 @@ describe("ez_feedback panel form", () => {
     find(el, (n) => n.textContent === "File on GitHub").click();
     const status = find(el, (n) => n.attrs.role === "status");
     assert.equal(status.textContent, "Feedback core not loaded yet.");
+  });
+});
+
+describe("ez_feedback panel in App Mode", () => {
+  test("graph mode keeps its rail and gets no floating chrome", async () => {
+    const { doc, observers } = await mountPanel(fakeCore(), STUDIO_PAIRS);
+    assert.equal(countById(doc, APP_LAUNCH_ID), 0, "no launcher over the sidebar rail");
+    assert.equal(countById(doc, APP_PANE_ID), 0, "no pane over the sidebar rail");
+
+    const host = enterAppMode(doc, observers);
+    assert.equal(countById(doc, APP_LAUNCH_ID), 1, "App Mode gets exactly one launcher");
+    assert.equal(countById(doc, APP_PANE_ID), 1, "and exactly one pane");
+    assert.equal(doc.getElementById(APP_PANE_ID).parentElement, host);
+
+    host.remove();
+    observers[0].callback([], observers[0]);
+    assert.equal(countById(doc, APP_LAUNCH_ID), 0, "and graph mode takes it back down");
+    assert.equal(countById(doc, APP_PANE_ID), 0);
+  });
+
+  test("the launcher names the panel and the pane starts closed", async () => {
+    const { doc, observers } = await mountPanel(fakeCore(), STUDIO_PAIRS);
+    enterAppMode(doc, observers);
+
+    const launch = doc.getElementById(APP_LAUNCH_ID);
+    assert.ok(launch, "no launcher in App Mode");
+    assert.equal(launch.parentElement, doc.body, "the launcher is fixed to the page");
+    const buttons = findAll(launch, (n) => n.tagName === "button");
+    assert.equal(buttons.length, 1, "one button, and it names the panel");
+    assert.equal(buttons[0].textContent, "Feedback");
+
+    const pane = doc.getElementById(APP_PANE_ID);
+    assert.equal(pane.hidden, true, "closed by default");
+    assert.ok(pane.classList.contains("ez-fb-app-pane-inline"), "it sits in the host");
+  });
+
+  test("the graph configured event mounts the chrome too", async () => {
+    const graph = makeGraph({ lab_rel: "photos/image-studio.json" });
+    const { doc } = await mountPanel(fakeCore(), STUDIO_PAIRS, { graph });
+    const host = makeElement("div");
+    host.setAttribute("data-testid", "linear-widgets");
+    doc.body.appendChild(host);
+
+    graph.dispatchEvent({ type: "configured" });
+
+    assert.equal(countById(doc, APP_LAUNCH_ID), 1);
+    assert.equal(doc.getElementById(APP_PANE_ID).parentElement, host);
+  });
+
+  test("the launcher button toggles the pane and never makes a second copy", async () => {
+    const { doc, observers } = await mountPanel(fakeCore(), STUDIO_PAIRS);
+    enterAppMode(doc, observers);
+    const button = find(doc.getElementById(APP_LAUNCH_ID), (n) => n.tagName === "button");
+    const pane = doc.getElementById(APP_PANE_ID);
+
+    button.click();
+    assert.equal(pane.hidden, false);
+    assert.equal(button.getAttribute("aria-expanded"), "true");
+
+    button.click();
+    assert.equal(pane.hidden, true);
+    assert.equal(button.getAttribute("aria-expanded"), "false");
+
+    assert.equal(countById(doc, APP_LAUNCH_ID), 1);
+    assert.equal(countById(doc, APP_PANE_ID), 1);
+  });
+
+  test("the pane shows the form the tab shows, enhance wired included", async () => {
+    const core = fakeCore();
+    const { doc, observers, tab } = await mountPanel(core, STUDIO_PAIRS);
+    enterAppMode(doc, observers);
+    tab.render(makeElement("div"));
+    find(doc.getElementById(APP_LAUNCH_ID), (n) => n.tagName === "button").click();
+    const pane = doc.getElementById(APP_PANE_ID);
+
+    const kinds = findAll(pane, (n) => n.attrs["data-ez-fb-kind"]);
+    assert.deepEqual(
+      kinds.map((kind) => kind.attrs["data-ez-fb-kind"]),
+      ["bug", "enhancement"],
+    );
+    assert.equal(findAll(pane, (n) => n.tagName === "textarea").length, 4);
+    assert.ok(find(pane, (n) => n.textContent === "Enhance with LLM"));
+
+    const areas = findAll(pane, (n) => n.tagName === "textarea");
+    areas[0].value = "the pane filed this";
+    areas[0].input();
+    find(pane, (n) => n.textContent === "File on GitHub").click();
+    assert.equal(core.reports.length, 1);
+    assert.equal(core.reports[0].narrative.what_happened, "the pane filed this");
+
+    areas[0].value = "rough notes";
+    areas[0].input();
+    find(pane, (n) => n.textContent === "Enhance with LLM").click();
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    assert.equal(core.enhancements.length, 1);
+    assert.equal(areas[0].value, "much clearer", "the pane's enhance is wired, not drawn");
+  });
+
+  test("setup twice leaves exactly one launcher and one pane", async () => {
+    const { doc, ext, observers } = await mountPanel(fakeCore(), STUDIO_PAIRS);
+    enterAppMode(doc, observers);
+    await ext.setup();
+    await ext.setup();
+
+    assert.equal(countById(doc, APP_LAUNCH_ID), 1);
+    assert.equal(countById(doc, APP_PANE_ID), 1);
+    assert.equal(observers.length, 1, "the body watcher is wired once, not per setup");
+  });
+
+  test("destroy removes the launcher and the pane", async () => {
+    const { doc, ext, observers } = await mountPanel(fakeCore(), STUDIO_PAIRS);
+    enterAppMode(doc, observers);
+    ext.destroyAppChrome();
+
+    assert.equal(countById(doc, APP_LAUNCH_ID), 0);
+    assert.equal(countById(doc, APP_PANE_ID), 0);
+    assert.equal(observers[0].disconnected, true);
+  });
+
+  test("a destroyed chrome stays down when the graph fires configured", async () => {
+    const tracked = trackedGraph("photos/image-studio.json");
+    const { doc, ext, observers } = await mountPanel(fakeCore(), STUDIO_PAIRS, {
+      graph: tracked.graph,
+    });
+    enterAppMode(doc, observers);
+    tracked.graph.dispatchEvent({ type: "configured" });
+    assert.equal(countById(doc, APP_LAUNCH_ID), 1);
+    assert.equal(tracked.count(), 1, "the chrome holds one graph listener");
+
+    ext.destroyAppChrome();
+
+    assert.equal(tracked.count(), 0, "the teardown hands the listener back");
+    tracked.graph.dispatchEvent({ type: "configured" });
+    observers[0].callback([], observers[0]);
+    assert.equal(countById(doc, APP_LAUNCH_ID), 0, "a stray event rebuilds nothing");
+    assert.equal(countById(doc, APP_PANE_ID), 0);
+  });
+
+  test("each destroy and rebuild leaves one watcher and one listener", async () => {
+    const tracked = trackedGraph("photos/image-studio.json");
+    const { doc, ext, observers } = await mountPanel(fakeCore(), STUDIO_PAIRS, {
+      graph: tracked.graph,
+    });
+    enterAppMode(doc, observers);
+    const armed = () => observers.filter((observer) => !observer.disconnected).length;
+
+    for (let cycle = 1; cycle <= 3; cycle += 1) {
+      ext.destroyAppChrome();
+      await ext.setup();
+      tracked.graph.dispatchEvent({ type: "configured" });
+
+      assert.equal(armed(), 1, `cycle ${cycle}: one live body watcher, never two`);
+      assert.equal(tracked.count(), 1, `cycle ${cycle}: one graph listener, never two`);
+      assert.equal(observers.length, cycle + 1, `cycle ${cycle}: one watcher armed per cycle`);
+      assert.equal(countById(doc, APP_LAUNCH_ID), 1, `cycle ${cycle}: one launcher`);
+      assert.equal(countById(doc, APP_PANE_ID), 1, `cycle ${cycle}: one pane`);
+    }
   });
 });

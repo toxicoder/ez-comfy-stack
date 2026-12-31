@@ -16,6 +16,8 @@ type are on [Prompting](prompting.md).
 
 - **Graph vs App** - what each surface edits, and what the Detail row owns
 - **App panel labels** - what each row reads, where those words come from, and what you cannot rename
+- **Side panels in App Mode** - Outputs, Feedback, and Edit reach the page through their own
+  launcher and pane when the node canvas is gone
 - **Seeded input plates** - the placeholder stills behind every LoadImage default, and the verb that re-seeds them
 - **Reference stills (optional)** - the picker, the three slots, and the mute
 - **Occupancy** - the one-heavy-job table and what must be stopped
@@ -168,6 +170,31 @@ Two limits worth knowing before you try to fix a label from the panel:
 it walks every `extra.linearData.inputs` entry in every shipped graph that carries no stamped label
 and fails if the chrome's table has no entry for that widget. A shipped App cannot hand you a
 `snake_case` row and stay green.
+
+---
+
+## Side panels in App Mode
+
+App Mode replaces the node canvas with a widget form and renders it inside
+`[data-testid=linear-widgets]`. The left sidebar rail that carried the extension tabs belongs to
+graph view, so a panel that only registered a sidebar tab had nowhere to appear. Three side panels
+now mount a way in of their own while that host element is on the page:
+
+| Panel | Launcher button | What the pane holds |
+| --- | --- | --- |
+| **Outputs** | **Outputs**, bottom-right corner | the same explorer the **Outputs** tab renders |
+| **Feedback** | **Feedback**, top-right under the header | the same guided report form the **Feedback** tab renders |
+| **Edit** | **EZ Edit**, bottom-left corner | the same Agent chat lane the **Edit** tab renders; its pane also carries a **Close** button in its own header bar |
+
+Each panel creates one launcher and one pane, and only while `[data-testid=linear-widgets]` is
+present. In plain graph mode it creates neither: the sidebar tab is already there, so a launcher
+beside it would be a second way in. The launcher button opens the pane and the same button closes
+it, and the pane is filled by the render function the tab uses, so it is the same panel and not a
+second copy of it. Leaving App Mode takes both elements back down, and re-entering rebuilds them,
+because the mount is re-checked on the graph `configured` event and on every change to the page
+body. The graph-view sidebar registration is unchanged, so graph mode behaves exactly as it did.
+Covered by `tests/js/ez_outputs.test.mjs`, `tests/js/ez_feedback.test.mjs`, and
+`tests/js/ez_edit_panel.test.mjs`, which `bazelisk test //tests:js` runs.
 
 ---
 

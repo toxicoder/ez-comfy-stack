@@ -217,6 +217,13 @@ const REGISTER_GAP_MS = 100;
 // able to hold setup() open forever and leave the operator with no tab.
 const FRONTEND_READY_MS = 2000;
 const FALLBACK_CLASS = "ez-out-fallback";
+// App Mode replaces the canvas with a widget form and takes the sidebar rail
+// with it, so the launcher and the pane are page-level elements of their own.
+const APP_HOST_SELECTOR = "[data-testid=linear-widgets]";
+const APP_LAUNCH_ID = "ez-out-app-launch";
+const APP_LAUNCH_CLASS = "ez-out-app-launch";
+const APP_PANE_ID = "ez-out-app-pane";
+const APP_PANE_CLASS = "ez-out-app-pane";
 const ROOT_FOLDER = "__root__";
 // Progressive page sizes: the list route caps itself, so the pane starts small
 // and grows in place instead of pulling the whole tree on first paint.
@@ -3385,6 +3392,16 @@ function mount(el) {
 
 /** The docked fallback panel while it is in the page, else null. One at a time. */
 let dockedHolder = /** @type {HTMLDivElement|null} */ (null);
+// The App Mode watchers. The flag says the mount is live: the graph offers no
+// way to unregister, so it is what makes a late "configured" event inert once
+// the panel has been torn down.
+let appWatchersOn = false;
+// Whether the App Mode launcher is in the page. The dock and the pane the
+// launcher opens are two live panes, and at most one may be, so dockAndReport()
+// reads this before it builds a second explorer.
+let appMountOn = false;
+/** The body observer while the mount is live, else null. */
+let appObserver = /** @type {MutationObserver|null} */ (null);
 
 /**
  * One-line text for a caught value, matching how this pane reports elsewhere.
@@ -3652,11 +3669,16 @@ function dockFallback(reason) {
  * Dock the explorer, then tell the operator what is actually on screen.
  * The toast is written after the dock precisely so it can promise a pane the
  * page never received: it only says "Docked the panel instead." when dockFallback
- * reports one.
+ * reports one. A live App Mode mount takes the dock off the table, because the
+ * launcher already put a pane on screen, so the toast names that instead.
  * @param {string} reason Why no sidebar tab exists.
  * @returns {void}
  */
 function dockAndReport(reason) {
+  if (appMountOn) {
+    notifyOperator("Outputs sidebar: " + reason + ". Open the Outputs launcher.");
+    return;
+  }
   let docked = false;
   try {
     docked = dockFallback(reason);
@@ -3687,24 +3709,283 @@ function renderTab(el) {
     mount(el);
   } catch (err) {
     const reason = "panel render threw: " + errLine(err);
-    console.warn("ez_outputs: " + reason + "; docking the panel");
+    console.warn("ez_outputs: " + reason);
     dockAndReport(reason);
   }
+}
+
+/**
+ * The App Mode widget host, when this DOM can answer a query at all.
+ * Graph mode has no such host, and a host with no query installed answers the
+ * same way, so "cannot ask" reads as "no host" - the answer the floating
+ * placement already handles.
+ * @returns {HTMLElement|null} The host element, or null.
+ */
+function appHostOrNull() {
+  try {
+    return /** @type {HTMLElement|null} */ (document.querySelector(APP_HOST_SELECTOR));
+  } catch (_err) {
+    return null;
+  }
+}
+
+/**
+ * Reuse or create the launcher the App Mode rail used to carry.
+ * Guarded by its id, so a second setup() reuses the one already in the page.
+ * @returns {HTMLElement} The launcher element.
+ */
+function ensureAppLauncher() {
+  const found = document.getElementById(APP_LAUNCH_ID);
+  if (found) {
+    return found;
+  }
+  const el = document.createElement("div");
+  el.id = APP_LAUNCH_ID;
+  el.className = APP_LAUNCH_CLASS;
+  el.setAttribute("role", "toolbar");
+  el.setAttribute("aria-label", "Outputs");
+  // Fixed, bottom-right, and spelled inline for the same reason the dock's
+  // anchor is: this sheet 404s in the failure that makes the mount matter.
+  // The corner keeps the launcher clear of the pane it opens, which is a
+  // left-anchored column running the full height of the page.
+  el.style.setProperty("position", "fixed");
+  el.style.setProperty("right", "16px");
+  el.style.setProperty("bottom", "16px");
+  el.style.setProperty("z-index", "1201");
+  const button = makeButton("Outputs", APP_LAUNCH_CLASS + "-btn", () => toggleAppPane());
+  button.setAttribute("aria-expanded", "false");
+  el.appendChild(button);
+  const host = document.body || document.documentElement;
+  if (host) {
+    host.appendChild(el);
+  }
+  return el;
+}
+
+/**
+ * Reuse or create the closed pane the launcher opens.
+ * Guarded by its id, so re-running setup() cannot leave a second one in the
+ * page beside the first.
+ * @returns {HTMLElement} The pane element.
+ */
+function ensureAppPane() {
+  const found = document.getElementById(APP_PANE_ID);
+  if (found) {
+    return found;
+  }
+  const el = document.createElement("div");
+  el.id = APP_PANE_ID;
+  el.className = APP_PANE_CLASS;
+  el.setAttribute("role", "complementary");
+  el.setAttribute("aria-label", "Outputs");
+  el.setAttribute("hidden", "");
+  // The dock's readable-text properties and its edge, inline for the same
+  // reason its anchor is. The placement is not here: mountAppPane() sets it
+  // where the pane lands.
+  el.style.setProperty("width", "min(420px, 92vw)");
+  el.style.setProperty("background", "var(--comfy-menu-bg, #1e1e1e)");
+  el.style.setProperty("color", "var(--fg-color, #e8e8e8)");
+  el.style.setProperty(
+    "border",
+    "1px solid var(--border-color, rgba(255, 255, 255, 0.18))",
+  );
+  el.style.setProperty("border-radius", "8px");
+  el.style.setProperty("box-shadow", "0 8px 28px rgba(0, 0, 0, 0.45)");
+  el.style.setProperty("overflow", "auto");
+  return el;
+}
+
+/**
+ * Put the pane into the App Mode widget host. The host is the pane's only
+ * place, so there is no floating route beside it: the rail that carried the
+ * tab is gone in App Mode, and a page with no host gets no pane at all.
+ * @param {HTMLElement} el The pane element.
+ * @returns {void}
+ */
+function mountAppPane(el) {
+  const host = appHostOrNull();
+  if (!host) {
+    // appHostOrNull() answers null for a host-less page and for a refused
+    // lookup, and neither is a reason to float the pane after it.
+    return;
+  }
+  // Inside the host the pane is part of the form, not a floating column, so
+  // the placement is all this changes: the width and the readable-text
+  // properties ensureAppPane() sets inline hold inside the host too.
+  el.style.setProperty("position", "static");
+  if (el.parentElement !== host) {
+    host.appendChild(el);
+  }
+}
+
+/**
+ * Show or hide the pane, keeping the launcher's expanded state with it.
+ * @param {boolean} open Whether the pane should be visible.
+ * @returns {void}
+ */
+function setAppPaneOpen(open) {
+  const el = document.getElementById(APP_PANE_ID);
+  if (!el) {
+    return;
+  }
+  if (open) {
+    el.classList.add("is-open");
+    el.removeAttribute("hidden");
+  } else {
+    el.classList.remove("is-open");
+    el.setAttribute("hidden", "");
+  }
+  const launcher = document.getElementById(APP_LAUNCH_ID);
+  const button = launcher ? launcher.querySelector("button") : null;
+  if (button) {
+    button.setAttribute("aria-expanded", open ? "true" : "false");
+  }
+}
+
+/**
+ * Open the pane, filling it the first time, or close it.
+ * The fill is guarded by the pane already having a child, so opening it twice
+ * reuses the one explorer instead of mounting a second one beside it.
+ * @returns {void}
+ */
+function toggleAppPane() {
+  const el = ensureAppPane();
+  if (el.classList.contains("is-open")) {
+    setAppPaneOpen(false);
+    return;
+  }
+  if (!el.children.length) {
+    const body = document.createElement("div");
+    body.className = APP_PANE_CLASS + "-body";
+    el.appendChild(body);
+    try {
+      mount(body);
+    } catch (err) {
+      detachFromPage(body);
+      console.warn(
+        "ez_outputs: app pane render threw: " + errLine(err) + "; the pane stayed closed",
+      );
+      return;
+    }
+  }
+  setAppPaneOpen(true);
+}
+
+/**
+ * Put the launcher and the pane where they belong, and name the failure on the
+ * console when the page refuses them. A panel that cannot be placed must not
+ * take setup() down with it: the sidebar tab is registered after this runs.
+ * @returns {void}
+ */
+function refreshAppMount() {
+  try {
+    if (!appHostOrNull()) {
+      // Graph mode: the sidebar rail still carries the tab, so a launcher
+      // beside it would be a second way in. Whatever App Mode left behind
+      // comes down, and the watchers stay hung for the return.
+      dropAppMount();
+      return;
+    }
+    ensureCss();
+    ensureAppLauncher();
+    // The launcher is in the page from here, so a dock beside it would be the
+    // second live pane.
+    appMountOn = true;
+    mountAppPane(ensureAppPane());
+  } catch (err) {
+    console.warn("ez_outputs: app mode mount failed: " + errLine(err));
+  }
+}
+
+/**
+ * Re-evaluate the mount on the graph's "configured" event and on any change to
+ * the body, because entering or leaving App Mode does not always raise a graph
+ * event. Hung once per live mount, and inert once destroyAppMount() has run.
+ * @returns {void}
+ */
+function watchAppMode() {
+  if (appWatchersOn) {
+    return;
+  }
+  appWatchersOn = true;
+  const reevaluate = () => {
+    if (appWatchersOn) {
+      refreshAppMount();
+    }
+  };
+  if (app.graph && typeof app.graph.addEventListener === "function") {
+    app.graph.addEventListener("configured", reevaluate);
+  }
+  if (typeof MutationObserver === "function") {
+    appObserver = new MutationObserver(() => {
+      reevaluate();
+    });
+    appObserver.observe(document.body, { childList: true, subtree: true });
+  }
+}
+
+/**
+ * Take the launcher and the pane out of the page, leaving the watchers hung.
+ * Both are guarded by their ids, so a later App Mode entry rebuilds them from
+ * an empty page instead of reusing a detached copy.
+ * @returns {void}
+ */
+function dropAppMount() {
+  appMountOn = false;
+  for (const id of [APP_LAUNCH_ID, APP_PANE_ID]) {
+    const el = document.getElementById(id);
+    if (el) {
+      detachFromPage(el);
+    }
+  }
+}
+
+/**
+ * Take the launcher and the pane out of the page, take their Queue listener
+ * down with them, and stop watching. The flag goes first: a "configured" event
+ * still in flight must not mount them back.
+ * @returns {void}
+ */
+function destroyAppMount() {
+  appWatchersOn = false;
+  if (appObserver) {
+    appObserver.disconnect();
+    appObserver = null;
+  }
+  // mount() hung the refresh off app.api and not off the page, so a pane taken
+  // out of the page would still be refreshed by every queue step after this.
+  const api = app.api;
+  const self = /** @type {EzMountFn} */ (mount);
+  if (self._onExecuted && api && typeof api.removeEventListener === "function") {
+    api.removeEventListener("executed", self._onExecuted);
+    self._onExecuted = undefined;
+  }
+  dropAppMount();
 }
 
 app.registerExtension({
   name: "ez.outputs",
   /**
-   * Register the Outputs sidebar tab, or dock the explorer and say why.
+   * Mount the App Mode launcher, then register the Outputs sidebar tab, or
+   * dock the explorer and say why.
    * @returns {Promise<void>}
    */
   async setup() {
     await awaitFrontendReady();
+    refreshAppMount();
+    watchAppMode();
     const reason = await registerTabWithRetry();
     if (!reason) {
       return;
     }
-    console.warn("ez_outputs: no sidebar tab - " + reason + "; docking the panel");
+    console.warn("ez_outputs: no sidebar tab - " + reason);
     dockAndReport(reason);
+  },
+  /**
+   * Take the App Mode launcher and the pane back out of the page.
+   * @returns {void}
+   */
+  destroy() {
+    destroyAppMount();
   },
 });

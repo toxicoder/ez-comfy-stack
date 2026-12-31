@@ -3,9 +3,10 @@
  *
  * Hand-rolled DOM only, the way the Outputs sidebar is: no frontend UI module,
  * no component library, nothing that can block a queue. Every class is
- * `.ez-fb-panel*` (plus the shared `.ez-fb-preview` block) and the stylesheet
- * is the one `ez_feedback_core.js` already injects, so this file adds no
- * second style tag and no new stacking level.
+ * `.ez-fb-panel*` (plus the shared `.ez-fb-preview` block), `.ez-fb-app-*` for
+ * the App Mode launcher and pane, and the stylesheet is the one
+ * `ez_feedback_core.js` already injects, so this file adds no second style tag
+ * and no new stacking level.
  *
  * The core is reached lazily through `window.EzFeedback` at click and render
  * time, so extension load order cannot break the tab: with the core absent the
@@ -16,6 +17,10 @@ import { app } from "../../scripts/app.js";
 
 const TAB_ID = "ez-feedback";
 const TIPS_TITLE = "What makes a good report";
+const APP_HOST_SELECTOR = "[data-testid=linear-widgets]";
+const APP_LAUNCH_ID = "ez-fb-app-launch";
+const APP_PANE_ID = "ez-fb-app-pane";
+const APP_LABEL = "Feedback";
 
 const NARRATIVE_KEYS = {
   bug: ["what_happened", "steps", "expected", "actual"],
@@ -583,6 +588,241 @@ function mountPanel(el) {
   refresh();
 }
 
+/**
+ * The App widgets host ComfyUI renders the widget form into.
+ * @returns {HTMLElement|null} The host, or null in the graph view.
+ */
+function appHost() {
+  if (typeof document === "undefined" || typeof document.querySelector !== "function") {
+    return null;
+  }
+  return document.querySelector(APP_HOST_SELECTOR);
+}
+
+/**
+ * An element the chrome already put in the page, found by its id.
+ * @param {string} id Element id.
+ * @returns {HTMLElement|null} The element, or null before the DOM exists.
+ */
+function findAppEl(id) {
+  if (typeof document === "undefined" || typeof document.getElementById !== "function") {
+    return null;
+  }
+  return document.getElementById(id);
+}
+
+// The App Mode chrome lives for the life of the page: one launcher, one pane,
+// one set of watchers, so a second setup reuses all three. The graph listener is
+// held by reference so a destroy can hand the same function back to
+// removeEventListener, and the destroyed flag is what keeps a stray event from
+// building the chrome again after that.
+/** @type {HTMLButtonElement|null} */
+let appLaunchButton = null;
+/** @type {MutationObserver|null} */
+let appObserver = null;
+/** @type {((event: object) => void)|null} */
+let appConfiguredHandler = null;
+/** @type {boolean} */
+let appWatchers = false;
+/** @type {boolean} */
+let appDestroyed = false;
+
+/**
+ * Create the launcher once, holding the one button that names the panel.
+ * @returns {HTMLElement|null} The launcher, or null before the DOM exists.
+ */
+function ensureAppLauncher() {
+  const existing = findAppEl(APP_LAUNCH_ID);
+  if (existing) {
+    return existing;
+  }
+  if (typeof document === "undefined" || !document.body) {
+    return null;
+  }
+  const launch = document.createElement("div");
+  launch.id = APP_LAUNCH_ID;
+  launch.className = "ez-fb-app-launch";
+  launch.setAttribute("role", "toolbar");
+  launch.setAttribute("aria-label", APP_LABEL);
+  const button = document.createElement("button");
+  button.type = "button";
+  button.className = "ez-fb-app-launch-btn";
+  button.textContent = APP_LABEL;
+  button.setAttribute("aria-controls", APP_PANE_ID);
+  button.setAttribute("aria-expanded", "false");
+  button.addEventListener("click", toggleAppPane);
+  launch.appendChild(button);
+  document.body.appendChild(launch);
+  appLaunchButton = button;
+  return launch;
+}
+
+/**
+ * Create the pane once, closed, and stick it where App Mode put it.
+ * @returns {HTMLElement|null} The pane, or null before the DOM exists.
+ */
+function ensureAppPane() {
+  const existing = findAppEl(APP_PANE_ID);
+  if (existing) {
+    return existing;
+  }
+  if (typeof document === "undefined" || !document.body) {
+    return null;
+  }
+  const pane = document.createElement("div");
+  pane.id = APP_PANE_ID;
+  pane.className = "ez-fb-app-pane";
+  pane.hidden = true;
+  pane.setAttribute("role", "complementary");
+  pane.setAttribute("aria-label", APP_LABEL);
+  document.body.appendChild(pane);
+  mountAppPane(pane);
+  return pane;
+}
+
+/**
+ * Stick the pane into the App widgets host, else pin it under the header.
+ *
+ * Same two placements the chrome pack's bar uses: the host when App Mode is
+ * showing the widget form, the page otherwise. The classes carry the geometry
+ * - the docked one is the Outputs dock anchor - so a re-mount only ever moves
+ * the one pane and never rebuilds it.
+ * @param {HTMLElement} el The pane element.
+ * @returns {void}
+ */
+function mountAppPane(el) {
+  const host = appHost();
+  if (host) {
+    el.classList.remove("ez-fb-app-pane-fixed");
+    el.classList.add("ez-fb-app-pane-inline");
+    if (el.parentElement !== host) {
+      host.appendChild(el);
+    }
+    return;
+  }
+  if (typeof document === "undefined" || !document.body) {
+    return;
+  }
+  el.classList.remove("ez-fb-app-pane-inline");
+  el.classList.add("ez-fb-app-pane-fixed");
+  if (el.parentElement !== document.body) {
+    document.body.appendChild(el);
+  }
+}
+
+/**
+ * Show or hide the pane; opening it fills it with the tab's own form.
+ * @returns {void}
+ */
+function toggleAppPane() {
+  const pane = ensureAppPane();
+  if (!pane) {
+    return;
+  }
+  const opening = pane.hidden;
+  if (opening) {
+    mountPanel(pane);
+  }
+  pane.hidden = !opening;
+  if (appLaunchButton) {
+    appLaunchButton.setAttribute("aria-expanded", opening ? "true" : "false");
+  }
+}
+
+/**
+ * Re-check the placement: App Mode may have come or gone since last look.
+ *
+ * A destroyed pack answers nothing here. The graph and the body keep raising
+ * this after a teardown, and only setup() may start the chrome again.
+ * @returns {void}
+ */
+function refreshAppChrome() {
+  if (appDestroyed) {
+    return;
+  }
+  if (!appHost()) {
+    // Graph mode keeps the sidebar rail, so the floating chrome comes down
+    // rather than sitting over it for good. The watchers stay armed: they are
+    // the only thing that can notice App Mode coming back.
+    dropAppChrome();
+    return;
+  }
+  ensureAppLauncher();
+  const pane = ensureAppPane();
+  if (pane) {
+    mountAppPane(pane);
+  }
+  watchAppChrome();
+}
+
+/**
+ * Watch the graph and the body, because entering or leaving App Mode does not
+ * always raise a graph event.
+ * @returns {void}
+ */
+function watchAppChrome() {
+  if (appDestroyed || appWatchers || typeof document === "undefined" || !document.body) {
+    return;
+  }
+  if (typeof MutationObserver !== "function") {
+    return;
+  }
+  appWatchers = true;
+  if (app && app.graph && typeof app.graph.addEventListener === "function") {
+    // Stored, not wrapped: destroy removes this exact function.
+    appConfiguredHandler = refreshAppChrome;
+    app.graph.addEventListener("configured", appConfiguredHandler);
+  }
+  appObserver = new MutationObserver(refreshAppChrome);
+  appObserver.observe(document.body, { childList: true, subtree: true });
+}
+
+/**
+ * Take the launcher and the pane back out of the page.
+ *
+ * The pane is looked up by its id and nowhere else, so removing the two
+ * elements is the whole of the teardown: nothing is left holding a reference
+ * to a node the page no longer has.
+ * @returns {void}
+ */
+function dropAppChrome() {
+  appLaunchButton = null;
+  [APP_LAUNCH_ID, APP_PANE_ID].forEach((id) => {
+    const el = findAppEl(id);
+    if (el && typeof el.remove === "function") {
+      el.remove();
+    }
+  });
+}
+
+/**
+ * Remove the launcher and the pane, and stop watching the page.
+ *
+ * This is the teardown, not the graph-mode drop: the graph listener goes back
+ * out by the function it was added with, the observer is disconnected, and every
+ * handle - launcher, observer, handler, watchers flag - is cleared. Nothing left
+ * armed can build the chrome again; setup() is the only way back.
+ * @returns {void}
+ */
+function destroyAppChrome() {
+  appDestroyed = true;
+  appWatchers = false;
+  if (
+    appConfiguredHandler &&
+    app &&
+    app.graph &&
+    typeof app.graph.removeEventListener === "function"
+  ) {
+    app.graph.removeEventListener("configured", appConfiguredHandler);
+  }
+  appConfiguredHandler = null;
+  if (appObserver) {
+    appObserver.disconnect();
+    appObserver = null;
+  }
+  dropAppChrome();
+}
+
 app.registerExtension({
   name: "ez.feedback.panel",
   /**
@@ -590,6 +830,13 @@ app.registerExtension({
    * @returns {Promise<void>}
    */
   async setup() {
+    // A host that destroyed the chrome and reloads the pack lands here, so the
+    // flag holding it down is cleared before anything is built.
+    appDestroyed = false;
+    // App Mode replaces the canvas with a widget form and drops the rail this
+    // tab lives in, so the launcher goes up whether or not the tab API exists.
+    refreshAppChrome();
+    watchAppChrome();
     const mgr = app.extensionManager;
     if (!mgr || typeof mgr.registerSidebarTab !== "function") {
       return;
@@ -603,4 +850,10 @@ app.registerExtension({
       render: mountPanel,
     });
   },
+  /**
+   * Remove the App Mode launcher and pane. The frontend never calls this; a
+   * host that reloads the pack does.
+   * @returns {void}
+   */
+  destroyAppChrome,
 });
