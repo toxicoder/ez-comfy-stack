@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import ast
+import re
 import sys
 from pathlib import Path
 
@@ -436,3 +438,91 @@ def test_load_manifest_parses_research_rows(tmp_path: Path) -> None:
     assert mm.research_tokens(man) == ["DemoModel", "EmptyModel"]
     # Research rows never reach the keep-set, even with files nearby.
     assert mm.keep_set(man) == {"demo.safetensors"}
+
+
+# The app builders write model basenames straight into loader widgets and never
+# read the manifest, so a rename here or a retired pack leaves a shipped graph
+# pointing at a file no pack fetches. filename -> pack that must own it.
+BUILDER_PACKS: dict[str, str] = {
+    "flux-2-klein-4b-fp8.safetensors": "klein-4b-fp8",
+    "qwen_3_4b.safetensors": "klein-qwen-te",
+    "flux2-vae.safetensors": "flux2-vae",
+    "trellis_2_int8_convrot.safetensors": "trellis2",
+    "dino_v3_vit_l.safetensors": "trellis2",
+    "trellis_2_shape_vae_bf16.safetensors": "trellis2",
+    "trellis_2_texture_vae_bf16.safetensors": "trellis2",
+    "ace_step_1.5_turbo_aio.safetensors": "podcast-acestep",
+}
+
+# Builders whose loader widgets name a model file. Each is read as source
+# below, so a builder that starts shipping a new weight is caught without
+# editing this file.
+LOADER_BUILDERS = (
+    "_build_image_prep.py",
+    "_build_upreframe.py",
+    "_build_3d_apps.py",
+    "_build_podcast_workflows.py",
+)
+
+WEIGHT_SUFFIXES = (".safetensors", ".ckpt", ".pth", ".pt", ".gguf", ".bin", ".onnx")
+
+# A widget filename is a bare basename; a space or a path separator means the
+# string is prose that merely mentions one.
+NOT_BARE = re.compile(r"[\s/]")
+
+
+def builder_filenames(path: Path) -> dict[str, int]:
+    """Model basenames a builder module hardcodes as widget values.
+
+    Args:
+        path: Builder module to read.
+
+    Returns:
+        Basename to the line it is first written on, keyed in first-seen order.
+    """
+    tree = ast.parse(path.read_text(encoding="utf-8"))
+    found: dict[str, int] = {}
+    for node in ast.walk(tree):
+        if not isinstance(node, ast.Constant) or not isinstance(node.value, str):
+            continue
+        value = node.value
+        if not value.endswith(WEIGHT_SUFFIXES) or NOT_BARE.search(value):
+            continue
+        found.setdefault(value, node.lineno)
+    return found
+
+
+def test_builder_filenames_join_their_manifest_pack() -> None:
+    """Every loader widget filename a builder emits is in its pack's ``files``.
+
+    The builders never read the manifest, so a rename or a retired pack would
+    leave a graph shipping a loader pointed at a file no pack fetches. The join
+    is per pack rather than against the keep-set union: a name a sibling pack
+    still carries would keep passing after this one lost it, and
+    ``ace_step_1.5_turbo_aio.safetensors`` sits in both ``music-turbo`` and
+    ``podcast-acestep`` today.
+
+    No builder filename lacks a manifest counterpart today. A new one fails the
+    ``BUILDER_PACKS`` lookup below until its owning pack is named there, so an
+    exception gets declared instead of passing in silence.
+    """
+    man = mm.load_manifest(MANIFEST)
+    packs = man["packs"]
+    emitted: set[str] = set()
+    for name in LOADER_BUILDERS:
+        path = ROOT / "tests" / "python" / name
+        for filename, lineno in builder_filenames(path).items():
+            emitted.add(filename)
+            pack_id = BUILDER_PACKS.get(filename)
+            assert pack_id is not None, (
+                f"{name}:{lineno}: loader widget filename {filename} has no "
+                f"entry in BUILDER_PACKS; name the pack that owns it"
+            )
+            assert pack_id in packs, f"pack {pack_id} is not in {MANIFEST.name}"
+            assert filename in packs[pack_id]["files"], (
+                f"{name}:{lineno}: loader widget filename {filename} is missing "
+                f"from pack {pack_id}'s files: in {MANIFEST.name}; rename it "
+                f"back or repoint {name}"
+            )
+    stale = sorted(set(BUILDER_PACKS) - emitted)
+    assert not stale, f"BUILDER_PACKS rows no builder emits: {stale}"
