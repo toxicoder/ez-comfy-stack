@@ -158,6 +158,9 @@ const EXPANDED_ATTR = "data-ez-files-expanded";
 const DIR_ATTR = "data-ez-files-dir";
 const REL_ATTR = "data-rel";
 const ROOT_ATTR = "data-root";
+// The note a capped listing carries names itself by attribute, so the mark is
+// readable from the DOM and not only from the class the sheet styles.
+const CAPPED_ATTR = "data-ez-files-capped";
 
 const ROOT_OUTPUT = "output";
 const ROOT_INPUT = "input";
@@ -490,6 +493,19 @@ function mount(el, options) {
   let editorMode = "";
   /** @type {boolean} */
   let busy = false;
+  // The confirm sheet is the one modal step the panel has, and the rows behind
+  // it stay in the document, so the flag is what keeps a click from widening
+  // the set the sheet already named.
+  /** @type {boolean} */
+  let confirming = false;
+  // Last absolute directory a route resolved the current root to. The search
+  // route carries no rootPath, so the line outlives the payload that set it.
+  /** @type {string} */
+  let rootPathSeen = "";
+  // True while the listing in entries is the one a route cut at its cap. It
+  // always describes entries, so a refusal that keeps the rows keeps the mark.
+  /** @type {boolean} */
+  let truncated = false;
 
   const head = document.createElement("div");
   head.className = "ez-files-head";
@@ -729,6 +745,23 @@ function mount(el, options) {
   }
 
   /**
+   * The line a capped listing carries under its rows. The route stops at its own
+   * cap and says so in the payload, so the panel can tell a folder that ends
+   * from one that was cut off instead of leaving the operator to guess.
+   * @returns {HTMLElement} The note.
+   */
+  function cappedNote() {
+    const note = document.createElement("div");
+    note.className = "ez-files-empty";
+    note.setAttribute(CAPPED_ATTR, "");
+    note.textContent =
+      "The route capped this listing at " +
+      entries.length +
+      " rows; the folder may hold more.";
+    return note;
+  }
+
+  /**
    * Replace the result list with the current entries.
    * @returns {void}
    */
@@ -744,6 +777,9 @@ function mount(el, options) {
     }
     for (const entry of entries) {
       results.appendChild(rowFor(entry, 0));
+    }
+    if (truncated) {
+      results.appendChild(cappedNote());
     }
     paintActions();
   }
@@ -797,12 +833,20 @@ function mount(el, options) {
 
   /**
    * Handle one row click: select it, and expand it when it is a directory.
+   *
+   * The rows stay in the document while the confirm sheet is open, so a click
+   * landing behind it is refused outright: the count the sheet named has to be
+   * the count the destructive button takes, and a selection that grew behind the
+   * sheet is a set the operator never agreed to.
    * @param {HTMLElement} row The row element.
    * @param {EzFilesEntry} entry The record it stands for.
    * @param {number} depth The row's tree depth, which its children step from.
    * @returns {void}
    */
   function onRowClick(row, entry, depth) {
+    if (confirming) {
+      return;
+    }
     toggleSelect(row, String(entry.rel || ""));
     if (entry.isDir) {
       expandDir(row, entry, depth);
@@ -850,16 +894,21 @@ function mount(el, options) {
   async function reload() {
     expanded.clear();
     selected.clear();
+    // The sheet names rows of the listing it opened on, and that listing is
+    // being replaced, so the sheet closes with it rather than outliving it.
+    hideConfirm();
     setBusy(true);
     const payload = await callRoute(treeUrl(root, path));
     setBusy(false);
     if (!payload.ok) {
       entries = [];
+      truncated = false;
       paintRows();
       showToast(payload.message || "the route refused the listing", "bad");
       return;
     }
     entries = Array.isArray(payload.entries) ? payload.entries : [];
+    truncated = Boolean(payload.truncated);
     showRootPath(payload);
     paintRows();
   }
@@ -880,25 +929,40 @@ function mount(el, options) {
     }
     expanded.clear();
     selected.clear();
+    hideConfirm();
     setBusy(true);
     const payload = await callRoute(searchUrl(root, needle));
     setBusy(false);
     if (!payload.ok) {
+      // setBusy(true) swapped the list for the placeholder and only paintRows
+      // takes it back out, so a refusal that returns without repainting leaves a
+      // spinner on screen for good. The rows it repaints are the listing the
+      // search replaced, which is the definite state the operator left from.
+      paintRows();
       showToast(payload.message || "the route refused the search", "bad");
       return;
     }
     entries = Array.isArray(payload.matches) ? payload.matches : [];
+    truncated = Boolean(payload.truncated);
     showRootPath(payload);
     paintRows();
   }
 
   /**
    * Name the absolute directory the route resolved the current root to.
+   *
+   * The tree route answers with rootPath and the search route does not, so the
+   * last one a route told us is kept and an empty field leaves the line standing
+   * rather than blanking the operator's "where am I".
    * @param {EzFilesPayload} payload The route's answer.
    * @returns {void}
    */
   function showRootPath(payload) {
-    rootPath.textContent = payload.rootPath ? String(payload.rootPath) : "";
+    const seen = payload && payload.rootPath ? String(payload.rootPath) : "";
+    if (seen) {
+      rootPathSeen = seen;
+    }
+    rootPath.textContent = rootPathSeen;
   }
 
   /**
@@ -923,6 +987,10 @@ function mount(el, options) {
     root = next;
     path = "";
     query = "";
+    // The new root has no resolved directory until its listing lands, and the
+    // line must not go on naming the one the previous root resolved to.
+    rootPathSeen = "";
+    rootPath.textContent = "";
     search.value = "";
     for (const button of rootButtons) {
       button.setAttribute(
@@ -946,14 +1014,17 @@ function mount(el, options) {
     }
     confirmTitle.textContent =
       "Permanently delete " + count + (count === 1 ? " row" : " rows") + "?";
+    confirming = true;
     confirm.removeAttribute("hidden");
   }
 
   /**
-   * Hide the delete confirm step without deleting anything.
+   * Hide the delete confirm step without deleting anything, and hand the rows
+   * back: once the sheet is closed a click may widen the selection again.
    * @returns {void}
    */
   function hideConfirm() {
+    confirming = false;
     confirm.setAttribute("hidden", "");
   }
 

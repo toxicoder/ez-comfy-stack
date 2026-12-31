@@ -44,12 +44,13 @@ the Vue root has not mounted yet - and then warns in the browser console rather 
 blank pane (`custom_nodes/ez_files/js/ez_files.js:169-170`, `377-390`).
 
 App Mode is different, and say it plainly: **the sidebar rail is gone, so the launcher is the only
-way in.** App Mode replaces the node canvas with a widget form and takes the rail with it. While
-the widgets host (`[data-testid=linear-widgets]`) is on the page, the panel appends a **Files**
-launcher button of its own and a pane; the button opens the pane and the same button closes it
-again, and the pane is filled by the same render function the tab uses, so it is one panel and not
-a second copy (`custom_nodes/ez_files/js/ez_files.js:1081-1104`, `1180-1199`). The pane carries a
-close `x` in its own head; the sidebar tab does not, because there the rail is the way out
+way in.** App Mode replaces the node canvas with a widget form and takes the sidebar rail with it
+(`custom_nodes/ez_files/js/ez_files.js:174-176`). While that widgets host
+(`[data-testid=linear-widgets]`) is on the page, the panel appends a **Files** launcher button of
+its own and a pane; the button opens the pane and the same button closes it again, and the pane is
+drawn by the same `mount` function the tab renders with, so it is one panel and not a second copy
+(`custom_nodes/ez_files/js/ez_files.js:1081-1104`, `1180-1199`). The pane carries a close `x` in
+its own head; the sidebar tab does not, because there the rail is the way out
 (`custom_nodes/ez_files/js/ez_files.js:520-530`).
 
 The mount is re-checked on the graph `configured` event and on every change to the page body,
@@ -213,8 +214,10 @@ way to undo it.`, with **Delete permanently** and **Cancel**
 
 ## What gets refused, and why
 
-Every refusal is one machine code plus one line for a human, and the panel switches on the code
-rather than the text. Each code exists because of a rule about what the panel is allowed to do.
+Every refusal is one stable machine code plus one line for a human, and the code is what a client
+switches on rather than the text (`custom_nodes/ez_files/browser.py:44-48`). This panel does not
+branch on the code - it shows the message line and nothing else - so the table below is how you read
+what it says. Each code exists because of a rule about what the panel is allowed to do.
 
 | Code | When it fires | The rule behind it |
 | --- | --- | --- |
@@ -267,7 +270,7 @@ throws in the browser and the line you see is the one to act on
   one. Act on the real file, or leave the link alone.
 - **Rows are missing from a very full folder.** A listing stops at 500 rows and a search at 200, and
   the panel does not show that it stopped. Narrow with the search box, or sort outside the browser.
-- **No **Files** tab in the rail.** The frontend has to expose `registerSidebarTab`; the pack asked
+- **No Files tab in the rail.** The frontend has to expose `registerSidebarTab`; the pack asked
   three times and warned in the console when it could not. The App Mode launcher still appears while
   the widgets host is on the page, because that mount does not need the sidebar API
   (`custom_nodes/ez_files/js/ez_files.js:350-390`, `1309-1314`).

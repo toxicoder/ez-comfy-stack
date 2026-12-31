@@ -8,7 +8,7 @@ tags: [custom-nodes, comfyui, occupancy, qc]
 
 **What's on this page**
 
-- **Pack index** - all 17 packs under `custom_nodes/` and their `NODE_CLASS_MAPPINGS` counts
+- **Pack index** - all 19 packs under `custom_nodes/` and their `NODE_CLASS_MAPPINGS` counts
 - **Per-pack node tables** - class, display name, inputs, outputs, occupancy, QC / rights
 - **Helpers and runtime patches** - `ez_common`, `ez_ltx_spatial`, and their empty mappings
 - **Frontend JS** under Nodes 2.0 (preview `widget.value`, no LiteGraph `inputEl` / `node_widget`)
@@ -66,6 +66,8 @@ export DOWNLOAD_LIMIT="${DOWNLOAD_LIMIT:-auto}"
 | `ez_research` | 1 node | Creative research chat |
 | `ez_studio_forge` | 1 node | Clone lab graphs into live `_user/` |
 | `ez_studio_app` | empty | App Mode JS occupancy chip |
+| `ez_edit` | empty | Agent-driven in-browser video editor and MCP lane: the **Edit** panel, project / job / ops state, server ffmpeg renders, and the `/ez_edit/*` routes. No nodes; JS and routes only. Heavy work is lazy and occupancy-gated. [Editing lane](../edit-agent.md) |
+| `ez_files` | empty | Files sidebar browser over the two server-resolved roots `output` and `input`: lazy tree, search, rename, move, and a delete that unlinks for good, plus the `GET /ez_files/tree` + `GET /ez_files/search` + `POST /ez_files/rename` + `POST /ez_files/move` + `POST /ez_files/delete` routes. No nodes; JS and routes only. [Files browser](../operate/files.md) |
 | `ez_outputs` | empty | Outputs sidebar explorer: adaptive grid/list, folder rail, keyboard cursor, bulk delete/copy, send-to-LoadImage on `${COMFY_OUTPUT_DIR}` |
 | `ez_studio_blocks` | empty | Subgraph blueprints |
 

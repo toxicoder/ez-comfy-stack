@@ -704,6 +704,34 @@ describe("ez_files tab", () => {
     assert.equal(confirm.hasAttribute("hidden"), true, "and the step closed behind it");
   });
 
+  test("the confirm sheet freezes the selection it named", async () => {
+    const { el, posts } = await mountFiles({ tree: { ok: true, entries: makeEntries(3) } });
+    const confirm = byId(el, "ez-files-confirm");
+    rowForRel(el, "shot0.png").click();
+    byId(el, "ez-files-delete").click();
+    assert.equal(confirm.hasAttribute("hidden"), false, "the sheet is open on one row");
+    assert.match(confirm.textContent, /Permanently delete 1 row\?/, "and it names that count");
+
+    rowForRel(el, "shot1.png").click();
+    rowForRel(el, "shot2.png").click();
+    assert.equal(
+      rowForRel(el, "shot1.png").getAttribute("data-ez-files-selected"),
+      "false",
+      "a row clicked behind the sheet does not join the selection",
+    );
+    confirm
+      .querySelectorAll("button")
+      .find((b) => b.textContent === "Delete permanently")
+      .click();
+    await settle();
+    assert.equal(posts.length, 1, "the destructive button posted once");
+    assert.deepEqual(
+      posts[0].body.rels,
+      ["shot0.png"],
+      "and it posted exactly the row the sheet named",
+    );
+  });
+
   test("a false ok shows the server message in a toast and does not throw", async () => {
     const warns = await captureWarns(async () => {
       const { el } = await mountFiles({
@@ -734,6 +762,74 @@ describe("ez_files tab", () => {
     assert.ok(toast.classList.contains("is-bad"));
     assert.ok(rowForRel(el, "shot1.png"), "a refused delete left the file listed");
     assert.equal(byId(el, "ez-files-confirm").hasAttribute("hidden"), false, "and the step stayed open");
+  });
+
+  test("a refused search repaints the list instead of leaving the placeholder", async () => {
+    const { el } = await mountFiles({
+      tree: { ok: true, entries: makeEntries(2), rootPath: "/outputs" },
+      search: { ok: false, error: "short-needle", message: "name at least two characters" },
+    });
+    const box = byId(el, "ez-files-search");
+    box.value = "shot";
+    box.dispatch("input", {});
+    await pastDebounce();
+    await settle();
+    assert.equal(countClass(el, "ez-files-loading"), 0, "no placeholder is left on screen");
+    assert.equal(rowsOf(el).length, 3, "the listing the search replaced is back");
+    const toast = el.querySelector(".ez-files-toast");
+    assert.equal(toast.textContent, "name at least two characters", "and the refusal is on screen");
+  });
+
+  test("the root line survives a search that carries no rootPath", async () => {
+    const { el } = await mountFiles({
+      tree: { ok: true, entries: makeEntries(1), rootPath: "/outputs" },
+      search: {
+        ok: true,
+        matches: [{ rel: "reel/shot9.png", name: "shot9.png", kind: "image", size: 4, mtime: 0 }],
+      },
+    });
+    const line = el.querySelector(".ez-files-root-path");
+    assert.equal(line.textContent, "/outputs", "the listing named the root directory");
+    const box = byId(el, "ez-files-search");
+    box.value = "shot9";
+    box.dispatch("input", {});
+    await pastDebounce();
+    assert.equal(line.textContent, "/outputs", "the search kept the last known root");
+    assert.equal(rowsOf(el).length, 1, "and it still replaced the list with the match");
+  });
+
+  test("a truncated listing says so in the panel", async () => {
+    const capped = await mountFiles({
+      tree: { ok: true, entries: makeEntries(2), rootPath: "/outputs", truncated: true },
+    });
+    const note = capped.el.querySelector("[data-ez-files-capped]");
+    assert.ok(note, "the panel says the listing stopped at the route's cap");
+    assert.match(note.textContent, /capped/);
+    assert.equal(rowsOf(capped.el).length, 3, "and the rows it did list are still there");
+
+    const whole = await mountFiles({ tree: { ok: true, entries: makeEntries(2) } });
+    assert.equal(
+      whole.el.querySelector("[data-ez-files-capped]"),
+      null,
+      "a listing that reached no cap says nothing",
+    );
+
+    const hits = await mountFiles({
+      tree: { ok: true, entries: makeEntries(1) },
+      search: {
+        ok: true,
+        truncated: true,
+        matches: [{ rel: "shot0.png", name: "shot0.png", kind: "image", size: 1, mtime: 0 }],
+      },
+    });
+    const box = byId(hits.el, "ez-files-search");
+    box.value = "shot";
+    box.dispatch("input", {});
+    await pastDebounce();
+    assert.ok(
+      hits.el.querySelector("[data-ez-files-capped]"),
+      "a capped search says so as well",
+    );
   });
 
   test("the panel injects no style element and sets no inline z-index", async () => {

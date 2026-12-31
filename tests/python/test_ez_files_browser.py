@@ -413,6 +413,35 @@ def test_delete_entry_reports_each_refuse_and_keeps_the_batch(
     assert (out_root / "sub").is_dir()
 
 
+def test_delete_entry_reports_an_oserror_row_and_keeps_the_batch(
+    out_root: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """One unreadable member costs that row only; the rest of the batch lands.
+
+    ``Path.unlink`` raising is the read-only-directory and vanished-file case:
+    the exception is not a ``FilesError``, so the loop has to catch it per row
+    or the batch dies and the already-unlinked rows vanish from ``deleted``.
+    """
+    _touch(out_root / "a" / "gone.txt")
+    _touch(out_root / "b" / "kept.txt")
+    _touch(out_root / "c" / "also.txt")
+    orig_unlink = Path.unlink
+
+    def blocked(self: Path, missing_ok: bool = False) -> None:
+        if self.name == "kept.txt":
+            raise PermissionError(13, "Permission denied", self)
+        orig_unlink(self, missing_ok=missing_ok)
+
+    monkeypatch.setattr(Path, "unlink", blocked)
+    deleted, errors = delete_entry("output", ["a/gone.txt", "b/kept.txt", "c/also.txt"])
+    assert deleted == ["a/gone.txt", "c/also.txt"]
+    assert [row["rel"] for row in errors] == ["b/kept.txt"]
+    assert "Permission denied" in errors[0]["error"]
+    assert not (out_root / "a" / "gone.txt").exists()
+    assert (out_root / "b" / "kept.txt").exists()
+    assert not (out_root / "c" / "also.txt").exists()
+
+
 @pytest.mark.parametrize("rels", [[], ["", "   "]])
 def test_delete_entry_refuses_an_empty_batch(out_root: Path, rels: list[str]) -> None:
     with pytest.raises(FilesError) as exc:

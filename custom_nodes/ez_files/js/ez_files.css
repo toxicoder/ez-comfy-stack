@@ -587,8 +587,9 @@
 }
 
 /* The body fallback: the same pane docked to the viewport, standing in for the
- * sidebar rail. The JS carries the anchor and the width inline; this is the
- * rule that keeps the class from shipping unstyled when the sheet does load. */
+ * sidebar rail. This rule owns the anchor and the width; the JS writes no
+ * inline geometry, it only adds this class when there is no host to anchor
+ * into. */
 .ez-files-fallback {
   position: fixed;
   left: 16px;

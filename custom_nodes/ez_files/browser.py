@@ -397,7 +397,8 @@ def delete_entry(
 
     ``Path.unlink()`` is the whole operation: there is no trash, no ``.bak``,
     and no move-aside, so the confirm step in the panel has to say so. One
-    refuse does not abort the batch; it lands in ``errors`` instead.
+    refuse does not abort the batch; it and any ``OSError`` from ``unlink``
+    land in ``errors`` instead, so one row never costs the whole batch.
 
     Args:
         root_id: ``output`` or ``input``.
@@ -428,9 +429,12 @@ def delete_entry(
     for rel in cleaned:
         try:
             path = _resolve_editable(base, rel)
+            path.unlink()
         except FilesError as exc:
             errors.append({"rel": rel, "error": exc.message})
             continue
-        path.unlink()
+        except OSError as exc:
+            errors.append({"rel": rel, "error": str(exc)})
+            continue
         deleted.append(rel)
     return deleted, errors
