@@ -93,11 +93,12 @@ import { app } from "../../scripts/app.js";
  */
 
 /**
- * ez_feedback core hung on window. Only the two entry points this pane calls
- * are named, and both stay optional: load order can leave the core absent.
+ * ez_feedback core hung on window. Only the members this pane reads are named,
+ * and all stay optional: load order can leave the core absent.
  * @typedef {Object} EzFeedbackCore
  * @property {((report: EzReport) => void)=} openReport Open the core dialog.
  * @property {((entry: EzErrorEntry) => void)=} recordError Ring-buffer one.
+ * @property {(string|undefined)=} ISSUES_NEW New-issue URL the core files to.
  */
 
 /**
@@ -250,7 +251,8 @@ const SHORTCUTS = [
   ["Esc", "Close / clear"],
   ["?", "This list"],
 ];
-const ISSUES_URL = "https://github.com/toxicoder/ez-comfy-stack/issues/new";
+const GITHUB_URL = "https://github.com";
+const FALLBACK_REPO = "toxicoder/ez-comfy-stack";
 const REPORT_HREF_MAX = 5500;
 const REPORT_REL_CAP = 10;
 const SVG_NS = "http://www.w3.org/2000/svg";
@@ -840,16 +842,41 @@ function clipText(value, max) {
 }
 
 /**
+ * The feedback global, or null before the pack loads.
+ * @returns {EzFeedbackCore|null} window.EzFeedback when the pack is there.
+ */
+function feedbackGlobal() {
+  const fb = window.EzFeedback;
+  return fb || null;
+}
+
+/**
  * Reach the ez_feedback core lazily so extension load order cannot break us.
  * @param {string} method Member the caller needs, e.g. "openReport"
  * @returns {EzFeedbackCore|null} The core, or null when it is absent or too old
  */
 function feedbackCore(method) {
-  const fb = window.EzFeedback;
+  const fb = feedbackGlobal();
   if (!fb || typeof fb[method] !== "function") {
     return null;
   }
   return fb;
+}
+
+/**
+ * The new-issue URL the explorer hands off to.
+ *
+ * The core owns it (`ISSUES_NEW` in `ez_feedback_core.js`), so a repo rename or
+ * a moved issue template moves this handoff too. `FALLBACK_REPO` is the literal
+ * this file keeps and only for the branch where the feedback pack never loaded:
+ * the packs share no import path, and with no core on the page nothing else can
+ * name the repo. A stale tab beats a button that does nothing.
+ * @returns {string} New-issue URL, without a query string.
+ */
+function issuesBaseUrl() {
+  const fb = feedbackGlobal();
+  const shared = fb && typeof fb.ISSUES_NEW === "string" ? fb.ISSUES_NEW : "";
+  return shared || GITHUB_URL + "/" + FALLBACK_REPO + "/issues/new";
 }
 
 /**
@@ -890,7 +917,7 @@ function issuesHandoffUrl(report) {
     query.set("title", title);
     query.set("labels", isFeature ? "enhancement" : "bug");
     query.set("body", lines.join("\n"));
-    return ISSUES_URL + "?" + query.toString();
+    return issuesBaseUrl() + "?" + query.toString();
   };
   let href = build(true, pairs.length);
   if (href.length > REPORT_HREF_MAX) {

@@ -39,6 +39,85 @@ async function chrome(nodes, extra) {
   return loaded;
 }
 
+/**
+ * Install the small fake DOM the chip is built in.
+ * The chrome creates one div, styles it, and writes the whole chip through
+ * innerHTML, so a document with a body, a head, and getElementById over what it
+ * created is the entire world it reads. innerHTML is never parsed here, so
+ * bindChipControls finds no buttons to wire; the copy still renders.
+ * Returns:
+ *   The fake document, whose getElementById finds the chip once it is mounted.
+ */
+function installDom() {
+  const make = (tag) => ({
+    tagName: String(tag).toUpperCase(),
+    id: "",
+    children: [],
+    style: {},
+    dataset: {},
+    attrs: new Map(),
+    innerHTML: "",
+    textContent: "",
+    title: "",
+    parentElement: null,
+    setAttribute(key, value) {
+      this.attrs.set(String(key), String(value));
+    },
+    getAttribute(key) {
+      return this.attrs.has(String(key)) ? this.attrs.get(String(key)) : null;
+    },
+    appendChild(child) {
+      child.parentElement = this;
+      this.children.push(child);
+      return child;
+    },
+    addEventListener() {},
+    querySelector: () => null,
+  });
+  const body = make("body");
+  const head = make("head");
+  const doc = {
+    body,
+    head,
+    createElement: (tag) => make(tag),
+    getElementById(id) {
+      const wanted = String(id);
+      const found =
+        body.children.find((el) => el.id === wanted) ||
+        head.children.find((el) => el.id === wanted);
+      return found || null;
+    },
+    querySelector: () => null,
+  };
+  Object.defineProperty(globalThis, "document", {
+    value: doc,
+    configurable: true,
+    writable: true,
+  });
+  globalThis.MutationObserver = class {
+    observe() {}
+  };
+  return doc;
+}
+
+/**
+ * Render the occupancy chip for one App Mode stamp.
+ * Arguments:
+ *   mode - the extra.lab_app_mode block; enabled is set here so every caller
+ *     renders instead of hiding, which is what the stamp always carries.
+ * Returns:
+ *   The chip's innerHTML, the string an operator reads.
+ */
+async function chipHtml(mode) {
+  const doc = installDom();
+  const loaded = await loadExtension(CHROME_JS, "ez_studio_app.chrome");
+  loaded.app.graph = { nodes: [], extra: { lab_app_mode: { enabled: true, ...mode } } };
+  await loaded.ext.setup();
+  const chip = doc.getElementById("ez-studio-app-banner");
+  assert.ok(chip, "the chip is mounted on the document");
+  return chip.innerHTML;
+}
+
 describe("widget labels", () => {
   test("a first-party widget the graph left in snake_case reads as a word", async () => {
     const node = makeNode("EZNvidiaLabJob", [
@@ -202,5 +281,45 @@ describe("node titles", () => {
     const { ext } = await chrome([latent]);
     await ext.nodeCreated(latent);
     assert.equal(latent.title, "EmptyLatentImage");
+  });
+});
+
+describe("occupancy chip", () => {
+  test("a 3D graph's chip names its stop line instead of the fallback", async () => {
+    // The stamper accepts trellis (tests/python/_stamp_app_mode.py OCCUPANCIES)
+    // and 3D graphs ship stamped with it, so the chip has a real line to read.
+    const chip = await chipHtml({ occupancy: "trellis" });
+    assert.match(chip, /stop Blender desk, LTX, Wan, Klein denoise/);
+    assert.doesNotMatch(chip, /check the Note/);
+  });
+
+  test("an occupancy the table has never seen still falls back", async () => {
+    const chip = await chipHtml({ occupancy: "quantum" });
+    assert.match(chip, /stop check the Note/);
+  });
+
+  test("an occupancy that names an inherited key falls back, not a prototype", async () => {
+    // A bare object literal answers "constructor" with a function, which the
+    // chip would print as its stop line; only own keys may reach the copy.
+    const chip = await chipHtml({ occupancy: "constructor" });
+    assert.match(chip, /stop check the Note/);
+    assert.doesNotMatch(chip, /function/);
+  });
+
+  test("a handoff chain past the chip's steps says how many it dropped", async () => {
+    const chip = await chipHtml({
+      occupancy: "klein",
+      handoff: ["stills", "motion", "cut", "album"],
+    });
+    assert.match(chip, /Next: stills - motion - cut \(\+1 more in the graph Note\)/);
+  });
+
+  test("a handoff chain the chip can carry whole shows no count", async () => {
+    const chip = await chipHtml({
+      occupancy: "klein",
+      handoff: ["stills", "motion", "cut"],
+    });
+    assert.match(chip, /Next: stills - motion - cut</);
+    assert.doesNotMatch(chip, /more in the graph Note/);
   });
 });

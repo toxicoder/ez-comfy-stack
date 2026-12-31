@@ -436,10 +436,18 @@ def test_outputs_js_reaches_the_core_lazily_with_a_handoff_fallback() -> None:
     assert "fb.recordError({" in body
     assert "ts: new Date().toISOString()" in body
     assert "function issuesHandoffUrl(report)" in body
-    assert (
-        'const ISSUES_URL = "https://github.com/toxicoder/ez-comfy-stack/issues/new";'
-        in body
-    )
+    # The feedback core owns the new-issue URL (ISSUES_NEW), so a repo rename
+    # moves one constant. The slug this file keeps serves the branch where the
+    # feedback pack never loaded: the packs share no import path, so with no
+    # core on the page nothing else can name the repo.
+    assert "function issuesBaseUrl()" in body
+    assert "fb.ISSUES_NEW" in body
+    assert 'GITHUB_URL + "/" + FALLBACK_REPO + "/issues/new"' in body
+    assert 'const GITHUB_URL = "https://github.com";' in body
+    assert 'const FALLBACK_REPO = "toxicoder/ez-comfy-stack";' in body
+    # The absolute issue URL is assembled from those two, so a rename cannot
+    # leave a second copy of the whole path behind.
+    assert "github.com/toxicoder/ez-comfy-stack/issues/new" not in body
     assert 'window.open(issuesHandoffUrl(report), "_blank", "noopener")' in body
     assert "REPORT_HREF_MAX" in body
     assert '"## What happened"' in body

@@ -1383,6 +1383,9 @@ export function dismissBanner() {
 
 const EZ_FEEDBACK = {
   REPO,
+  // The URL every report path hands off to, published so a pack that shares no
+  // module path with this one still reads one source, not a copied literal.
+  ISSUES_NEW,
   MAX_HREF,
   MAX_ERROR_TEXT,
   ERROR_TEXT_FIT,

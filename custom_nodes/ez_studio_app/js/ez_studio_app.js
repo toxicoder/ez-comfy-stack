@@ -164,15 +164,25 @@ const NODE_TITLES = {
 /** Where the last title this chrome applied is cached, so a repaint is idempotent. */
 const EZ_APPLIED_TITLE = "__ezStudioAppliedTitle";
 
+/**
+ * Occupancy -> the line the chip prints after "stop". The keys are the
+ * occupancies the stamper accepts, so a graph stamped with one this table lacks
+ * reads the fallback instead of its real line.
+ * @type {Record<string, string>}
+ */
 const OCCUPANCY_STOP = {
   none: "nothing GPU",
   llm: "nothing GPU",
   klein: "Wan, LTX, podcast, music",
   wan: "LTX, podcast, music",
   ltx: "Wan, podcast, music, other LTX",
+  trellis: "Blender desk, LTX, Wan, Klein denoise",
   film: "everything else on that Spark",
   audio: "Klein / Wan / LTX session",
 };
+
+/** Handoff steps the chip spells out; the rest are counted, not swallowed. */
+const HANDOFF_SHOWN = 3;
 
 const SAVE_TYPES = new Set([
   "SaveImage",
@@ -220,7 +230,8 @@ const CHIP_STATES = new Set(["open", "min", "closed"]);
  * @typedef {Object} EzAppMode
  * @property {boolean=} enabled App Mode chrome on for this graph.
  * @property {string=} occupancy Heavy job the host holds for this graph.
- * @property {string[]=} handoff Next steps; the chip shows the first three.
+ * @property {string[]=} handoff Next steps; the chip spells out the first
+ *   HANDOFF_SHOWN and counts what it drops.
  */
 let modelCheckText = "";
 let lastStatus = "";
@@ -689,8 +700,17 @@ function renderBanner(status) {
     bindChipControls(el);
     return;
   }
-  const stop = OCCUPANCY_STOP[occupancy] || "check the Note";
-  const handoff = (mode.handoff || []).slice(0, 3).join(" - ");
+  // Own keys only: a bare object answers "constructor" with a function, which
+  // would print as a stop line.
+  const stop = Object.prototype.hasOwnProperty.call(OCCUPANCY_STOP, occupancy)
+    ? OCCUPANCY_STOP[occupancy]
+    : "check the Note";
+  const chain = Array.isArray(mode.handoff) ? mode.handoff : [];
+  const shown = chain.slice(0, HANDOFF_SHOWN);
+  const dropped = chain.length - shown.length;
+  const handoff =
+    shown.join(" - ") +
+    (dropped > 0 ? ` (+${dropped} more in the graph Note)` : "");
   const extra = app.graph?.extra || {};
   const summary = String(extra.lab_description || "").trim();
   const qualityCaption = String(extra.lab_quality_caption || "").trim();

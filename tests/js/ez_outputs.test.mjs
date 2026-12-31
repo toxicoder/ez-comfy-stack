@@ -1196,6 +1196,34 @@ describe("ez_outputs states", () => {
     assert.equal(localStorage.getItem("ez-comfy.outputs.meta"), "off");
     assert.ok(el.querySelector(".ez-out-card-meta.is-compact"));
   });
+
+  test("the handoff reads the issues URL the core publishes", async () => {
+    // A core with no openReport is the degraded core: the explorer still hands
+    // off, and it hands off to the URL the core names rather than a copy.
+    globalThis.EzFeedback = { ISSUES_NEW: "https://github.com/example/renamed/issues/new" };
+    const opened = [];
+    const original = globalThis.open;
+    try {
+      const { el } = await mountOutputs({ items: makeRows(2) });
+      // installDom() parks its own open stub, so the capture goes on afterwards.
+      globalThis.open = (url) => {
+        opened.push(String(url));
+        return null;
+      };
+      button(el, "Report a problem").click();
+      await settle();
+
+      assert.equal(opened.length, 1, "one handoff opened");
+      assert.ok(
+        opened[0].startsWith("https://github.com/example/renamed/issues/new?"),
+        `handoff used ${opened[0]}`,
+      );
+      assert.ok(opened[0].includes("labels=bug"), opened[0]);
+    } finally {
+      globalThis.open = original;
+      globalThis.EzFeedback = undefined;
+    }
+  });
 });
 
 /**
