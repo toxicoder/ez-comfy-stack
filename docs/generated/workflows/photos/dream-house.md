@@ -1,10 +1,10 @@
 ---
-title: "photos/dream-house"
+title: "Photos - Dream House"
 description: "Ten Instagram 4:5 Klein stills: virtual tour of one place (outside, rooms, terrace, drone)"
 tags: [workflows, generated, comfyui, photos]
 ---
 
-# photos/dream-house
+# Photos - Dream House
 
 **What's on this page**
 

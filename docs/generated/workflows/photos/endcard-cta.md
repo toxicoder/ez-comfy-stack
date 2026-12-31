@@ -1,10 +1,10 @@
 ---
-title: "photos/endcard-cta"
+title: "Photos - Endcard CTA"
 description: "Klein 4B end-card / CTA plate 1280x720"
 tags: [workflows, generated, comfyui, photos]
 ---
 
-# photos/endcard-cta
+# Photos - Endcard CTA
 
 **What's on this page**
 

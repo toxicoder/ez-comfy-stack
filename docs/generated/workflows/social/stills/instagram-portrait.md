@@ -1,10 +1,10 @@
 ---
-title: "social/stills/instagram-portrait"
+title: "Social - Stills Instagram Portrait"
 description: "Instagram 4:5 feed still"
 tags: [workflows, generated, comfyui, social]
 ---
 
-# social/stills/instagram-portrait
+# Social - Stills Instagram Portrait
 
 **What's on this page**
 

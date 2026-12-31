@@ -1,10 +1,10 @@
 ---
-title: "social/silent/unbox-hands"
+title: "Social - Silent Unbox Hands"
 description: "Silent unbox / hands motion ~5 s Prompt enhance is **off** so authored text (recipe, script labels, ACE tags, or film shots) is encoded as written. Turn Enhan"
 tags: [workflows, generated, comfyui, social]
 ---
 
-# social/silent/unbox-hands
+# Social - Silent Unbox Hands
 
 **What's on this page**
 

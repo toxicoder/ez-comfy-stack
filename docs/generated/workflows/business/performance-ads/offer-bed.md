@@ -1,10 +1,10 @@
 ---
-title: "business/performance-ads/offer-bed"
+title: "Business - Performance Ads Offer Bed"
 description: "Offer-bed still 16:9"
 tags: [workflows, generated, comfyui, business]
 ---
 
-# business/performance-ads/offer-bed
+# Business - Performance Ads Offer Bed
 
 **What's on this page**
 

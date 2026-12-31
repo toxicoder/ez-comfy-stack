@@ -1,10 +1,10 @@
 ---
-title: "guides/depth-control-shorts"
+title: "Control guides - Depth Control Shorts"
 description: "LTX-2.5 IC-LoRA Union Control envelope, 768x1280, 193 frames, depth default Prompt enhance is **off** so authored text (recipe, script labels, ACE tags, or fi"
 tags: [workflows, generated, comfyui, guides]
 ---
 
-# guides/depth-control-shorts
+# Control guides - Depth Control Shorts
 
 **What's on this page**
 

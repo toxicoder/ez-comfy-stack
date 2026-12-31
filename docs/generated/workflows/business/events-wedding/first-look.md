@@ -1,10 +1,10 @@
 ---
-title: "business/events-wedding/first-look"
+title: "Business - Events Wedding First Look"
 description: "Silent first-look 9:16"
 tags: [workflows, generated, comfyui, business]
 ---
 
-# business/events-wedding/first-look
+# Business - Events Wedding First Look
 
 **What's on this page**
 

@@ -1,10 +1,10 @@
 ---
-title: "business/fitness-travel/pool-still"
+title: "Business - Fitness Travel Pool Still"
 description: "Pool still 16:9"
 tags: [workflows, generated, comfyui, business]
 ---
 
-# business/fitness-travel/pool-still
+# Business - Fitness Travel Pool Still
 
 **What's on this page**
 

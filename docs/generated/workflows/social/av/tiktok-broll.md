@@ -1,10 +1,10 @@
 ---
-title: "social/av/tiktok-broll"
+title: "Social - AV Tiktok Broll"
 description: "TikTok B-roll AV 9:16"
 tags: [workflows, generated, comfyui, social]
 ---
 
-# social/av/tiktok-broll
+# Social - AV Tiktok Broll
 
 **What's on this page**
 

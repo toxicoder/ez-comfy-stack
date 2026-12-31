@@ -1,10 +1,10 @@
 ---
-title: "business/fitness-travel/stretch-loop"
+title: "Business - Fitness Travel Stretch Loop"
 description: "Silent stretch loop 9:16"
 tags: [workflows, generated, comfyui, business]
 ---
 
-# business/fitness-travel/stretch-loop
+# Business - Fitness Travel Stretch Loop
 
 **What's on this page**
 

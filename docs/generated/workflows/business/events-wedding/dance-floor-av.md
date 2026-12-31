@@ -1,10 +1,10 @@
 ---
-title: "business/events-wedding/dance-floor-av"
+title: "Business - Events Wedding Dance Floor AV"
 description: "Dance-floor AV ~5 s"
 tags: [workflows, generated, comfyui, business]
 ---
 
-# business/events-wedding/dance-floor-av
+# Business - Events Wedding Dance Floor AV
 
 **What's on this page**
 

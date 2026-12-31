@@ -1,10 +1,10 @@
 ---
-title: "business/local-business/owner-portrait"
+title: "Business - Local Business Owner Portrait"
 description: "Owner portrait 4:5"
 tags: [workflows, generated, comfyui, business]
 ---
 
-# business/local-business/owner-portrait
+# Business - Local Business Owner Portrait
 
 **What's on this page**
 

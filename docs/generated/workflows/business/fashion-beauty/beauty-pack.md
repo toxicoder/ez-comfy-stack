@@ -1,10 +1,10 @@
 ---
-title: "business/fashion-beauty/beauty-pack"
+title: "Business - Fashion Beauty Beauty Pack"
 description: "Beauty packshot 1:1"
 tags: [workflows, generated, comfyui, business]
 ---
 
-# business/fashion-beauty/beauty-pack
+# Business - Fashion Beauty Beauty Pack
 
 **What's on this page**
 

@@ -1,10 +1,10 @@
 ---
-title: "social/silent/ken-burns"
+title: "Social - Silent Ken Burns"
 description: "Silent Ken Burns pan/zoom ~5 s Prompt enhance is **off** so authored text (recipe, script labels, ACE tags, or film shots) is encoded as written. Turn Enhance"
 tags: [workflows, generated, comfyui, social]
 ---
 
-# social/silent/ken-burns
+# Social - Silent Ken Burns
 
 **What's on this page**
 

@@ -1,10 +1,10 @@
 ---
-title: "guides/canny-control-8s"
+title: "Control guides - Canny Control 8s"
 description: "LTX-2.5 IC-LoRA Union Control envelope, 193 frames, canny default Prompt enhance is **off** so authored text (recipe, script labels, ACE tags, or film shots)"
 tags: [workflows, generated, comfyui, guides]
 ---
 
-# guides/canny-control-8s
+# Control guides - Canny Control 8s
 
 **What's on this page**
 

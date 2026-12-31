@@ -1,10 +1,10 @@
 ---
-title: "social/av/interior-walk"
+title: "Social - AV Interior Walk"
 description: "Interior walk-through AV ~8 s"
 tags: [workflows, generated, comfyui, social]
 ---
 
-# social/av/interior-walk
+# Social - AV Interior Walk
 
 **What's on this page**
 

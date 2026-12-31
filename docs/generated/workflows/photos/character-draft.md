@@ -1,10 +1,10 @@
 ---
-title: "photos/character-draft"
+title: "Photos - Character Draft"
 description: "Klein 4B character still, 1024x1280, style on, prefix ez_character"
 tags: [workflows, generated, comfyui, photos]
 ---
 
-# photos/character-draft
+# Photos - Character Draft
 
 **What's on this page**
 

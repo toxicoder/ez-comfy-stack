@@ -1,10 +1,10 @@
 ---
-title: "business/local-business/parking-approach"
+title: "Business - Local Business Parking Approach"
 description: "Silent parking approach ~5 s"
 tags: [workflows, generated, comfyui, business]
 ---
 
-# business/local-business/parking-approach
+# Business - Local Business Parking Approach
 
 **What's on this page**
 

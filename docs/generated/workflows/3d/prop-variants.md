@@ -1,10 +1,10 @@
 ---
-title: "3d/prop-variants"
+title: "3D - Prop Variants"
 description: "Klein still to four textured TRELLIS.2 mesh candidates in one queue."
 tags: [workflows, generated, comfyui, 3d]
 ---
 
-# 3d/prop-variants
+# 3D - Prop Variants
 
 **What's on this page**
 

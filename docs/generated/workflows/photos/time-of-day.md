@@ -1,10 +1,10 @@
 ---
-title: "photos/time-of-day"
+title: "Photos - Time of Day"
 description: "Klein 4B time-of-day four-still pack"
 tags: [workflows, generated, comfyui, photos]
 ---
 
-# photos/time-of-day
+# Photos - Time of Day
 
 **What's on this page**
 

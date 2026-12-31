@@ -1,10 +1,10 @@
 ---
-title: "social/stills/substack-hero"
+title: "Social - Stills Substack Hero"
 description: "Substack / blog hero ~1.91:1"
 tags: [workflows, generated, comfyui, social]
 ---
 
-# social/stills/substack-hero
+# Social - Stills Substack Hero
 
 **What's on this page**
 

@@ -1,10 +1,10 @@
 ---
-title: "business/fashion-beauty/look-full"
+title: "Business - Fashion Beauty Look Full"
 description: "Silent full-look 9:16"
 tags: [workflows, generated, comfyui, business]
 ---
 
-# business/fashion-beauty/look-full
+# Business - Fashion Beauty Look Full
 
 **What's on this page**
 

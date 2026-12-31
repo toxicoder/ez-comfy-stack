@@ -1,10 +1,10 @@
 ---
-title: "social/stills/moodboard-6up"
+title: "Social - Stills Moodboard 6up"
 description: "Six-still moodboard of one identity"
 tags: [workflows, generated, comfyui, social]
 ---
 
-# social/stills/moodboard-6up
+# Social - Stills Moodboard 6up
 
 **What's on this page**
 

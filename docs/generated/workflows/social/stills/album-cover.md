@@ -1,10 +1,10 @@
 ---
-title: "social/stills/album-cover"
+title: "Social - Stills Album Cover"
 description: "Release / album cover 1:1"
 tags: [workflows, generated, comfyui, social]
 ---
 
-# social/stills/album-cover
+# Social - Stills Album Cover
 
 **What's on this page**
 

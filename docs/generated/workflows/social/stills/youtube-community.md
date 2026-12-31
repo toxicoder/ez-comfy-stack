@@ -1,10 +1,10 @@
 ---
-title: "social/stills/youtube-community"
+title: "Social - Stills Youtube Community"
 description: "YouTube Community post 1:1"
 tags: [workflows, generated, comfyui, social]
 ---
 
-# social/stills/youtube-community
+# Social - Stills Youtube Community
 
 **What's on this page**
 

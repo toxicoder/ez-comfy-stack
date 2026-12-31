@@ -1,10 +1,10 @@
 ---
-title: "social/silent/macro-product"
+title: "Social - Silent Macro Product"
 description: "Silent macro product crawl ~5 s Prompt enhance is **off** so authored text (recipe, script labels, ACE tags, or film shots) is encoded as written. Turn Enhanc"
 tags: [workflows, generated, comfyui, social]
 ---
 
-# social/silent/macro-product
+# Social - Silent Macro Product
 
 **What's on this page**
 

@@ -1,10 +1,10 @@
 ---
-title: "business/ecommerce/drape-loop"
+title: "Business - Ecommerce Drape Loop"
 description: "Silent fabric drape loop"
 tags: [workflows, generated, comfyui, business]
 ---
 
-# business/ecommerce/drape-loop
+# Business - Ecommerce Drape Loop
 
 **What's on this page**
 

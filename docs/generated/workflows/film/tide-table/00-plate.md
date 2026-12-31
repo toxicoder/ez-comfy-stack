@@ -1,10 +1,10 @@
 ---
-title: "film/tide-table/00-plate"
+title: "Film - Tide Table 00 Plate"
 description: "Klein identity plate for dawn skiff Prompt enhance is **off** so authored text (recipe, script labels, ACE tags, or film shots) is encoded as written. Turn En"
 tags: [workflows, generated, comfyui, film]
 ---
 
-# film/tide-table/00-plate
+# Film - Tide Table 00 Plate
 
 **What's on this page**
 

@@ -1,10 +1,10 @@
 ---
-title: "labs/opt-in/still-qwen-image"
+title: "Labs - Opt in Still Qwen Image"
 description: "Opt-in Qwen-Image 2.1 square still; the only graph the Qwen Detail rungs can honor. Klein 4B stays the Apache default Prompt enhance is **off** so authored te"
 tags: [workflows, generated, comfyui, labs]
 ---
 
-# labs/opt-in/still-qwen-image
+# Labs - Opt in Still Qwen Image
 
 **What's on this page**
 

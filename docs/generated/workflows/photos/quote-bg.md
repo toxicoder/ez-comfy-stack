@@ -1,10 +1,10 @@
 ---
-title: "photos/quote-bg"
+title: "Photos - Quote Bg"
 description: "Klein 4B quote-card background 1:1"
 tags: [workflows, generated, comfyui, photos]
 ---
 
-# photos/quote-bg
+# Photos - Quote Bg
 
 **What's on this page**
 

@@ -1,10 +1,10 @@
 ---
-title: "business/fashion-beauty/get-ready-av"
+title: "Business - Fashion Beauty Get Ready AV"
 description: "Get-ready AV 9:16"
 tags: [workflows, generated, comfyui, business]
 ---
 
-# business/fashion-beauty/get-ready-av
+# Business - Fashion Beauty Get Ready AV
 
 **What's on this page**
 

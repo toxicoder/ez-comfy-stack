@@ -1,10 +1,10 @@
 ---
-title: "social/silent/spotify-canvas"
+title: "Social - Silent Spotify Canvas"
 description: "Silent Spotify Canvas rebound 9:16 Prompt enhance is **off** so authored text (recipe, script labels, ACE tags, or film shots) is encoded as written. Turn Enh"
 tags: [workflows, generated, comfyui, social]
 ---
 
-# social/silent/spotify-canvas
+# Social - Silent Spotify Canvas
 
 **What's on this page**
 

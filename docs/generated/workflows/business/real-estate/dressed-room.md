@@ -1,10 +1,10 @@
 ---
-title: "business/real-estate/dressed-room"
+title: "Business - Real Estate Dressed Room"
 description: "Dressed-room still 16:9"
 tags: [workflows, generated, comfyui, business]
 ---
 
-# business/real-estate/dressed-room
+# Business - Real Estate Dressed Room
 
 **What's on this page**
 

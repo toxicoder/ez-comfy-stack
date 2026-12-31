@@ -1,10 +1,10 @@
 ---
-title: "business/b2b-saas/pricing-bed"
+title: "Business - B2B SaaS Pricing Bed"
 description: "Pricing bed 16:9"
 tags: [workflows, generated, comfyui, business]
 ---
 
-# business/b2b-saas/pricing-bed
+# Business - B2B SaaS Pricing Bed
 
 **What's on this page**
 

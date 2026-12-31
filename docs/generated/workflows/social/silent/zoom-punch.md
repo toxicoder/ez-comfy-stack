@@ -1,10 +1,10 @@
 ---
-title: "social/silent/zoom-punch"
+title: "Social - Silent Zoom Punch"
 description: "Silent 9:16 hook zoom punch Prompt enhance is **off** so authored text (recipe, script labels, ACE tags, or film shots) is encoded as written. Turn Enhance on"
 tags: [workflows, generated, comfyui, social]
 ---
 
-# social/silent/zoom-punch
+# Social - Silent Zoom Punch
 
 **What's on this page**
 

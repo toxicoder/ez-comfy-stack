@@ -1,10 +1,10 @@
 ---
-title: "business/events-wedding/welcome-sign"
+title: "Business - Events Wedding Welcome Sign"
 description: "Silent welcome-sign ~5 s"
 tags: [workflows, generated, comfyui, business]
 ---
 
-# business/events-wedding/welcome-sign
+# Business - Events Wedding Welcome Sign
 
 **What's on this page**
 

@@ -1,10 +1,10 @@
 ---
-title: "photos/still-daily"
+title: "Photos - Still Daily"
 description: "Daily Klein 4B still; Detail swaps within the Klein stack"
 tags: [workflows, generated, comfyui, photos]
 ---
 
-# photos/still-daily
+# Photos - Still Daily
 
 **What's on this page**
 

@@ -1,10 +1,10 @@
 ---
-title: "social/stills/episode-art"
+title: "Social - Stills Episode Art"
 description: "Per-episode podcast art 1:1"
 tags: [workflows, generated, comfyui, social]
 ---
 
-# social/stills/episode-art
+# Social - Stills Episode Art
 
 **What's on this page**
 

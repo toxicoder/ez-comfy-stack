@@ -1,10 +1,10 @@
 ---
-title: "business/performance-ads/demo-hands-av"
+title: "Business - Performance Ads Demo Hands AV"
 description: "Demo-hands AV 9:16"
 tags: [workflows, generated, comfyui, business]
 ---
 
-# business/performance-ads/demo-hands-av
+# Business - Performance Ads Demo Hands AV
 
 **What's on this page**
 

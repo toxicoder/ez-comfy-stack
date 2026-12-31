@@ -1,10 +1,10 @@
 ---
-title: "social/stills/patreon-post"
+title: "Social - Stills Patreon Post"
 description: "Membership post still 4:5"
 tags: [workflows, generated, comfyui, social]
 ---
 
-# social/stills/patreon-post
+# Social - Stills Patreon Post
 
 **What's on this page**
 

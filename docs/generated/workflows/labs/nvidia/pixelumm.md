@@ -1,10 +1,10 @@
 ---
-title: "labs/nvidia/pixelumm"
+title: "Labs - Nvidia Pixelumm"
 description: "PixelUMM (deferred) - Encoder-free unified image and video understanding and generation in one model. NVIDIA lab card: preflight, the verdict card, and the wh"
 tags: [workflows, generated, comfyui, labs]
 ---
 
-# labs/nvidia/pixelumm
+# Labs - Nvidia Pixelumm
 
 **What's on this page**
 

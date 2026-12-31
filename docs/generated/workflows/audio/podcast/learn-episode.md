@@ -1,10 +1,10 @@
 ---
-title: "audio/podcast/learn-episode"
+title: "Audio - Podcast Learn Episode"
 description: "US-safe learning episode: paste sources, pick format and duration, Kokoro TTS + looped ACE-Step bed"
 tags: [workflows, generated, comfyui, audio]
 ---
 
-# audio/podcast/learn-episode
+# Audio - Podcast Learn Episode
 
 **What's on this page**
 

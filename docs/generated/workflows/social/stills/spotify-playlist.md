@@ -1,10 +1,10 @@
 ---
-title: "social/stills/spotify-playlist"
+title: "Social - Stills Spotify Playlist"
 description: "Spotify playlist cover 1:1"
 tags: [workflows, generated, comfyui, social]
 ---
 
-# social/stills/spotify-playlist
+# Social - Stills Spotify Playlist
 
 **What's on this page**
 

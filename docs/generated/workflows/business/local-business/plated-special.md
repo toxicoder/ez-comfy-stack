@@ -1,10 +1,10 @@
 ---
-title: "business/local-business/plated-special"
+title: "Business - Local Business Plated Special"
 description: "Silent plated-special 9:16"
 tags: [workflows, generated, comfyui, business]
 ---
 
-# business/local-business/plated-special
+# Business - Local Business Plated Special
 
 **What's on this page**
 

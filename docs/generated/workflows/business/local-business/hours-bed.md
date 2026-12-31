@@ -1,10 +1,10 @@
 ---
-title: "business/local-business/hours-bed"
+title: "Business - Local Business Hours Bed"
 description: "Silent hours-bed ~5 s"
 tags: [workflows, generated, comfyui, business]
 ---
 
-# business/local-business/hours-bed
+# Business - Local Business Hours Bed
 
 **What's on this page**
 

@@ -1,10 +1,10 @@
 ---
-title: "business/events-wedding/sparkler-exit-av"
+title: "Business - Events Wedding Sparkler Exit AV"
 description: "Sparkler-exit AV ~5 s"
 tags: [workflows, generated, comfyui, business]
 ---
 
-# business/events-wedding/sparkler-exit-av
+# Business - Events Wedding Sparkler Exit AV
 
 **What's on this page**
 

@@ -1,10 +1,10 @@
 ---
-title: "video/silent/shorts-still-5s"
+title: "Video - Silent Shorts Still 5s"
 description: "Wan 5B vertical 9:16 silent I2V ~5s"
 tags: [workflows, generated, comfyui, video]
 ---
 
-# video/silent/shorts-still-5s
+# Video - Silent Shorts Still 5s
 
 **What's on this page**
 

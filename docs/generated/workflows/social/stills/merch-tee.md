@@ -1,10 +1,10 @@
 ---
-title: "social/stills/merch-tee"
+title: "Social - Stills Merch Tee"
 description: "Unmarked tee mock 1:1"
 tags: [workflows, generated, comfyui, social]
 ---
 
-# social/stills/merch-tee
+# Social - Stills Merch Tee
 
 **What's on this page**
 

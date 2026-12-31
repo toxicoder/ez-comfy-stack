@@ -1,10 +1,10 @@
 ---
-title: "business/education/screencast-loop"
+title: "Business - Education Screencast Loop"
 description: "Silent screencast-bed loop"
 tags: [workflows, generated, comfyui, business]
 ---
 
-# business/education/screencast-loop
+# Business - Education Screencast Loop
 
 **What's on this page**
 

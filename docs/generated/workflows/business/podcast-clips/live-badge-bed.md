@@ -1,10 +1,10 @@
 ---
-title: "business/podcast-clips/live-badge-bed"
+title: "Business - Podcast Clips Live Badge Bed"
 description: "Silent live-badge bed 9:16"
 tags: [workflows, generated, comfyui, business]
 ---
 
-# business/podcast-clips/live-badge-bed
+# Business - Podcast Clips Live Badge Bed
 
 **What's on this page**
 

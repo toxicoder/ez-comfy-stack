@@ -1,10 +1,10 @@
 ---
-title: "business/b2b-saas/feature-card"
+title: "Business - B2B SaaS Feature Card"
 description: "Feature card 1:1"
 tags: [workflows, generated, comfyui, business]
 ---
 
-# business/b2b-saas/feature-card
+# Business - B2B SaaS Feature Card
 
 **What's on this page**
 

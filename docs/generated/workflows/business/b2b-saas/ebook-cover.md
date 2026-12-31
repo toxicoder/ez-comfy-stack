@@ -1,10 +1,10 @@
 ---
-title: "business/b2b-saas/ebook-cover"
+title: "Business - B2B SaaS Ebook Cover"
 description: "Ebook cover 4:5"
 tags: [workflows, generated, comfyui, business]
 ---
 
-# business/b2b-saas/ebook-cover
+# Business - B2B SaaS Ebook Cover
 
 **What's on this page**
 

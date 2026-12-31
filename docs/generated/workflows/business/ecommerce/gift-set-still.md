@@ -1,10 +1,10 @@
 ---
-title: "business/ecommerce/gift-set-still"
+title: "Business - Ecommerce Gift Set Still"
 description: "Gift-set still 4:5"
 tags: [workflows, generated, comfyui, business]
 ---
 
-# business/ecommerce/gift-set-still
+# Business - Ecommerce Gift Set Still
 
 **What's on this page**
 

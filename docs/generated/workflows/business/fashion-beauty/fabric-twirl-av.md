@@ -1,10 +1,10 @@
 ---
-title: "business/fashion-beauty/fabric-twirl-av"
+title: "Business - Fashion Beauty Fabric Twirl AV"
 description: "Fabric-twirl AV 9:16"
 tags: [workflows, generated, comfyui, business]
 ---
 
-# business/fashion-beauty/fabric-twirl-av
+# Business - Fashion Beauty Fabric Twirl AV
 
 **What's on this page**
 

@@ -1,10 +1,10 @@
 ---
-title: "business/local-business/interior-detail"
+title: "Business - Local Business Interior Detail"
 description: "Interior detail still 1:1"
 tags: [workflows, generated, comfyui, business]
 ---
 
-# business/local-business/interior-detail
+# Business - Local Business Interior Detail
 
 **What's on this page**
 

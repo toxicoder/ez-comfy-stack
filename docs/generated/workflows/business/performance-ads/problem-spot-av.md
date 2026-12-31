@@ -1,10 +1,10 @@
 ---
-title: "business/performance-ads/problem-spot-av"
+title: "Business - Performance Ads Problem Spot AV"
 description: "Problem-spot AV 9:16"
 tags: [workflows, generated, comfyui, business]
 ---
 
-# business/performance-ads/problem-spot-av
+# Business - Performance Ads Problem Spot AV
 
 **What's on this page**
 

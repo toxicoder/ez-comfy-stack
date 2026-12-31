@@ -1,10 +1,10 @@
 ---
-title: "business/performance-ads/hook-result"
+title: "Business - Performance Ads Hook Result"
 description: "Silent result-hook ~5 s"
 tags: [workflows, generated, comfyui, business]
 ---
 
-# business/performance-ads/hook-result
+# Business - Performance Ads Hook Result
 
 **What's on this page**
 

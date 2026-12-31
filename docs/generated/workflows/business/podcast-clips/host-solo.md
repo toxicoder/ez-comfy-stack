@@ -1,10 +1,10 @@
 ---
-title: "business/podcast-clips/host-solo"
+title: "Business - Podcast Clips Host Solo"
 description: "Host-solo still 1:1"
 tags: [workflows, generated, comfyui, business]
 ---
 
-# business/podcast-clips/host-solo
+# Business - Podcast Clips Host Solo
 
 **What's on this page**
 

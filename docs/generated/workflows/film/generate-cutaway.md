@@ -1,10 +1,10 @@
 ---
-title: "film/generate-cutaway"
+title: "Film - Generate Cutaway"
 description: "Wan 2.2 5B silent T2V cutaway for the edit agent, 121 frames @ 24 fps"
 tags: [workflows, generated, comfyui, film]
 ---
 
-# film/generate-cutaway
+# Film - Generate Cutaway
 
 **What's on this page**
 

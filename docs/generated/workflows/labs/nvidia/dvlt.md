@@ -1,10 +1,10 @@
 ---
-title: "labs/nvidia/dvlt"
+title: "Labs - Nvidia Dvlt"
 description: "dvlt (Deja View) (blocked-license) - Reconstructs multi-view geometry as pointmaps, depth, and camera poses with a looping transformer. NVIDIA lab card: prefl"
 tags: [workflows, generated, comfyui, labs]
 ---
 
-# labs/nvidia/dvlt
+# Labs - Nvidia Dvlt
 
 **What's on this page**
 

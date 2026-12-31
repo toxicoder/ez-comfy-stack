@@ -1,10 +1,10 @@
 ---
-title: "photos/product-packshot"
+title: "Photos - Product Packshot"
 description: "Klein 4B product packshot 1:1"
 tags: [workflows, generated, comfyui, photos]
 ---
 
-# photos/product-packshot
+# Photos - Product Packshot
 
 **What's on this page**
 

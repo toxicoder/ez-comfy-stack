@@ -1,10 +1,10 @@
 ---
-title: "labs/opt-in/longcat-video"
+title: "Labs - Opt in Longcat Video"
 description: "LongCat-Video MIT opt-in prompt preview. No NCCL. Not a 90s default."
 tags: [workflows, generated, comfyui, labs]
 ---
 
-# labs/opt-in/longcat-video
+# Labs - Opt in Longcat Video
 
 **What's on this page**
 

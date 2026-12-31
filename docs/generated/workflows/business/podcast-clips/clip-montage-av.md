@@ -1,10 +1,10 @@
 ---
-title: "business/podcast-clips/clip-montage-av"
+title: "Business - Podcast Clips Clip Montage AV"
 description: "Clip-montage AV 9:16"
 tags: [workflows, generated, comfyui, business]
 ---
 
-# business/podcast-clips/clip-montage-av
+# Business - Podcast Clips Clip Montage AV
 
 **What's on this page**
 

@@ -1,10 +1,10 @@
 ---
-title: "social/silent/lyric-bg-loop"
+title: "Social - Silent Lyric Bg Loop"
 description: "Silent lyric-background loop 16:9 Prompt enhance is **off** so authored text (recipe, script labels, ACE tags, or film shots) is encoded as written. Turn Enha"
 tags: [workflows, generated, comfyui, social]
 ---
 
-# social/silent/lyric-bg-loop
+# Social - Silent Lyric Bg Loop
 
 **What's on this page**
 

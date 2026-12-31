@@ -1,10 +1,10 @@
 ---
-title: "business/local-business/menu-item"
+title: "Business - Local Business Menu Item"
 description: "Menu-item still 1:1"
 tags: [workflows, generated, comfyui, business]
 ---
 
-# business/local-business/menu-item
+# Business - Local Business Menu Item
 
 **What's on this page**
 

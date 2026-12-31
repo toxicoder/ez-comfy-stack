@@ -1,10 +1,10 @@
 ---
-title: "business/events-wedding/sponsor-slate"
+title: "Business - Events Wedding Sponsor Slate"
 description: "Sponsor slate 16:9"
 tags: [workflows, generated, comfyui, business]
 ---
 
-# business/events-wedding/sponsor-slate
+# Business - Events Wedding Sponsor Slate
 
 **What's on this page**
 

@@ -1,10 +1,10 @@
 ---
-title: "photos/thumbnail"
+title: "Photos - Thumbnail"
 description: "Klein 4B YouTube thumbnail 1280x720"
 tags: [workflows, generated, comfyui, photos]
 ---
 
-# photos/thumbnail
+# Photos - Thumbnail
 
 **What's on this page**
 

@@ -1,10 +1,10 @@
 ---
-title: "social/stills/threads-portrait"
+title: "Social - Stills Threads Portrait"
 description: "Threads 4:5 still"
 tags: [workflows, generated, comfyui, social]
 ---
 
-# social/stills/threads-portrait
+# Social - Stills Threads Portrait
 
 **What's on this page**
 

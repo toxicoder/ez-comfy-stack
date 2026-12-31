@@ -1,10 +1,10 @@
 ---
-title: "video/silent/vace-join"
+title: "Video - Silent Vace Join"
 description: "Wan 2.1 VACE 1.3B 17-frame join smoke (1+8n). MagCache off. Opt-in."
 tags: [workflows, generated, comfyui, video]
 ---
 
-# video/silent/vace-join
+# Video - Silent Vace Join
 
 **What's on this page**
 

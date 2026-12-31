@@ -1,10 +1,10 @@
 ---
-title: "3d/world-elements"
+title: "3D - World Elements"
 description: "Prop still plus a ground plate to one textured TRELLIS.2 .glb for a set."
 tags: [workflows, generated, comfyui, 3d]
 ---
 
-# 3d/world-elements
+# 3D - World Elements
 
 **What's on this page**
 

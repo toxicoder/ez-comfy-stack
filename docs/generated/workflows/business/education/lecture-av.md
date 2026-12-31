@@ -1,10 +1,10 @@
 ---
-title: "business/education/lecture-av"
+title: "Business - Education Lecture AV"
 description: "Lecture AV ~5 s"
 tags: [workflows, generated, comfyui, business]
 ---
 
-# business/education/lecture-av
+# Business - Education Lecture AV
 
 **What's on this page**
 

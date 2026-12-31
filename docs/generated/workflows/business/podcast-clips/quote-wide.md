@@ -1,10 +1,10 @@
 ---
-title: "business/podcast-clips/quote-wide"
+title: "Business - Podcast Clips Quote Wide"
 description: "Quote-card background 16:9"
 tags: [workflows, generated, comfyui, business]
 ---
 
-# business/podcast-clips/quote-wide
+# Business - Podcast Clips Quote Wide
 
 **What's on this page**
 

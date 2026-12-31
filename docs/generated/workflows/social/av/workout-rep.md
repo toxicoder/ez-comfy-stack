@@ -1,10 +1,10 @@
 ---
-title: "social/av/workout-rep"
+title: "Social - AV Workout Rep"
 description: "One exercise-rep AV 9:16"
 tags: [workflows, generated, comfyui, social]
 ---
 
-# social/av/workout-rep
+# Social - AV Workout Rep
 
 **What's on this page**
 

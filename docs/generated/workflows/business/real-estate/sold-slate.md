@@ -1,10 +1,10 @@
 ---
-title: "business/real-estate/sold-slate"
+title: "Business - Real Estate Sold Slate"
 description: "Sold slate 1:1"
 tags: [workflows, generated, comfyui, business]
 ---
 
-# business/real-estate/sold-slate
+# Business - Real Estate Sold Slate
 
 **What's on this page**
 

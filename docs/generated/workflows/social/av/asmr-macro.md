@@ -1,10 +1,10 @@
 ---
-title: "social/av/asmr-macro"
+title: "Social - AV Asmr Macro"
 description: "Quiet macro foley AV ~8 s"
 tags: [workflows, generated, comfyui, social]
 ---
 
-# social/av/asmr-macro
+# Social - AV Asmr Macro
 
 **What's on this page**
 

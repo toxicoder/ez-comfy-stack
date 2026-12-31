@@ -1,10 +1,10 @@
 ---
-title: "business/fitness-travel/rep-loop"
+title: "Business - Fitness Travel Rep Loop"
 description: "Silent rep loop 9:16"
 tags: [workflows, generated, comfyui, business]
 ---
 
-# business/fitness-travel/rep-loop
+# Business - Fitness Travel Rep Loop
 
 **What's on this page**
 

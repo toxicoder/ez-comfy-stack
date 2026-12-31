@@ -1,10 +1,10 @@
 ---
-title: "business/events-wedding/recap-av"
+title: "Business - Events Wedding Recap AV"
 description: "Recap AV ~5 s"
 tags: [workflows, generated, comfyui, business]
 ---
 
-# business/events-wedding/recap-av
+# Business - Events Wedding Recap AV
 
 **What's on this page**
 

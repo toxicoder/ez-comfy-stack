@@ -1,10 +1,10 @@
 ---
-title: "film/go-see/00-plate"
+title: "Film - Go See 00 Plate"
 description: "Klein identity plate for first-person parkour Prompt enhance is **off** so authored text (recipe, script labels, ACE tags, or film shots) is encoded as writte"
 tags: [workflows, generated, comfyui, film]
 ---
 
-# film/go-see/00-plate
+# Film - Go See 00 Plate
 
 **What's on this page**
 

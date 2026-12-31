@@ -1,10 +1,10 @@
 ---
-title: "photos/color-moods"
+title: "Photos - Color Moods"
 description: "Klein 4B four-mood color pack"
 tags: [workflows, generated, comfyui, photos]
 ---
 
-# photos/color-moods
+# Photos - Color Moods
 
 **What's on this page**
 

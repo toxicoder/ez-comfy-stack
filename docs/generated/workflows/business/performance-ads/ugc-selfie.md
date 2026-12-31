@@ -1,10 +1,10 @@
 ---
-title: "business/performance-ads/ugc-selfie"
+title: "Business - Performance Ads Ugc Selfie"
 description: "Silent UGC selfie 9:16"
 tags: [workflows, generated, comfyui, business]
 ---
 
-# business/performance-ads/ugc-selfie
+# Business - Performance Ads Ugc Selfie
 
 **What's on this page**
 

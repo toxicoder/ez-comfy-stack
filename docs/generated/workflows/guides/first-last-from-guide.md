@@ -1,10 +1,10 @@
 ---
-title: "guides/first-last-from-guide"
+title: "Control guides - First Last from Guide"
 description: "Wan Fun InP first-last-frame from guide first.png + last.png. MagCache off."
 tags: [workflows, generated, comfyui, guides]
 ---
 
-# guides/first-last-from-guide
+# Control guides - First Last from Guide
 
 **What's on this page**
 

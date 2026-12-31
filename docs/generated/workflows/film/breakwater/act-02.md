@@ -1,10 +1,10 @@
 ---
-title: "film/breakwater/act-02"
+title: "Film - Breakwater Act 02"
 description: "Act 2 print pass: 18 LTX 5.00s AV shots + stitch Prompt enhance is **off** so authored text (recipe, script labels, ACE tags, or film shots) is encoded as wri"
 tags: [workflows, generated, comfyui, film]
 ---
 
-# film/breakwater/act-02
+# Film - Breakwater Act 02
 
 **What's on this page**
 

@@ -1,10 +1,10 @@
 ---
-title: "social/stills/instagram-carousel-5"
+title: "Social - Stills Instagram Carousel 5"
 description: "Instagram 4:5 carousel, five slides"
 tags: [workflows, generated, comfyui, social]
 ---
 
-# social/stills/instagram-carousel-5
+# Social - Stills Instagram Carousel 5
 
 **What's on this page**
 

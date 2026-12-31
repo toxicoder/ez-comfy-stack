@@ -1,10 +1,10 @@
 ---
-title: "photos/shorts-still"
+title: "Photos - Shorts Still"
 description: "Klein 4B vertical 9:16 Shorts still"
 tags: [workflows, generated, comfyui, photos]
 ---
 
-# photos/shorts-still
+# Photos - Shorts Still
 
 **What's on this page**
 

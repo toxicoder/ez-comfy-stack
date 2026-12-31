@@ -1,10 +1,10 @@
 ---
-title: "business/events-wedding/rehearsal-av"
+title: "Business - Events Wedding Rehearsal AV"
 description: "Rehearsal AV ~5 s"
 tags: [workflows, generated, comfyui, business]
 ---
 
-# business/events-wedding/rehearsal-av
+# Business - Events Wedding Rehearsal AV
 
 **What's on this page**
 

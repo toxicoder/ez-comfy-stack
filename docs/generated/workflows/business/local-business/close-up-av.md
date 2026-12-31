@@ -1,10 +1,10 @@
 ---
-title: "business/local-business/close-up-av"
+title: "Business - Local Business Close Up AV"
 description: "Close-up service AV 9:16"
 tags: [workflows, generated, comfyui, business]
 ---
 
-# business/local-business/close-up-av
+# Business - Local Business Close Up AV
 
 **What's on this page**
 

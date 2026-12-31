@@ -1,10 +1,10 @@
 ---
-title: "photos/text-swap"
+title: "Photos - Text Swap"
 description: "Klein 4B lettering swap. LoadImage source still. Snap + ReferenceLatent. Output matches source size. Prefix ez_text_swap."
 tags: [workflows, generated, comfyui, photos]
 ---
 
-# photos/text-swap
+# Photos - Text Swap
 
 **What's on this page**
 

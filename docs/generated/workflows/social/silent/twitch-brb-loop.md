@@ -1,10 +1,10 @@
 ---
-title: "social/silent/twitch-brb-loop"
+title: "Social - Silent Twitch Brb Loop"
 description: "Silent BRB loop 16:9 Prompt enhance is **off** so authored text (recipe, script labels, ACE tags, or film shots) is encoded as written. Turn Enhance on only i"
 tags: [workflows, generated, comfyui, social]
 ---
 
-# social/silent/twitch-brb-loop
+# Social - Silent Twitch Brb Loop
 
 **What's on this page**
 

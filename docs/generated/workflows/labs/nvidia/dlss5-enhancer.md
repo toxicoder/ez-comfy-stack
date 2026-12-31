@@ -1,10 +1,10 @@
 ---
-title: "labs/nvidia/dlss5-enhancer"
+title: "Labs - Nvidia Dlss5 Enhancer"
 description: "ComfyUI DLSS 5 Enhancer (blocked-platform) - Pushes RGBA frames and estimated motion vectors through the DLSS 5 neural renderer and returns reconstructed fram"
 tags: [workflows, generated, comfyui, labs]
 ---
 
-# labs/nvidia/dlss5-enhancer
+# Labs - Nvidia Dlss5 Enhancer
 
 **What's on this page**
 

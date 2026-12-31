@@ -1,10 +1,10 @@
 ---
-title: "business/fitness-travel/meal-prep"
+title: "Business - Fitness Travel Meal Prep"
 description: "Meal-prep still 4:5"
 tags: [workflows, generated, comfyui, business]
 ---
 
-# business/fitness-travel/meal-prep
+# Business - Fitness Travel Meal Prep
 
 **What's on this page**
 

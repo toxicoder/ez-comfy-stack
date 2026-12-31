@@ -1,10 +1,10 @@
 ---
-title: "business/fitness-travel/sunset-av"
+title: "Business - Fitness Travel Sunset AV"
 description: "Sunset AV ~5 s"
 tags: [workflows, generated, comfyui, business]
 ---
 
-# business/fitness-travel/sunset-av
+# Business - Fitness Travel Sunset AV
 
 **What's on this page**
 

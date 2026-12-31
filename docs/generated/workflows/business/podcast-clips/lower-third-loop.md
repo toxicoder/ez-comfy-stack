@@ -1,10 +1,10 @@
 ---
-title: "business/podcast-clips/lower-third-loop"
+title: "Business - Podcast Clips Lower Third Loop"
 description: "Silent lower-third bed loop"
 tags: [workflows, generated, comfyui, business]
 ---
 
-# business/podcast-clips/lower-third-loop
+# Business - Podcast Clips Lower Third Loop
 
 **What's on this page**
 

@@ -1,10 +1,10 @@
 ---
-title: "business/real-estate/handoff-av"
+title: "Business - Real Estate Handoff AV"
 description: "Handoff AV ~5 s"
 tags: [workflows, generated, comfyui, business]
 ---
 
-# business/real-estate/handoff-av
+# Business - Real Estate Handoff AV
 
 **What's on this page**
 

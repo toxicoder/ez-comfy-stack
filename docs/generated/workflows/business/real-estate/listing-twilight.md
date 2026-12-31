@@ -1,10 +1,10 @@
 ---
-title: "business/real-estate/listing-twilight"
+title: "Business - Real Estate Listing Twilight"
 description: "Listing twilight still 16:9"
 tags: [workflows, generated, comfyui, business]
 ---
 
-# business/real-estate/listing-twilight
+# Business - Real Estate Listing Twilight
 
 **What's on this page**
 

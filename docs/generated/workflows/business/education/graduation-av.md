@@ -1,10 +1,10 @@
 ---
-title: "business/education/graduation-av"
+title: "Business - Education Graduation AV"
 description: "Graduation AV ~5 s"
 tags: [workflows, generated, comfyui, business]
 ---
 
-# business/education/graduation-av
+# Business - Education Graduation AV
 
 **What's on this page**
 

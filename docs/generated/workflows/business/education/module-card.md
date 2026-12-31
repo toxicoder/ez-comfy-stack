@@ -1,10 +1,10 @@
 ---
-title: "business/education/module-card"
+title: "Business - Education Module Card"
 description: "Module card 1:1"
 tags: [workflows, generated, comfyui, business]
 ---
 
-# business/education/module-card
+# Business - Education Module Card
 
 **What's on this page**
 

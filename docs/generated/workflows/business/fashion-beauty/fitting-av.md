@@ -1,10 +1,10 @@
 ---
-title: "business/fashion-beauty/fitting-av"
+title: "Business - Fashion Beauty Fitting AV"
 description: "Fitting AV 9:16"
 tags: [workflows, generated, comfyui, business]
 ---
 
-# business/fashion-beauty/fitting-av
+# Business - Fashion Beauty Fitting AV
 
 **What's on this page**
 

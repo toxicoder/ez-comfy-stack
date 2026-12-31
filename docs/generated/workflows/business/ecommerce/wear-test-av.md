@@ -1,10 +1,10 @@
 ---
-title: "business/ecommerce/wear-test-av"
+title: "Business - Ecommerce Wear Test AV"
 description: "Wear-test AV 9:16"
 tags: [workflows, generated, comfyui, business]
 ---
 
-# business/ecommerce/wear-test-av
+# Business - Ecommerce Wear Test AV
 
 **What's on this page**
 

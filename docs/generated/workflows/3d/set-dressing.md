@@ -1,10 +1,10 @@
 ---
-title: "3d/set-dressing"
+title: "3D - Set Dressing"
 description: "Asset Bible slugs to one scene.json layout: instances, camera, and HDRI."
 tags: [workflows, generated, comfyui, 3d]
 ---
 
-# 3d/set-dressing
+# 3D - Set Dressing
 
 **What's on this page**
 

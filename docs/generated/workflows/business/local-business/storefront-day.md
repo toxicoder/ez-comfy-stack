@@ -1,10 +1,10 @@
 ---
-title: "business/local-business/storefront-day"
+title: "Business - Local Business Storefront Day"
 description: "Silent storefront day ~5 s"
 tags: [workflows, generated, comfyui, business]
 ---
 
-# business/local-business/storefront-day
+# Business - Local Business Storefront Day
 
 **What's on this page**
 

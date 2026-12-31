@@ -1,10 +1,10 @@
 ---
-title: "photos/before-after"
+title: "Photos - Before After"
 description: "Klein 4B before/after still pair"
 tags: [workflows, generated, comfyui, photos]
 ---
 
-# photos/before-after
+# Photos - Before After
 
 **What's on this page**
 

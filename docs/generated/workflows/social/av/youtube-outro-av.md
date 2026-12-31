@@ -1,10 +1,10 @@
 ---
-title: "social/av/youtube-outro-av"
+title: "Social - AV Youtube Outro AV"
 description: "YouTube outro AV ~8 s with room tone"
 tags: [workflows, generated, comfyui, social]
 ---
 
-# social/av/youtube-outro-av
+# Social - AV Youtube Outro AV
 
 **What's on this page**
 

@@ -1,10 +1,10 @@
 ---
-title: "social/stills/x-header"
+title: "Social - Stills X Header"
 description: "X header 3:1"
 tags: [workflows, generated, comfyui, social]
 ---
 
-# social/stills/x-header
+# Social - Stills X Header
 
 **What's on this page**
 

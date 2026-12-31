@@ -1,10 +1,10 @@
 ---
-title: "social/stills/pinterest-pin"
+title: "Social - Stills Pinterest Pin"
 description: "Pinterest standard pin 2:3"
 tags: [workflows, generated, comfyui, social]
 ---
 
-# social/stills/pinterest-pin
+# Social - Stills Pinterest Pin
 
 **What's on this page**
 

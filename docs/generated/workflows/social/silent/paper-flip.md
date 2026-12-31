@@ -1,10 +1,10 @@
 ---
-title: "social/silent/paper-flip"
+title: "Social - Silent Paper Flip"
 description: "Silent page / carousel flip ~5 s Prompt enhance is **off** so authored text (recipe, script labels, ACE tags, or film shots) is encoded as written. Turn Enhan"
 tags: [workflows, generated, comfyui, social]
 ---
 
-# social/silent/paper-flip
+# Social - Silent Paper Flip
 
 **What's on this page**
 

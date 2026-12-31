@@ -1,10 +1,10 @@
 ---
-title: "photos/podcast-cover"
+title: "Photos - Podcast Cover"
 description: "Klein 4B podcast cover 1:1"
 tags: [workflows, generated, comfyui, photos]
 ---
 
-# photos/podcast-cover
+# Photos - Podcast Cover
 
 **What's on this page**
 

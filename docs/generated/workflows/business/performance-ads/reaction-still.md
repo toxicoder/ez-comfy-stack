@@ -1,10 +1,10 @@
 ---
-title: "business/performance-ads/reaction-still"
+title: "Business - Performance Ads Reaction Still"
 description: "Reaction still 1:1"
 tags: [workflows, generated, comfyui, business]
 ---
 
-# business/performance-ads/reaction-still
+# Business - Performance Ads Reaction Still
 
 **What's on this page**
 

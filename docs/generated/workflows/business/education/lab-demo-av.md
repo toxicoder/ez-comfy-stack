@@ -1,10 +1,10 @@
 ---
-title: "business/education/lab-demo-av"
+title: "Business - Education Lab Demo AV"
 description: "Lab-demo AV ~5 s"
 tags: [workflows, generated, comfyui, business]
 ---
 
-# business/education/lab-demo-av
+# Business - Education Lab Demo AV
 
 **What's on this page**
 

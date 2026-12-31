@@ -1,10 +1,10 @@
 ---
-title: "photos/still-draft"
+title: "Photos - Still Draft"
 description: "Klein 4B draft still, 768x432, 4 steps, batch 2"
 tags: [workflows, generated, comfyui, photos]
 ---
 
-# photos/still-draft
+# Photos - Still Draft
 
 **What's on this page**
 

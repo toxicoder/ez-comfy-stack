@@ -1,10 +1,10 @@
 ---
-title: "social/stills/instagram-story"
+title: "Social - Stills Instagram Story"
 description: "Instagram Story 9:16 with UI-safe edges"
 tags: [workflows, generated, comfyui, social]
 ---
 
-# social/stills/instagram-story
+# Social - Stills Instagram Story
 
 **What's on this page**
 

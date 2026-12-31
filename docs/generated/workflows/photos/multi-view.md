@@ -1,10 +1,10 @@
 ---
-title: "photos/multi-view"
+title: "Photos - Multi View"
 description: "Klein 4B four-view plate of one subject: front, side, back, top-down. Shared seed, shared ReferenceLatent, camera moves only. Prefix ez_multiview."
 tags: [workflows, generated, comfyui, photos]
 ---
 
-# photos/multi-view
+# Photos - Multi View
 
 **What's on this page**
 

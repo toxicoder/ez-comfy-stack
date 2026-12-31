@@ -1,10 +1,10 @@
 ---
-title: "labs/nvidia/lyra-1"
+title: "Labs - Nvidia Lyra 1"
 description: "Project Lyra 1.x (opt-in) - Generates a camera-controlled walkthrough video of a 3D-consistent world from one image. NVIDIA lab card: preflight, the CLI job c"
 tags: [workflows, generated, comfyui, labs]
 ---
 
-# labs/nvidia/lyra-1
+# Labs - Nvidia Lyra 1
 
 **What's on this page**
 

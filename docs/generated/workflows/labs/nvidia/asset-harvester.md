@@ -1,10 +1,10 @@
 ---
-title: "labs/nvidia/asset-harvester"
+title: "Labs - Nvidia Asset Harvester"
 description: "Asset Harvester (deferred) - Generates simulatable autonomous-vehicle assets for simulation. NVIDIA lab card: preflight, the verdict card, and the whole tier"
 tags: [workflows, generated, comfyui, labs]
 ---
 
-# labs/nvidia/asset-harvester
+# Labs - Nvidia Asset Harvester
 
 **What's on this page**
 

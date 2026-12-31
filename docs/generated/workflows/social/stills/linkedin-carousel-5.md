@@ -1,10 +1,10 @@
 ---
-title: "social/stills/linkedin-carousel-5"
+title: "Social - Stills Linkedin Carousel 5"
 description: "LinkedIn document carousel, five squares"
 tags: [workflows, generated, comfyui, social]
 ---
 
-# social/stills/linkedin-carousel-5
+# Social - Stills Linkedin Carousel 5
 
 **What's on this page**
 

@@ -1,10 +1,10 @@
 ---
-title: "business/ecommerce/marketplace-square"
+title: "Business - Ecommerce Marketplace Square"
 description: "Marketplace square packshot 1:1"
 tags: [workflows, generated, comfyui, business]
 ---
 
-# business/ecommerce/marketplace-square
+# Business - Ecommerce Marketplace Square
 
 **What's on this page**
 

@@ -1,10 +1,10 @@
 ---
-title: "business/fashion-beauty/lookbook-cover"
+title: "Business - Fashion Beauty Lookbook Cover"
 description: "Lookbook cover 4:5"
 tags: [workflows, generated, comfyui, business]
 ---
 
-# business/fashion-beauty/lookbook-cover
+# Business - Fashion Beauty Lookbook Cover
 
 **What's on this page**
 

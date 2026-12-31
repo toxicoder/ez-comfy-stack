@@ -1,10 +1,10 @@
 ---
-title: "social/silent/tiktok-hook"
+title: "Social - Silent Tiktok Hook"
 description: "Silent TikTok hook punch 9:16 Prompt enhance is **off** so authored text (recipe, script labels, ACE tags, or film shots) is encoded as written. Turn Enhance"
 tags: [workflows, generated, comfyui, social]
 ---
 
-# social/silent/tiktok-hook
+# Social - Silent Tiktok Hook
 
 **What's on this page**
 

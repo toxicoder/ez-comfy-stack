@@ -1,10 +1,10 @@
 ---
-title: "business/real-estate/empty-room"
+title: "Business - Real Estate Empty Room"
 description: "Empty-room still 16:9"
 tags: [workflows, generated, comfyui, business]
 ---
 
-# business/real-estate/empty-room
+# Business - Real Estate Empty Room
 
 **What's on this page**
 

@@ -1,10 +1,10 @@
 ---
-title: "photos/platform-pack"
+title: "Photos - Platform Pack"
 description: "Six Klein platform plates from one identity; independent T2I per aspect"
 tags: [workflows, generated, comfyui, photos]
 ---
 
-# photos/platform-pack
+# Photos - Platform Pack
 
 **What's on this page**
 

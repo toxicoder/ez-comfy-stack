@@ -1,10 +1,10 @@
 ---
-title: "photos/lower-third-bg"
+title: "Photos - Lower Third Bg"
 description: "Klein 4B lower-third-safe 16:9 plate"
 tags: [workflows, generated, comfyui, photos]
 ---
 
-# photos/lower-third-bg
+# Photos - Lower Third Bg
 
 **What's on this page**
 

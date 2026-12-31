@@ -1,10 +1,10 @@
 ---
-title: "business/education/board-still"
+title: "Business - Education Board Still"
 description: "Board still 16:9"
 tags: [workflows, generated, comfyui, business]
 ---
 
-# business/education/board-still
+# Business - Education Board Still
 
 **What's on this page**
 

@@ -1,10 +1,10 @@
 ---
-title: "3d/still-to-mesh"
+title: "3D - Still to Mesh"
 description: "EZDCCLoadStillPack mug plate to native TRELLIS.2 INT8. Occupancy trellis."
 tags: [workflows, generated, comfyui, 3d]
 ---
 
-# 3d/still-to-mesh
+# 3D - Still to Mesh
 
 **What's on this page**
 

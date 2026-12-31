@@ -1,10 +1,10 @@
 ---
-title: "social/stills/instagram-landscape"
+title: "Social - Stills Instagram Landscape"
 description: "Instagram landscape feed ~1.91:1"
 tags: [workflows, generated, comfyui, social]
 ---
 
-# social/stills/instagram-landscape
+# Social - Stills Instagram Landscape
 
 **What's on this page**
 

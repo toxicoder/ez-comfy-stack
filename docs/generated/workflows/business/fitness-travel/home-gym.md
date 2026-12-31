@@ -1,10 +1,10 @@
 ---
-title: "business/fitness-travel/home-gym"
+title: "Business - Fitness Travel Home Gym"
 description: "Home-gym still 16:9"
 tags: [workflows, generated, comfyui, business]
 ---
 
-# business/fitness-travel/home-gym
+# Business - Fitness Travel Home Gym
 
 **What's on this page**
 

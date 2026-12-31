@@ -1,10 +1,10 @@
 ---
-title: "video/av/still-to-shot"
+title: "Video - AV Still to Shot"
 description: "LTX-2.5 concat-safe AV I2V print, 121 frames (1+8n) + last frame"
 tags: [workflows, generated, comfyui, video]
 ---
 
-# video/av/still-to-shot
+# Video - AV Still to Shot
 
 **What's on this page**
 

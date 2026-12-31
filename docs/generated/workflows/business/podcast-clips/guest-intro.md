@@ -1,10 +1,10 @@
 ---
-title: "business/podcast-clips/guest-intro"
+title: "Business - Podcast Clips Guest Intro"
 description: "Silent guest-intro 9:16"
 tags: [workflows, generated, comfyui, business]
 ---
 
-# business/podcast-clips/guest-intro
+# Business - Podcast Clips Guest Intro
 
 **What's on this page**
 

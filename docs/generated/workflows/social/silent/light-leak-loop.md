@@ -1,10 +1,10 @@
 ---
-title: "social/silent/light-leak-loop"
+title: "Social - Silent Light Leak Loop"
 description: "Silent light-leak overlay loop Prompt enhance is **off** so authored text (recipe, script labels, ACE tags, or film shots) is encoded as written. Turn Enhance"
 tags: [workflows, generated, comfyui, social]
 ---
 
-# social/silent/light-leak-loop
+# Social - Silent Light Leak Loop
 
 **What's on this page**
 

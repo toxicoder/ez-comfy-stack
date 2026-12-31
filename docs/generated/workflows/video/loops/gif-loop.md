@@ -1,10 +1,10 @@
 ---
-title: "video/loops/gif-loop"
+title: "Video - Loops Gif Loop"
 description: "Wan 5B looping GIF, 49 frames ping-pong @ 12 fps Prompt enhance is **off** so authored text (recipe, script labels, ACE tags, or film shots) is encoded as wri"
 tags: [workflows, generated, comfyui, video]
 ---
 
-# video/loops/gif-loop
+# Video - Loops Gif Loop
 
 **What's on this page**
 

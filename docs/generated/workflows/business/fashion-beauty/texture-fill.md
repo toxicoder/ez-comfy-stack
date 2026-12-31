@@ -1,10 +1,10 @@
 ---
-title: "business/fashion-beauty/texture-fill"
+title: "Business - Fashion Beauty Texture Fill"
 description: "Texture fill 1:1"
 tags: [workflows, generated, comfyui, business]
 ---
 
-# business/fashion-beauty/texture-fill
+# Business - Fashion Beauty Texture Fill
 
 **What's on this page**
 

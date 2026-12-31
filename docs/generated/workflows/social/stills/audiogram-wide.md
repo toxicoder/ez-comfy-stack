@@ -1,10 +1,10 @@
 ---
-title: "social/stills/audiogram-wide"
+title: "Social - Stills Audiogram Wide"
 description: "Audiogram background 16:9"
 tags: [workflows, generated, comfyui, social]
 ---
 
-# social/stills/audiogram-wide
+# Social - Stills Audiogram Wide
 
 **What's on this page**
 

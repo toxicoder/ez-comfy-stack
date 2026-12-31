@@ -1,10 +1,10 @@
 ---
-title: "business/education/course-trailer-av"
+title: "Business - Education Course Trailer AV"
 description: "Course-trailer AV 9:16"
 tags: [workflows, generated, comfyui, business]
 ---
 
-# business/education/course-trailer-av
+# Business - Education Course Trailer AV
 
 **What's on this page**
 

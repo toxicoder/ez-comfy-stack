@@ -1,10 +1,10 @@
 ---
-title: "labs/assist/research-chat"
+title: "Labs - Assist Research Chat"
 description: "No-UNET creative research chat: web search + sequential subagents"
 tags: [workflows, generated, comfyui, labs]
 ---
 
-# labs/assist/research-chat
+# Labs - Assist Research Chat
 
 **What's on this page**
 

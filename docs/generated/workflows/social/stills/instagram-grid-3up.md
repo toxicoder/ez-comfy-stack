@@ -1,10 +1,10 @@
 ---
-title: "social/stills/instagram-grid-3up"
+title: "Social - Stills Instagram Grid 3up"
 description: "Instagram 1:1 three-tile grid row"
 tags: [workflows, generated, comfyui, social]
 ---
 
-# social/stills/instagram-grid-3up
+# Social - Stills Instagram Grid 3up
 
 **What's on this page**
 

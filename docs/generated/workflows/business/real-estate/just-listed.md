@@ -1,10 +1,10 @@
 ---
-title: "business/real-estate/just-listed"
+title: "Business - Real Estate Just Listed"
 description: "Silent just-listed ~5 s"
 tags: [workflows, generated, comfyui, business]
 ---
 
-# business/real-estate/just-listed
+# Business - Real Estate Just Listed
 
 **What's on this page**
 

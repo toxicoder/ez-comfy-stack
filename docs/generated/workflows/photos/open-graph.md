@@ -1,10 +1,10 @@
 ---
-title: "photos/open-graph"
+title: "Photos - Open Graph"
 description: "Klein 4B blog / OG hero ~1.9:1"
 tags: [workflows, generated, comfyui, photos]
 ---
 
-# photos/open-graph
+# Photos - Open Graph
 
 **What's on this page**
 

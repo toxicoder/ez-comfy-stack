@@ -1,10 +1,10 @@
 ---
-title: "business/b2b-saas/webinar-open-av"
+title: "Business - B2B SaaS Webinar Open AV"
 description: "Webinar-open AV ~5 s"
 tags: [workflows, generated, comfyui, business]
 ---
 
-# business/b2b-saas/webinar-open-av
+# Business - B2B SaaS Webinar Open AV
 
 **What's on this page**
 

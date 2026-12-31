@@ -1,10 +1,10 @@
 ---
-title: "business/ecommerce/drop-tease"
+title: "Business - Ecommerce Drop Tease"
 description: "Silent drop-tease ~5 s"
 tags: [workflows, generated, comfyui, business]
 ---
 
-# business/ecommerce/drop-tease
+# Business - Ecommerce Drop Tease
 
 **What's on this page**
 

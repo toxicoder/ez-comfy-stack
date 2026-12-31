@@ -1,10 +1,10 @@
 ---
-title: "video/silent/still-to-shot"
+title: "Video - Silent Still to Shot"
 description: "Wan 2.2 5B concat-safe I2V shot, 120 frames + last frame"
 tags: [workflows, generated, comfyui, video]
 ---
 
-# video/silent/still-to-shot
+# Video - Silent Still to Shot
 
 **What's on this page**
 

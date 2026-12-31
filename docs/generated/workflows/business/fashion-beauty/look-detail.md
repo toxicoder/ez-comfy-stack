@@ -1,10 +1,10 @@
 ---
-title: "business/fashion-beauty/look-detail"
+title: "Business - Fashion Beauty Look Detail"
 description: "Look detail 1:1"
 tags: [workflows, generated, comfyui, business]
 ---
 
-# business/fashion-beauty/look-detail
+# Business - Fashion Beauty Look Detail
 
 **What's on this page**
 

@@ -1,10 +1,10 @@
 ---
-title: "business/performance-ads/story-safe-ad"
+title: "Business - Performance Ads Story Safe Ad"
 description: "Story-safe ad still 9:16"
 tags: [workflows, generated, comfyui, business]
 ---
 
-# business/performance-ads/story-safe-ad
+# Business - Performance Ads Story Safe Ad
 
 **What's on this page**
 

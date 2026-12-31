@@ -1,10 +1,10 @@
 ---
-title: "film/switchyard/00-plate"
+title: "Film - Switchyard 00 Plate"
 description: "Klein identity plate for night freight yard Prompt enhance is **off** so authored text (recipe, script labels, ACE tags, or film shots) is encoded as written."
 tags: [workflows, generated, comfyui, film]
 ---
 
-# film/switchyard/00-plate
+# Film - Switchyard 00 Plate
 
 **What's on this page**
 

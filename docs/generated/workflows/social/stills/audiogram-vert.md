@@ -1,10 +1,10 @@
 ---
-title: "social/stills/audiogram-vert"
+title: "Social - Stills Audiogram Vert"
 description: "Audiogram background 9:16"
 tags: [workflows, generated, comfyui, social]
 ---
 
-# social/stills/audiogram-vert
+# Social - Stills Audiogram Vert
 
 **What's on this page**
 

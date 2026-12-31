@@ -1,10 +1,10 @@
 ---
-title: "business/events-wedding/program-cover"
+title: "Business - Events Wedding Program Cover"
 description: "Program cover 4:5"
 tags: [workflows, generated, comfyui, business]
 ---
 
-# business/events-wedding/program-cover
+# Business - Events Wedding Program Cover
 
 **What's on this page**
 

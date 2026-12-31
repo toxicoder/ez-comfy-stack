@@ -1,10 +1,10 @@
 ---
-title: "business/ecommerce/bundle-flatlay"
+title: "Business - Ecommerce Bundle Flatlay"
 description: "Bundle flatlay 1:1"
 tags: [workflows, generated, comfyui, business]
 ---
 
-# business/ecommerce/bundle-flatlay
+# Business - Ecommerce Bundle Flatlay
 
 **What's on this page**
 

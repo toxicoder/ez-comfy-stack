@@ -1,10 +1,10 @@
 ---
-title: "business/ecommerce/cart-upsell-bg"
+title: "Business - Ecommerce Cart Upsell Bg"
 description: "Cart upsell background 9:16"
 tags: [workflows, generated, comfyui, business]
 ---
 
-# business/ecommerce/cart-upsell-bg
+# Business - Ecommerce Cart Upsell Bg
 
 **What's on this page**
 

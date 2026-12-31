@@ -1,10 +1,10 @@
 ---
-title: "video/silent/still-to-video-5s"
+title: "Video - Silent Still to Video 5s"
 description: "Wan 2.2 5B silent I2V smoke, 121 frames @ 24 fps"
 tags: [workflows, generated, comfyui, video]
 ---
 
-# video/silent/still-to-video-5s
+# Video - Silent Still to Video 5s
 
 **What's on this page**
 

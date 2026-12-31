@@ -1,10 +1,10 @@
 ---
-title: "business/local-business/maps-cover"
+title: "Business - Local Business Maps Cover"
 description: "Local maps cover ~1.91:1"
 tags: [workflows, generated, comfyui, business]
 ---
 
-# business/local-business/maps-cover
+# Business - Local Business Maps Cover
 
 **What's on this page**
 

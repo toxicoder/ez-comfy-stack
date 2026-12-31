@@ -1,10 +1,10 @@
 ---
-title: "business/podcast-clips/clip-push-loop"
+title: "Business - Podcast Clips Clip Push Loop"
 description: "Silent clip-push loop"
 tags: [workflows, generated, comfyui, business]
 ---
 
-# business/podcast-clips/clip-push-loop
+# Business - Podcast Clips Clip Push Loop
 
 **What's on this page**
 

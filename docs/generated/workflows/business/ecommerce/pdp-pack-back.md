@@ -1,10 +1,10 @@
 ---
-title: "business/ecommerce/pdp-pack-back"
+title: "Business - Ecommerce Pdp Pack Back"
 description: "PDP pack-back still 1:1"
 tags: [workflows, generated, comfyui, business]
 ---
 
-# business/ecommerce/pdp-pack-back
+# Business - Ecommerce Pdp Pack Back
 
 **What's on this page**
 

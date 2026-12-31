@@ -1,10 +1,10 @@
 ---
-title: "social/silent/logo-sting"
+title: "Social - Silent Logo Sting"
 description: "Silent logo sting ~5 s Prompt enhance is **off** so authored text (recipe, script labels, ACE tags, or film shots) is encoded as written. Turn Enhance on only"
 tags: [workflows, generated, comfyui, social]
 ---
 
-# social/silent/logo-sting
+# Social - Silent Logo Sting
 
 **What's on this page**
 

@@ -1,10 +1,10 @@
 ---
-title: "social/stills/linkedin-article"
+title: "Social - Stills Linkedin Article"
 description: "LinkedIn article cover ~1.91:1"
 tags: [workflows, generated, comfyui, social]
 ---
 
-# social/stills/linkedin-article
+# Social - Stills Linkedin Article
 
 **What's on this page**
 

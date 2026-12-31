@@ -1,10 +1,10 @@
 ---
-title: "business/education/student-desk"
+title: "Business - Education Student Desk"
 description: "Student-desk still 16:9"
 tags: [workflows, generated, comfyui, business]
 ---
 
-# business/education/student-desk
+# Business - Education Student Desk
 
 **What's on this page**
 

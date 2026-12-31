@@ -1,10 +1,10 @@
 ---
-title: "business/podcast-clips/clip-wide"
+title: "Business - Podcast Clips Clip Wide"
 description: "Podcast clip still 16:9"
 tags: [workflows, generated, comfyui, business]
 ---
 
-# business/podcast-clips/clip-wide
+# Business - Podcast Clips Clip Wide
 
 **What's on this page**
 

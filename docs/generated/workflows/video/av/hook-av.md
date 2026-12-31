@@ -1,10 +1,10 @@
 ---
-title: "video/av/hook-av"
+title: "Video - AV Hook AV"
 description: "LTX-2.5 AV hook / cold open ~8s"
 tags: [workflows, generated, comfyui, video]
 ---
 
-# video/av/hook-av
+# Video - AV Hook AV
 
 **What's on this page**
 

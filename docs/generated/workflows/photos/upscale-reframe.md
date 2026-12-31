@@ -1,10 +1,10 @@
 ---
-title: "photos/upscale-reframe"
+title: "Photos - Upscale Reframe"
 description: "Klein 4B upscale and reframe of a loaded still. Format sets the target aspect, Upscale (default none) is lanczos on the finished PNG. Prefix ez_reframe."
 tags: [workflows, generated, comfyui, photos]
 ---
 
-# photos/upscale-reframe
+# Photos - Upscale Reframe
 
 **What's on this page**
 

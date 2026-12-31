@@ -1,10 +1,10 @@
 ---
-title: "film/switchyard/feature"
+title: "Film - Switchyard Feature"
 description: "One-click 90s print pass: 18 LTX 5.00s AV shots + stitch Prompt enhance is **off** so authored text (recipe, script labels, ACE tags, or film shots) is encode"
 tags: [workflows, generated, comfyui, film]
 ---
 
-# film/switchyard/feature
+# Film - Switchyard Feature
 
 **What's on this page**
 

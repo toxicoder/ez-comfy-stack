@@ -1,10 +1,10 @@
 ---
-title: "guides/guide-still"
+title: "Control guides - Guide Still"
 description: "Klein 4B edit of EZDCCLoadGuideStill first.png. Enhance on. 1280x704. Seed 42."
 tags: [workflows, generated, comfyui, guides]
 ---
 
-# guides/guide-still
+# Control guides - Guide Still
 
 **What's on this page**
 

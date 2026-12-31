@@ -1,10 +1,10 @@
 ---
-title: "business/fashion-beauty/nail-loop"
+title: "Business - Fashion Beauty Nail Loop"
 description: "Silent nail loop"
 tags: [workflows, generated, comfyui, business]
 ---
 
-# business/fashion-beauty/nail-loop
+# Business - Fashion Beauty Nail Loop
 
 **What's on this page**
 

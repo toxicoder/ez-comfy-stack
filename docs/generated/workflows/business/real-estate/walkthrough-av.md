@@ -1,10 +1,10 @@
 ---
-title: "business/real-estate/walkthrough-av"
+title: "Business - Real Estate Walkthrough AV"
 description: "Walkthrough AV ~5 s"
 tags: [workflows, generated, comfyui, business]
 ---
 
-# business/real-estate/walkthrough-av
+# Business - Real Estate Walkthrough AV
 
 **What's on this page**
 

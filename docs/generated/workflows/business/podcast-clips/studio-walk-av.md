@@ -1,10 +1,10 @@
 ---
-title: "business/podcast-clips/studio-walk-av"
+title: "Business - Podcast Clips Studio Walk AV"
 description: "Studio-walk AV ~5 s"
 tags: [workflows, generated, comfyui, business]
 ---
 
-# business/podcast-clips/studio-walk-av
+# Business - Podcast Clips Studio Walk AV
 
 **What's on this page**
 

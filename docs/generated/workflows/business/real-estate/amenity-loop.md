@@ -1,10 +1,10 @@
 ---
-title: "business/real-estate/amenity-loop"
+title: "Business - Real Estate Amenity Loop"
 description: "Silent amenity loop"
 tags: [workflows, generated, comfyui, business]
 ---
 
-# business/real-estate/amenity-loop
+# Business - Real Estate Amenity Loop
 
 **What's on this page**
 

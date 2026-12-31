@@ -1,10 +1,10 @@
 ---
-title: "business/fashion-beauty/campaign-hero"
+title: "Business - Fashion Beauty Campaign Hero"
 description: "Campaign hero 16:9"
 tags: [workflows, generated, comfyui, business]
 ---
 
-# business/fashion-beauty/campaign-hero
+# Business - Fashion Beauty Campaign Hero
 
 **What's on this page**
 

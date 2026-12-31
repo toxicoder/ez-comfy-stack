@@ -1,10 +1,10 @@
 ---
-title: "social/silent/instagram-story-loop"
+title: "Social - Silent Instagram Story Loop"
 description: "Silent Instagram Story loop 9:16 Prompt enhance is **off** so authored text (recipe, script labels, ACE tags, or film shots) is encoded as written. Turn Enhan"
 tags: [workflows, generated, comfyui, social]
 ---
 
-# social/silent/instagram-story-loop
+# Social - Silent Instagram Story Loop
 
 **What's on this page**
 

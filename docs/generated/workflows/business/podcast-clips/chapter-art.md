@@ -1,10 +1,10 @@
 ---
-title: "business/podcast-clips/chapter-art"
+title: "Business - Podcast Clips Chapter Art"
 description: "Chapter art 1:1"
 tags: [workflows, generated, comfyui, business]
 ---
 
-# business/podcast-clips/chapter-art
+# Business - Podcast Clips Chapter Art
 
 **What's on this page**
 

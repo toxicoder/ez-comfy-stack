@@ -1,10 +1,10 @@
 ---
-title: "social/stills/twitch-ending"
+title: "Social - Stills Twitch Ending"
 description: "Twitch stream-ending screen 16:9"
 tags: [workflows, generated, comfyui, social]
 ---
 
-# social/stills/twitch-ending
+# Social - Stills Twitch Ending
 
 **What's on this page**
 

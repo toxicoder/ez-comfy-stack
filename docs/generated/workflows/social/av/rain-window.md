@@ -1,10 +1,10 @@
 ---
-title: "social/av/rain-window"
+title: "Social - AV Rain Window"
 description: "Rain-on-glass AV ~8 s"
 tags: [workflows, generated, comfyui, social]
 ---
 
-# social/av/rain-window
+# Social - AV Rain Window
 
 **What's on this page**
 

@@ -1,10 +1,10 @@
 ---
-title: "labs/nvidia/infinicube"
+title: "Labs - Nvidia Infinicube"
 description: "InfiniCube (blocked-license) - Generates an unbounded voxel world with video and dynamic Gaussians for driving scenes. NVIDIA lab card: preflight, the verdict"
 tags: [workflows, generated, comfyui, labs]
 ---
 
-# labs/nvidia/infinicube
+# Labs - Nvidia Infinicube
 
 **What's on this page**
 

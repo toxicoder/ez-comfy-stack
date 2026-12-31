@@ -1,10 +1,10 @@
 ---
-title: "social/av/fashion-turn"
+title: "Social - AV Fashion Turn"
 description: "Fashion turn AV 9:16"
 tags: [workflows, generated, comfyui, social]
 ---
 
-# social/av/fashion-turn
+# Social - AV Fashion Turn
 
 **What's on this page**
 

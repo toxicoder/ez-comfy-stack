@@ -1,10 +1,10 @@
 ---
-title: "business/real-estate/listing-yard"
+title: "Business - Real Estate Listing Yard"
 description: "Silent listing-yard ~5 s"
 tags: [workflows, generated, comfyui, business]
 ---
 
-# business/real-estate/listing-yard
+# Business - Real Estate Listing Yard
 
 **What's on this page**
 

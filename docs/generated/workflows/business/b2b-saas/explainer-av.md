@@ -1,10 +1,10 @@
 ---
-title: "business/b2b-saas/explainer-av"
+title: "Business - B2B SaaS Explainer AV"
 description: "Explainer AV ~5 s"
 tags: [workflows, generated, comfyui, business]
 ---
 
-# business/b2b-saas/explainer-av
+# Business - B2B SaaS Explainer AV
 
 **What's on this page**
 

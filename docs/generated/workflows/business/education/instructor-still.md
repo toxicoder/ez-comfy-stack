@@ -1,10 +1,10 @@
 ---
-title: "business/education/instructor-still"
+title: "Business - Education Instructor Still"
 description: "Silent instructor motion ~5 s"
 tags: [workflows, generated, comfyui, business]
 ---
 
-# business/education/instructor-still
+# Business - Education Instructor Still
 
 **What's on this page**
 

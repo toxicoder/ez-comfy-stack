@@ -1,10 +1,10 @@
 ---
-title: "photos/identity-sheet"
+title: "Photos - Identity Sheet"
 description: "Klein 4B three-angle identity sheet 1280x704"
 tags: [workflows, generated, comfyui, photos]
 ---
 
-# photos/identity-sheet
+# Photos - Identity Sheet
 
 **What's on this page**
 

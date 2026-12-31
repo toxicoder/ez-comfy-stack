@@ -1,10 +1,10 @@
 ---
-title: "3d/blockout-mesh"
+title: "3D - Blockout Mesh"
 description: "Still pack plate to untextured TRELLIS.2 blockout mesh. No texture pass."
 tags: [workflows, generated, comfyui, 3d]
 ---
 
-# 3d/blockout-mesh
+# 3D - Blockout Mesh
 
 **What's on this page**
 

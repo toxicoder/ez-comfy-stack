@@ -1,10 +1,10 @@
 ---
-title: "social/av/travel-establishing"
+title: "Social - AV Travel Establishing"
 description: "Travel establishing AV ~8 s"
 tags: [workflows, generated, comfyui, social]
 ---
 
-# social/av/travel-establishing
+# Social - AV Travel Establishing
 
 **What's on this page**
 

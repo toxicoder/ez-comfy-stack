@@ -1,10 +1,10 @@
 ---
-title: "business/real-estate/open-house-bed"
+title: "Business - Real Estate Open House Bed"
 description: "Open-house bed ~1.91:1"
 tags: [workflows, generated, comfyui, business]
 ---
 
-# business/real-estate/open-house-bed
+# Business - Real Estate Open House Bed
 
 **What's on this page**
 

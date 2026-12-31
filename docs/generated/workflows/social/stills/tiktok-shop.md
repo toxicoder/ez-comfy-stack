@@ -1,10 +1,10 @@
 ---
-title: "social/stills/tiktok-shop"
+title: "Social - Stills Tiktok Shop"
 description: "TikTok Shop packshot 1:1"
 tags: [workflows, generated, comfyui, social]
 ---
 
-# social/stills/tiktok-shop
+# Social - Stills Tiktok Shop
 
 **What's on this page**
 

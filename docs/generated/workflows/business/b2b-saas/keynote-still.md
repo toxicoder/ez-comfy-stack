@@ -1,10 +1,10 @@
 ---
-title: "business/b2b-saas/keynote-still"
+title: "Business - B2B SaaS Keynote Still"
 description: "Keynote still 16:9"
 tags: [workflows, generated, comfyui, business]
 ---
 
-# business/b2b-saas/keynote-still
+# Business - B2B SaaS Keynote Still
 
 **What's on this page**
 

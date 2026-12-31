@@ -1,10 +1,10 @@
 ---
-title: "business/podcast-clips/talk-clip-av"
+title: "Business - Podcast Clips Talk Clip AV"
 description: "Talk-clip AV 9:16"
 tags: [workflows, generated, comfyui, business]
 ---
 
-# business/podcast-clips/talk-clip-av
+# Business - Podcast Clips Talk Clip AV
 
 **What's on this page**
 

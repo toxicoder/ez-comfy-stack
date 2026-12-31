@@ -1,10 +1,10 @@
 ---
-title: "guides/canny-hero"
+title: "Control guides - Canny Hero"
 description: "Klein 4B edit of DCC canny.png. Enhance on. 1280x704. Seed 42."
 tags: [workflows, generated, comfyui, guides]
 ---
 
-# guides/canny-hero
+# Control guides - Canny Hero
 
 **What's on this page**
 

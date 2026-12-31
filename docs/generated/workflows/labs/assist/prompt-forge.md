@@ -1,10 +1,10 @@
 ---
-title: "labs/assist/prompt-forge"
+title: "Labs - Assist Prompt Forge"
 description: "No-UNET Prompt Forge: shared prompt + Klein / Wan / LTX / Z-Image / LongCat / DreamX enhance preview"
 tags: [workflows, generated, comfyui, labs]
 ---
 
-# labs/assist/prompt-forge
+# Labs - Assist Prompt Forge
 
 **What's on this page**
 

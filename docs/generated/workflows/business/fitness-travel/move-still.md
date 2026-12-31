@@ -1,10 +1,10 @@
 ---
-title: "business/fitness-travel/move-still"
+title: "Business - Fitness Travel Move Still"
 description: "Move still 4:5"
 tags: [workflows, generated, comfyui, business]
 ---
 
-# business/fitness-travel/move-still
+# Business - Fitness Travel Move Still
 
 **What's on this page**
 

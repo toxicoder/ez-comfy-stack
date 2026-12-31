@@ -1,10 +1,10 @@
 ---
-title: "business/b2b-saas/office-wide"
+title: "Business - B2B SaaS Office Wide"
 description: "Silent office-wide ~5 s"
 tags: [workflows, generated, comfyui, business]
 ---
 
-# business/b2b-saas/office-wide
+# Business - B2B SaaS Office Wide
 
 **What's on this page**
 

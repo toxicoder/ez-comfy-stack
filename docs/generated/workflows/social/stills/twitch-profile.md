@@ -1,10 +1,10 @@
 ---
-title: "social/stills/twitch-profile"
+title: "Social - Stills Twitch Profile"
 description: "Twitch profile photo, circle-safe"
 tags: [workflows, generated, comfyui, social]
 ---
 
-# social/stills/twitch-profile
+# Social - Stills Twitch Profile
 
 **What's on this page**
 

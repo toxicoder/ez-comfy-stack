@@ -1,10 +1,10 @@
 ---
-title: "business/events-wedding/details-flatlay"
+title: "Business - Events Wedding Details Flatlay"
 description: "Details flatlay 1:1"
 tags: [workflows, generated, comfyui, business]
 ---
 
-# business/events-wedding/details-flatlay
+# Business - Events Wedding Details Flatlay
 
 **What's on this page**
 

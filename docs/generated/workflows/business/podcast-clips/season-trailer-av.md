@@ -1,10 +1,10 @@
 ---
-title: "business/podcast-clips/season-trailer-av"
+title: "Business - Podcast Clips Season Trailer AV"
 description: "Season-trailer AV 9:16"
 tags: [workflows, generated, comfyui, business]
 ---
 
-# business/podcast-clips/season-trailer-av
+# Business - Podcast Clips Season Trailer AV
 
 **What's on this page**
 

@@ -1,10 +1,10 @@
 ---
-title: "labs/assist/beat-sheet"
+title: "Labs - Assist Beat Sheet"
 description: "Script desk: logline, audio policy, 18 shot cards -> shot-sheet YAML"
 tags: [workflows, generated, comfyui, labs]
 ---
 
-# labs/assist/beat-sheet
+# Labs - Assist Beat Sheet
 
 **What's on this page**
 

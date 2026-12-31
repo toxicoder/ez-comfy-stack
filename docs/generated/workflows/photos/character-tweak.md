@@ -1,10 +1,10 @@
 ---
-title: "photos/character-tweak"
+title: "Photos - Character Tweak"
 description: "Klein 4B character edit. LoadImage ez_character_*.png. ReferenceLatent. Prefix ez_character_tweak."
 tags: [workflows, generated, comfyui, photos]
 ---
 
-# photos/character-tweak
+# Photos - Character Tweak
 
 **What's on this page**
 

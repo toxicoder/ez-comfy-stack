@@ -1,10 +1,10 @@
 ---
-title: "labs/nvidia/lyra-2"
+title: "Labs - Nvidia Lyra 2"
 description: "Project Lyra 2.0 (blocked-license) - Builds an explorable long-horizon 3D-consistent world from one image with a Wan-based video DiT. NVIDIA lab card: preflig"
 tags: [workflows, generated, comfyui, labs]
 ---
 
-# labs/nvidia/lyra-2
+# Labs - Nvidia Lyra 2
 
 **What's on this page**
 

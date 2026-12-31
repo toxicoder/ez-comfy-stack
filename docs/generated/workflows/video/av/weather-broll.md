@@ -1,10 +1,10 @@
 ---
-title: "video/av/weather-broll"
+title: "Video - AV Weather Broll"
 description: "LTX-2.5 weather B-roll AV ~8s"
 tags: [workflows, generated, comfyui, video]
 ---
 
-# video/av/weather-broll
+# Video - AV Weather Broll
 
 **What's on this page**
 

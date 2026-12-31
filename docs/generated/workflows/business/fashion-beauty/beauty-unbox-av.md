@@ -1,10 +1,10 @@
 ---
-title: "business/fashion-beauty/beauty-unbox-av"
+title: "Business - Fashion Beauty Beauty Unbox AV"
 description: "Beauty unbox AV 9:16"
 tags: [workflows, generated, comfyui, business]
 ---
 
-# business/fashion-beauty/beauty-unbox-av
+# Business - Fashion Beauty Beauty Unbox AV
 
 **What's on this page**
 

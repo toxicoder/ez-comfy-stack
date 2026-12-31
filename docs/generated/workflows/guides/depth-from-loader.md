@@ -1,10 +1,10 @@
 ---
-title: "guides/depth-from-loader"
+title: "Control guides - Depth from Loader"
 description: "LTX-2.5 IC-LoRA envelope from EZDCCLoadGuideStill + depth video path."
 tags: [workflows, generated, comfyui, guides]
 ---
 
-# guides/depth-from-loader
+# Control guides - Depth from Loader
 
 **What's on this page**
 

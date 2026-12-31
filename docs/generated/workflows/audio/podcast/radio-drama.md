@@ -1,10 +1,10 @@
 ---
-title: "audio/podcast/radio-drama"
+title: "Audio - Podcast Radio Drama"
 description: "US-safe radio drama: Kokoro cast + ACE-Step sting/bed; bumpers are separate apps Prompt enhance is **off** so authored text (recipe, script labels, ACE tags,"
 tags: [workflows, generated, comfyui, audio]
 ---
 
-# audio/podcast/radio-drama
+# Audio - Podcast Radio Drama
 
 **What's on this page**
 

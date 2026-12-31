@@ -1,10 +1,10 @@
 ---
-title: "business/local-business/class-in-session-av"
+title: "Business - Local Business Class in Session AV"
 description: "Class-in-session AV ~5 s"
 tags: [workflows, generated, comfyui, business]
 ---
 
-# business/local-business/class-in-session-av
+# Business - Local Business Class in Session AV
 
 **What's on this page**
 

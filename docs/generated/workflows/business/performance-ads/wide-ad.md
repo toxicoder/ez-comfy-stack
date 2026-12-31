@@ -1,10 +1,10 @@
 ---
-title: "business/performance-ads/wide-ad"
+title: "Business - Performance Ads Wide Ad"
 description: "Wide ad still ~1.91:1"
 tags: [workflows, generated, comfyui, business]
 ---
 
-# business/performance-ads/wide-ad
+# Business - Performance Ads Wide Ad
 
 **What's on this page**
 

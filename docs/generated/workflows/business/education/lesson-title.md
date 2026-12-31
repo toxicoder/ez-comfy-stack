@@ -1,10 +1,10 @@
 ---
-title: "business/education/lesson-title"
+title: "Business - Education Lesson Title"
 description: "Lesson title plate 16:9"
 tags: [workflows, generated, comfyui, business]
 ---
 
-# business/education/lesson-title
+# Business - Education Lesson Title
 
 **What's on this page**
 

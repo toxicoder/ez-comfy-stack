@@ -1,10 +1,10 @@
 ---
-title: "business/local-business/storefront-night"
+title: "Business - Local Business Storefront Night"
 description: "Storefront night still 16:9"
 tags: [workflows, generated, comfyui, business]
 ---
 
-# business/local-business/storefront-night
+# Business - Local Business Storefront Night
 
 **What's on this page**
 

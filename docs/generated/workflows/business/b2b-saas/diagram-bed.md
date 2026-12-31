@@ -1,10 +1,10 @@
 ---
-title: "business/b2b-saas/diagram-bed"
+title: "Business - B2B SaaS Diagram Bed"
 description: "Diagram bed 16:9"
 tags: [workflows, generated, comfyui, business]
 ---
 
-# business/b2b-saas/diagram-bed
+# Business - B2B SaaS Diagram Bed
 
 **What's on this page**
 

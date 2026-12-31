@@ -1,10 +1,10 @@
 ---
-title: "video/av/dialogue-8s"
+title: "Video - AV Dialogue 8s"
 description: "LTX-2.5 dialogue AV T2V, quoted speech, modality guidance Prompt enhance is **off** so authored text (recipe, script labels, ACE tags, or film shots) is encod"
 tags: [workflows, generated, comfyui, video]
 ---
 
-# video/av/dialogue-8s
+# Video - AV Dialogue 8s
 
 **What's on this page**
 

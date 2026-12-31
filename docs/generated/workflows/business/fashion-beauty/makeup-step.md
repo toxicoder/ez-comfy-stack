@@ -1,10 +1,10 @@
 ---
-title: "business/fashion-beauty/makeup-step"
+title: "Business - Fashion Beauty Makeup Step"
 description: "Silent makeup-step 9:16"
 tags: [workflows, generated, comfyui, business]
 ---
 
-# business/fashion-beauty/makeup-step
+# Business - Fashion Beauty Makeup Step
 
 **What's on this page**
 

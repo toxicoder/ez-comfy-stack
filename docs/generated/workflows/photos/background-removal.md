@@ -1,10 +1,10 @@
 ---
-title: "photos/background-removal"
+title: "Photos - Background Removal"
 description: "Isolate one character or object out of a photo for any other App to reuse. Seven backdrops, real alpha on transparent, one shared rung. No model stack."
 tags: [workflows, generated, comfyui, photos]
 ---
 
-# photos/background-removal
+# Photos - Background Removal
 
 **What's on this page**
 

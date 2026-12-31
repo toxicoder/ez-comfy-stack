@@ -1,10 +1,10 @@
 ---
-title: "business/events-wedding/table-bed"
+title: "Business - Events Wedding Table Bed"
 description: "Table bed 16:9"
 tags: [workflows, generated, comfyui, business]
 ---
 
-# business/events-wedding/table-bed
+# Business - Events Wedding Table Bed
 
 **What's on this page**
 

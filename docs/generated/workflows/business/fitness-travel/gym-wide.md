@@ -1,10 +1,10 @@
 ---
-title: "business/fitness-travel/gym-wide"
+title: "Business - Fitness Travel Gym Wide"
 description: "Gym wide still 16:9"
 tags: [workflows, generated, comfyui, business]
 ---
 
-# business/fitness-travel/gym-wide
+# Business - Fitness Travel Gym Wide
 
 **What's on this page**
 

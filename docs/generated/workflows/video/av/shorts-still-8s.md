@@ -1,10 +1,10 @@
 ---
-title: "video/av/shorts-still-8s"
+title: "Video - AV Shorts Still 8s"
 description: "LTX-2.5 vertical 9:16 AV I2V ~8s"
 tags: [workflows, generated, comfyui, video]
 ---
 
-# video/av/shorts-still-8s
+# Video - AV Shorts Still 8s
 
 **What's on this page**
 

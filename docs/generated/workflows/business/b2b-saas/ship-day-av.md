@@ -1,10 +1,10 @@
 ---
-title: "business/b2b-saas/ship-day-av"
+title: "Business - B2B SaaS Ship Day AV"
 description: "Ship-day AV ~5 s"
 tags: [workflows, generated, comfyui, business]
 ---
 
-# business/b2b-saas/ship-day-av
+# Business - B2B SaaS Ship Day AV
 
 **What's on this page**
 

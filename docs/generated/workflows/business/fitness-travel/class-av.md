@@ -1,10 +1,10 @@
 ---
-title: "business/fitness-travel/class-av"
+title: "Business - Fitness Travel Class AV"
 description: "Fitness class AV 9:16"
 tags: [workflows, generated, comfyui, business]
 ---
 
-# business/fitness-travel/class-av
+# Business - Fitness Travel Class AV
 
 **What's on this page**
 

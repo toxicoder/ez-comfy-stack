@@ -1,10 +1,10 @@
 ---
-title: "business/ecommerce/pdp-hand-scale"
+title: "Business - Ecommerce Pdp Hand Scale"
 description: "Silent hand-scale product motion ~5 s"
 tags: [workflows, generated, comfyui, business]
 ---
 
-# business/ecommerce/pdp-hand-scale
+# Business - Ecommerce Pdp Hand Scale
 
 **What's on this page**
 
