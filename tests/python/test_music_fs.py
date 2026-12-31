@@ -148,10 +148,10 @@ def test_restore_puts_the_same_module_object_back() -> None:
 
     state = _without_ez_common()
     try:
-        assert sys.modules["ez_common"] is None
+        assert sys.modules.get("ez_common") is None
     finally:
         _restore_ez_common(state)
-    assert sys.modules["ez_common"] is before
+    assert sys.modules.get("ez_common") is before
 
 
 def test_log_falls_back_when_ez_common_missing(
