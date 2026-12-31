@@ -55,6 +55,7 @@ import {
 import { REPO_ROOT, loadExtension, makeGraph } from "./harness.mjs";
 
 const PANEL_JS = path.join(REPO_ROOT, "custom_nodes", "ez_feedback", "js", "ez_feedback_panel.js");
+const CHROME_JS = path.join(REPO_ROOT, "custom_nodes", "ez_feedback", "js", "ez_feedback.js");
 
 const CONFIG_ROUTE = "/ez_feedback/config";
 const SUBMIT_ROUTE = "/ez_feedback/submit";
@@ -281,6 +282,40 @@ function classesOf(el) {
 }
 
 /**
+ * Does `el` match one entry of a comma-separated selector list?
+ *
+ * Only the two forms the chrome asks for are matched - an attribute selector
+ * and a class selector - so a selector this file does not model cannot pass.
+ * @param {object} el Candidate element.
+ * @param {string} selector Selector list, e.g. the chrome's DIALOG_SELECTOR.
+ * @returns {boolean} True when one entry matches.
+ */
+function matchesSelector(el, selector) {
+  if (!el) {
+    return false;
+  }
+  return String(selector)
+    .split(",")
+    .map((part) => part.trim())
+    .filter(Boolean)
+    .some((part) => {
+      if (part.startsWith("[") && part.endsWith("]")) {
+        const inner = part.slice(1, -1);
+        const eq = inner.indexOf("=");
+        if (eq < 0) {
+          return inner in el.attrs;
+        }
+        const value = inner.slice(eq + 1).replace(/^["']|["']$/g, "");
+        return String(el.attrs[inner.slice(0, eq)] ?? "") === value;
+      }
+      if (part.startsWith(".")) {
+        return classesOf(el).includes(part.slice(1));
+      }
+      return el.tagName === part;
+    });
+}
+
+/**
  * Take a node out of whatever parent holds it.
  *
  * The real DOM's appendChild moves a node rather than copying it, and the App
@@ -309,6 +344,7 @@ function detach(node) {
 function makeElement(tag) {
   const el = {
     tagName: tag,
+    nodeType: 1,
     children: [],
     parent: null,
     attrs: {},
@@ -396,6 +432,16 @@ function makeElement(tag) {
     addEventListener(type, handler) {
       (el.listeners[type] = el.listeners[type] || []).push(handler);
     },
+    closest(selector) {
+      let node = el;
+      while (node) {
+        if (matchesSelector(node, selector)) {
+          return node;
+        }
+        node = node.parent;
+      }
+      return null;
+    },
     click() {
       (el.listeners.click || []).forEach((handler) => handler({ type: "click" }));
     },
@@ -412,6 +458,21 @@ function makeElement(tag) {
     configurable: true,
     get() {
       return el.parent;
+    },
+  });
+  // The load-error scan drops a node that left the page, so connectivity has to
+  // mean what it means in the browser: reachable from the live body.
+  Object.defineProperty(el, "isConnected", {
+    configurable: true,
+    get() {
+      let node = el;
+      while (node) {
+        if (node.tagName === "body") {
+          return true;
+        }
+        node = node.parent;
+      }
+      return false;
     },
   });
   // textContent mirrors what the panel does with it: a set is the node's own
@@ -527,6 +588,9 @@ function makePage() {
         return null;
       }
       return every(body).find((node) => node && node.attrs["data-testid"] === "linear-widgets") || null;
+    },
+    querySelectorAll(sel) {
+      return every(body).filter((node) => matchesSelector(node, sel));
     },
   };
 }
@@ -1311,6 +1375,124 @@ describe("ez_feedback panel in App Mode", () => {
       assert.equal(observers.length, cycle + 1, `cycle ${cycle}: one watcher armed per cycle`);
       assert.equal(countById(doc, APP_LAUNCH_ID), 1, `cycle ${cycle}: one launcher`);
       assert.equal(countById(doc, APP_PANE_ID), 1, `cycle ${cycle}: one pane`);
+    }
+  });
+});
+
+/** The abort text the frontend prints; mirrors the chrome's constant. */
+const LOAD_ABORT_TEXT = "Loading aborted due to error reloading workflow data";
+
+/** Wait past the chrome's debounced modal scan. */
+async function settleScan() {
+  await new Promise((resolve) => setTimeout(resolve, 320));
+}
+
+/** The "Report this error" button inside `host`, or null when it has none. */
+function loadFiler(host) {
+  return findAll(host, (node) => node.attrs && node.attrs["data-ez-fb-load-filer"] === "1")[0] || null;
+}
+
+/**
+ * Mount the real header chrome against the real frontend stub and a fake page.
+ * @param {object} core The object published as `window.EzFeedback`.
+ * @returns {Promise<object>} `{app, core, doc, ext, observers}`.
+ */
+async function mountChrome(core) {
+  const doc = makePage();
+  Object.defineProperty(globalThis, "document", { configurable: true, value: doc });
+  Object.defineProperty(globalThis, "window", { configurable: true, value: globalThis });
+  globalThis.EzFeedback = core;
+  const observers = watchMutations();
+  const { ext, app } = await loadExtension(CHROME_JS, "ez.feedback.chrome");
+  await ext.setup();
+  return { app, core, doc, ext, observers };
+}
+
+describe("ez_feedback chrome load-error filer", () => {
+  test("a modal filled after its node is inserted still gets the filer", async () => {
+    const { doc, observers } = await mountChrome(fakeCore());
+    const modal = makeElement("div");
+    modal.className = "comfy-modal";
+    const label = doc.createTextNode("");
+    modal.appendChild(label);
+    doc.body.appendChild(modal);
+
+    observers[0].callback([{ addedNodes: [modal] }]);
+    await settleScan();
+    assert.equal(loadFiler(modal), null, "an empty modal is not an abort modal");
+
+    // The frontend fills the modal through its text node, which mutates without
+    // adding a node. The scan had already dropped this host on the first pass.
+    label.textContent = LOAD_ABORT_TEXT + " graph.json is missing a node.";
+    observers[0].callback([{ type: "characterData", target: label }]);
+    await settleScan();
+    assert.ok(loadFiler(modal), "a modal filled late is still caught");
+  });
+
+  test("a modal no dialog selector names is caught when its text lands late", async () => {
+    const { doc, observers } = await mountChrome(fakeCore());
+    const modal = makeElement("div");
+    doc.body.appendChild(modal);
+
+    observers[0].callback([{ addedNodes: [modal] }]);
+    await settleScan();
+    assert.equal(loadFiler(modal), null, "no abort text yet");
+
+    modal.textContent = LOAD_ABORT_TEXT + " the workflow points at a missing node.";
+    observers[0].callback([{ type: "characterData", target: modal }]);
+    await settleScan();
+    assert.ok(loadFiler(modal), "the host the scan falls back to still gets the button");
+  });
+
+  test("a late-filled modal still files through the core on click", async () => {
+    const core = fakeCore();
+    const { doc, observers } = await mountChrome(core);
+    const modal = makeElement("div");
+    modal.className = "comfy-dialog";
+    doc.body.appendChild(modal);
+
+    observers[0].callback([{ addedNodes: [modal] }]);
+    await settleScan();
+    modal.textContent = LOAD_ABORT_TEXT + " graph.json is missing a node.";
+    observers[0].callback([{ type: "characterData", target: modal }]);
+    await settleScan();
+
+    const filer = loadFiler(modal);
+    assert.ok(filer, "the button is in the modal");
+    filer.click();
+
+    assert.equal(core.reports.length, 1);
+    assert.equal(core.reports[0].surface, "load-error");
+    assert.ok(core.reports[0].summary.includes("graph.json"), core.reports[0].summary);
+  });
+
+  test("the bar hands off to the issues URL the core publishes", async () => {
+    const opened = [];
+    const original = globalThis.open;
+    globalThis.open = (url) => {
+      opened.push(String(url));
+      return null;
+    };
+    try {
+      // A core with no openReport is the degraded core: the bar must still hand
+      // off, and it hands off to the URL the core names rather than a copy.
+      const core = fakeCore({
+        openReport: undefined,
+        ISSUES_NEW: "https://github.com/example/renamed/issues/new",
+      });
+      const { doc } = await mountChrome(core);
+      const bug = findAll(doc.body, (node) => node.attrs["data-ez-fb-kind"] === "bug")[0];
+      assert.ok(bug, "the bar rendered its bug button");
+      bug.click();
+
+      assert.equal(opened.length, 1);
+      assert.ok(
+        opened[0].startsWith("https://github.com/example/renamed/issues/new?"),
+        `handoff used ${opened[0]}`,
+      );
+      assert.ok(opened[0].includes("labels=bug"), opened[0]);
+    } finally {
+      globalThis.open = original;
     }
   });
 });

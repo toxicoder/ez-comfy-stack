@@ -110,10 +110,18 @@ const DETAIL_MAX = 1000;
 const SUMMARY_MAX = 120;
 const MODAL_TEXT_MAX = 2000;
 const LOAD_SCAN_MS = 250;
+// A modal can be inserted before its text lands, so the scan keeps the hosts it
+// saw and re-checks them. The ladder is bounded: it stops once a modal is
+// caught, and only a real DOM mutation re-arms it after that.
+const LOAD_SCAN_RETRY_MS = 1500;
+const LOAD_SCAN_RETRY_MAX = 3;
+const LOAD_CANDIDATE_MAX = 8;
 const LOAD_FILER_LABEL = "Report this error";
 const LOAD_FILER_ATTR = "ezFbLoadFiler";
 const LOAD_ABORT_TEXT = "Loading aborted due to error reloading workflow data";
 const DIALOG_SELECTOR = '[role="dialog"], .comfy-modal, .comfy-dialog, .p-dialog';
+const GITHUB_URL = "https://github.com";
+const FALLBACK_REPO = "toxicoder/ez-comfy-stack";
 const ERROR_KEYS = [
   "prompt_id",
   "node_id",
@@ -128,6 +136,23 @@ const ERROR_KEYS = [
  */
 function core() {
   return (typeof window !== "undefined" && window.EzFeedback) || null;
+}
+
+/**
+ * The new-issue URL both report buttons hand off to.
+ *
+ * The core owns it (`ISSUES_NEW` in `ez_feedback_core.js`), so a repo rename or
+ * a moved issue template moves every report path at once. `FALLBACK_REPO` is
+ * the one literal this file keeps and only for the branch where that module
+ * never loaded: this file may not import it (the pack ships one import), and
+ * with no core on the page nothing else can name the repo. A stale tab beats a
+ * button that does nothing.
+ * @returns {string} New-issue URL, without a query string.
+ */
+function issuesBaseUrl() {
+  const fb = core();
+  const shared = fb && typeof fb.ISSUES_NEW === "string" ? fb.ISSUES_NEW : "";
+  return shared || GITHUB_URL + "/" + FALLBACK_REPO + "/issues/new";
 }
 
 /**
@@ -211,8 +236,12 @@ let systemFacts = {};
 let lastFailure = null;
 let lastLoadFailure = null;
 let loadScanTimer = 0;
+let loadScanRetryTimer = 0;
+let loadScanTries = 0;
 let loadGraphWrapped = false;
 const pendingLoadNodes = [];
+// Modals the scan saw before their text landed, re-checked on every later scan.
+const loadCandidates = [];
 
 /**
  * Pick the torch / CUDA / GPU / OS facts a report should carry.
@@ -601,18 +630,44 @@ function injectLoadFiler(host) {
 }
 
 /**
+ * Keep a modal the scan reached before its text landed.
+ *
+ * The frontend fills an abort modal after it inserts the node, so a host that
+ * carries no abort text yet is not a miss: it is a candidate. The list is
+ * capped, and the oldest host leaves first.
+ * @param {Element} host The modal element to re-check.
+ * @returns {void}
+ */
+function rememberLoadCandidate(host) {
+  if (!host || loadCandidates.indexOf(host) >= 0) {
+    return;
+  }
+  if (loadCandidates.length >= LOAD_CANDIDATE_MAX) {
+    loadCandidates.shift();
+  }
+  loadCandidates.push(host);
+}
+
+/**
  * Find every load-abort modal and offer the filer once on each.
  *
  * Mutation records give the added nodes; the dialog sweep also catches a modal
- * that was already in the DOM when this extension mounted.
+ * that was already in the DOM when this extension mounted. A host that carried
+ * no abort text on the first pass stays a candidate, so a modal whose text
+ * arrives late is still caught by the next pass.
  * @returns {void}
  */
 function scanLoadErrors() {
   try {
     const hosts = new Set();
     pendingLoadNodes.splice(0, pendingLoadNodes.length).forEach((node) => {
-      if (node.isConnected && carriesLoadAbort(node)) {
+      if (!node.isConnected) {
+        return;
+      }
+      if (carriesLoadAbort(node)) {
         hosts.add(loadErrorHost(node));
+      } else {
+        rememberLoadCandidate(loadErrorHost(node));
       }
     });
     Array.prototype.forEach.call(document.querySelectorAll(DIALOG_SELECTOR), (modal) => {
@@ -620,10 +675,43 @@ function scanLoadErrors() {
         hosts.add(modal);
       }
     });
+    for (let i = loadCandidates.length - 1; i >= 0; i -= 1) {
+      const host = loadCandidates[i];
+      // A host that left the page or was caught by the sweep stops being owed a
+      // pass, so the list drains and the reschedule below goes quiet.
+      if (!host.isConnected || hosts.has(host)) {
+        loadCandidates.splice(i, 1);
+      } else if (carriesLoadAbort(host)) {
+        loadCandidates.splice(i, 1);
+        hosts.add(host);
+      }
+    }
     hosts.forEach((host) => injectLoadFiler(host));
+    rescheduleLoadScan();
   } catch (_err) {
     // Report chrome never breaks the frontend's own DOM pass.
   }
+}
+
+/**
+ * Re-sweep while a modal is still waiting for its text, then stop.
+ *
+ * The ladder is the bounded half of the fix: a modal that never mutates again
+ * still gets a few passes, and once every candidate is caught the budget goes
+ * back to zero so the next abort modal gets its own.
+ * @returns {void}
+ */
+function rescheduleLoadScan() {
+  if (!loadCandidates.length) {
+    loadScanTries = 0;
+    return;
+  }
+  if (loadScanTries >= LOAD_SCAN_RETRY_MAX) {
+    return;
+  }
+  loadScanTries += 1;
+  window.clearTimeout(loadScanRetryTimer);
+  loadScanRetryTimer = window.setTimeout(scanLoadErrors, LOAD_SCAN_RETRY_MS);
 }
 
 /**
@@ -651,7 +739,9 @@ function noteAddedNodes(records) {
       }
     });
   });
-  if (pendingLoadNodes.length) {
+  // A late fill mutates a node the scan already saw, so a pending candidate is
+  // worth a pass even when this burst added nothing of its own.
+  if (pendingLoadNodes.length || loadCandidates.length) {
     scheduleLoadScan();
   }
 }
@@ -712,7 +802,7 @@ function makeReportButton(label, kind) {
       title: clip((kind === "enhancement" ? "Feature request" : "Bug report") + " from " + (rel || surface), 140),
       labels: kind === "enhancement" ? "enhancement" : "bug",
     });
-    window.open("https://github.com/toxicoder/ez-comfy-stack/issues/new?" + params.toString(), "_blank", "noopener");
+    window.open(issuesBaseUrl() + "?" + params.toString(), "_blank", "noopener");
   });
   return node;
 }
@@ -789,7 +879,9 @@ app.registerExtension({
       }
       noteAddedNodes(records);
     });
-    observer.observe(document.body, { childList: true, subtree: true });
+    // characterData as well as childList: a modal filled through a text node
+    // mutates without adding one, and that fill is what the filer waits for.
+    observer.observe(document.body, { childList: true, subtree: true, characterData: true });
     scanLoadErrors();
     if (client && typeof client.addEventListener === "function") {
       client.addEventListener("execution_error", (event) => {
