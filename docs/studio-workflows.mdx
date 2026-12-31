@@ -17,6 +17,7 @@ and how to word the prompt lives on [Prompting](prompting.md).
 - **Choose a graph** - the need-to-lane decision, then the filename
 - **Catalogs by job family** - the six graph catalogs, one table family each
 - **Where the graphs live** - the `_lab/<lane>/` tree after `start`, plus `_user/`
+- **Duplicate-looking graphs are intentional** - the structural census, and why every group is kept
 - **Labs (Lane A)** - the no-UNET desks and the NVIDIA lab tier cards
 - **Shared lab-graph rules** - outputs, seeds, occupancy, sizes, and Queue rules
 - **Notes on every lab graph** - the on-canvas Note, MP4 output, the reference pair, optional A14B
@@ -179,6 +180,29 @@ user/default/workflows/
 ```
 
 Reusable printer blocks live in the node library after start (`custom_nodes/ez_studio_blocks/subgraphs/`): **klein-t2i-backbone**, **wan-i2v-5s**, **ltx-av-8s**, **ltx-film-shot**. Drop them from the subgraph menu instead of copy-pasting chains.
+
+---
+
+## Duplicate-looking graphs are intentional
+
+A structural census of the 722 committed graphs under `workflows/_lab/` groups
+them by node-type multiset plus link count, ignoring prompts, widget values,
+and node ids. That grouping finds **25 groups** whose wiring is identical,
+holding **672** of the 722 graphs, and the largest spans **137** files, 135 of
+them album tracks under `audio/albums/`. The census is a one-off measurement,
+so the counts are a snapshot of this tree rather than a standing tool output.
+
+The census measures structure, not intent, so **every group is kept**. Identical
+wiring is not an identical job: all 672 files differ, and what differs is the
+prompt and the widget values, which is the point of an album track or a business
+SKU. The album and film lanes are also laid out **per graph directory** - an
+album resolves to `workflows/_lab/audio/albums/<artist>/<album>/`, and a film
+ships `workflows/_lab/film/<slug>/` with `00-plate.json` beside its print pass
+([Short films](shorts.md)) - so collapsing two graphs would break the directory
+a tool walks.
+
+A future collapse would need an **editorial** pass that decides which graphs a
+studio wants, not a structural one. Do not read the census as a dedupe list.
 
 ---
 

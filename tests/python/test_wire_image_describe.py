@@ -8,11 +8,15 @@ from typing import Any
 
 ROOT = Path(__file__).resolve().parents[2]
 PY = ROOT / "tests" / "python"
+CUSTOM = ROOT / "custom_nodes"
 if str(PY) not in sys.path:
     sys.path.insert(0, str(PY))
+if str(CUSTOM) not in sys.path:
+    sys.path.insert(0, str(CUSTOM))
 
 from _wire_describe_ref import describe_needs_source  # noqa: E402
 from _wire_image_describe import describe_in_scope, wire_image_describe  # noqa: E402
+from ez_prompt_enhance.nodes import EZImageDescribe  # noqa: E402
 
 
 def _drop_node(graph: dict[str, Any], node_id: int) -> None:
@@ -227,3 +231,28 @@ def test_a_repurposed_producer_is_not_left_behind_the_toggle() -> None:
     )
     assert producer.get("type") == "EZOptionalImage"
 
+
+def test_enable_is_an_off_stage_the_operator_can_switch_on() -> None:
+    """The graph ships the captioner dark, with a visible On/Off to raise it."""
+    graph = _graph()
+    assert wire_image_describe(graph) is True
+    desc = _describe(graph)
+    spec = EZImageDescribe.INPUT_TYPES()
+    flag = spec["required"]["enable"]
+
+    assert desc["widgets_values"] == [False]
+    assert flag[0] == "BOOLEAN"
+    assert flag[1]["default"] is False
+    assert desc["widgets_values"][0] == flag[1]["default"]
+    assert flag[1]["label_on"] and flag[1]["label_off"]
+    assert flag[1]["label_on"] != flag[1]["label_off"]
+
+    inputs = {str(item["name"]): item for item in desc["inputs"]}
+    assert set(inputs) == set(spec["required"]) | set(spec["optional"])
+    assert inputs["enable"]["type"] == flag[0]
+    assert inputs["enable"]["widget"] == {"name": "enable"}
+    assert inputs["enable"]["link"] is None
+    assert inputs["image"]["type"] == spec["optional"]["image"][0] == "IMAGE"
+    names = [str(out["name"]) for out in desc["outputs"]]
+    assert names == list(EZImageDescribe.RETURN_NAMES)
+    assert desc["outputs"][0]["type"] == EZImageDescribe.RETURN_TYPES[0] == "STRING"

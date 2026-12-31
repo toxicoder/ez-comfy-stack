@@ -17,11 +17,13 @@ from _lab_paths import cached_lab_graph_rows, lab_json  # noqa: E402
 from _wire_format import (  # noqa: E402
     FORMAT_BLURB,
     FORMAT_SCOPE,
+    RETIRED_BLURBS,
     STILL_FORMAT_TYPE,
     STILL_SCOPE,
     VIDEO_FORMAT_TYPE,
     VIDEO_SCOPE,
     align_size_mode,
+    ensure_format_note,
     ensure_format_widgets,
     format_kind,
     graph_still_sources,
@@ -320,3 +322,60 @@ def test_the_shipped_catalog_authors_an_honest_size_mode() -> None:
         if isinstance(graph, dict) and align_size_mode(copy.deepcopy(graph))
     ]
     assert outstanding == []
+
+
+def _blurb_paragraph(text: str) -> str:
+    """The one paragraph of a stored note that carries the Format sentence."""
+    hits = [part.strip() for part in text.split("\n\n") if FORMAT_BLURB in part]
+    assert len(hits) == 1, f"expected one Format paragraph, found {len(hits)}"
+    return hits[0]
+
+
+def _note_texts(graph: dict[str, Any]) -> list[str]:
+    """Stored text of every canvas Note row that carries a widget value."""
+    texts: list[str] = []
+    for node in graph["nodes"]:
+        if node.get("type") != "Note":
+            continue
+        values = node.get("widgets_values") or []
+        if values:
+            texts.append(str(values[0]))
+    return texts
+
+
+def test_one_note_string_feeds_the_canvas_note_and_the_lab_note() -> None:
+    """Both copies of the operator note carry the one Format sentence."""
+    assert RETIRED_BLURBS, "the retired-spelling ladder is expected to be non-empty"
+    graph: dict[str, Any] = {
+        "id": "photos/still-draft",
+        "extra": {"lab_note": "## still-draft\n\nKlein 4B first run.\n"},
+        "nodes": [
+            {
+                "id": 1,
+                "type": "Note",
+                "widgets_values": ["## still-draft\n\nWan lane, same seed.\n"],
+            },
+            {"id": 2, "type": "Note", "widgets_values": [RETIRED_BLURBS[0]]},
+            {"id": 3, "type": "SaveImage", "widgets_values": ["ez_still_draft"]},
+        ],
+    }
+
+    ensure_format_note(graph)
+
+    lab_note = str(graph["extra"]["lab_note"])
+    assert FORMAT_BLURB in lab_note, "extra.lab_note lost the Format sentence"
+    assert lab_note.count(FORMAT_BLURB) == 1
+    assert _blurb_paragraph(lab_note) == FORMAT_BLURB
+    texts = _note_texts(graph)
+    assert len(texts) == 2
+    for index, text in enumerate(texts):
+        assert text.count(FORMAT_BLURB) == 1, f"Note {index} lost the Format sentence"
+        assert _blurb_paragraph(text) == _blurb_paragraph(lab_note), (
+            f"Note {index} drifted from extra.lab_note"
+        )
+    assert graph["nodes"][2]["widgets_values"] == ["ez_still_draft"]
+
+    ensure_format_note(graph)
+
+    assert str(graph["extra"]["lab_note"]) == lab_note
+    assert _note_texts(graph) == texts
