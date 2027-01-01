@@ -146,6 +146,22 @@ teardown() {
   [[ ! -e "${MODELS_DIR}/comfy/diffusion_models/wav2vec2_large_english_fp16.safetensors" ]]
 }
 
+@test "download-wan a14b links lightx2v LoRAs under loras" {
+  run bash -c "MODELS_DIR=\"${MODELS_DIR}\" LAB_MOCK_HF_DOWNLOAD=1 bash \"${DW}\" run --tier a14b"
+  [ "${status}" -eq 0 ]
+  # still-to-video-a14b loads both through LoraLoaderModelOnly, which ComfyUI
+  # resolves from models/loras; a diffusion_models link there is unfindable.
+  [[ -L "${MODELS_DIR}/comfy/loras/wan2.2_i2v_lightx2v_4steps_lora_v1_high_noise.safetensors" ]]
+  [[ -L "${MODELS_DIR}/comfy/loras/wan2.2_i2v_lightx2v_4steps_lora_v1_low_noise.safetensors" ]]
+  [[ ! -e "${MODELS_DIR}/comfy/diffusion_models/wan2.2_i2v_lightx2v_4steps_lora_v1_high_noise.safetensors" ]]
+  [[ ! -e "${MODELS_DIR}/comfy/diffusion_models/wan2.2_i2v_lightx2v_4steps_lora_v1_low_noise.safetensors" ]]
+  # The same tier's weights, VAE and text encoder keep their own folders.
+  [[ -L "${MODELS_DIR}/comfy/diffusion_models/wan2.2_i2v_high_noise_14B_fp8_scaled.safetensors" ]]
+  [[ -L "${MODELS_DIR}/comfy/diffusion_models/wan2.2_i2v_low_noise_14B_fp8_scaled.safetensors" ]]
+  [[ -L "${MODELS_DIR}/comfy/vae/wan_2.1_vae.safetensors" ]]
+  [[ -L "${MODELS_DIR}/comfy/text_encoders/umt5_xxl_fp8_e4m3fn_scaled.safetensors" ]]
+}
+
 @test "download-wan cleanup keep selective" {
   local tdir extra
   tdir="$(tier_dir 5b)"

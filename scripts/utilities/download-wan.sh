@@ -374,11 +374,15 @@ link_into_comfy() {
     case "${rel}" in
       text_encoders/* | */text_encoders/*) dest_sub="text_encoders" ;;
       vae/* | */vae/*) dest_sub="vae" ;;
+      loras/* | */loras/*) dest_sub="loras" ;;
       diffusion_models/* | */diffusion_models/*) dest_sub="diffusion_models" ;;
       audio_encoders/* | */audio_encoders/*) dest_sub="audio_encoders" ;;
       *)
         case "${base}" in
           *text_projection* | *text_encoder* | *gemma*) dest_sub="text_encoders" ;;
+          # Before *vae*: a LoRA named after the VAE it was trained on is still a
+          # LoRA, and ComfyUI resolves LoraLoaderModelOnly from models/loras only.
+          *lora*) dest_sub="loras" ;;
           *vae* | *audio*) dest_sub="vae" ;;
           *) dest_sub="diffusion_models" ;;
         esac

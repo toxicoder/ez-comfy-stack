@@ -299,7 +299,10 @@ packs:
       - umt5_xxl_fp8_e4m3fn_scaled.safetensors
   # Wan 2.2 I2V A14B (opt-in, Apache 2.0): both 14B noise experts and the two
   # lightx2v 4-step LoRAs the a14b tier fetches, plus the wan_2.1_vae and umt5
-  # companions from that same repo which the wan-vace and wan-ti2v-5b rows name.
+  # companions from that same repo. umt5 is the shared Wan text encoder the
+  # wan-ti2v-5b row names; the wan-vace row does not fetch it, so the vace-join
+  # graph reads the umt5 an earlier Wan tier already linked into
+  # comfy/text_encoders.
   wan-i2v-a14b:
     default: false
     min_gb: 20
