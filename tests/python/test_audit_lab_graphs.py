@@ -8,9 +8,15 @@ lab_description against the shipped ids, so these tests pin both directions.
 
 from __future__ import annotations
 
+import json
+from pathlib import Path
 from typing import Any
 
+import pytest
+
 from _audit_lab_graphs import (
+    BANNED_LOADER,
+    audit_lab_graphs,
     note_reference_violations,
     shipped_graph_ids,
 )
@@ -69,3 +75,42 @@ def test_every_shipped_note_reference_resolves() -> None:
     for rel, _path, data in cached_lab_graph_rows():
         for problem in note_reference_violations(data, shipped):
             raise AssertionError(f"{rel}: {problem}")
+
+
+# MoGe upstream (microsoft/moge-2-vitl-normal) is CC BY-NC-SA 4.0; the
+# Comfy-Org repack is tagged MIT, and a repack tag does not override upstream.
+MOGE_GRAPH: dict[str, Any] = {
+    "id": "moge-normal",
+    "nodes": [
+        {
+            "id": 1,
+            "type": "UNETLoader",
+            "widgets_values": ["moge_vitl_normal.safetensors", "default"],
+        }
+    ],
+    "extra": {"lab_note": "", "lab_description": ""},
+}
+
+
+def _lab_tree(tmp_path: Path, graph: dict[str, Any]) -> Path:
+    """A lab root holding ``graph`` plus filler: the auditor wants 8 graphs."""
+    lab = tmp_path / "workflows" / "_lab" / "3d"
+    lab.mkdir(parents=True)
+    for stem in ("depth-a", "depth-b", "depth-c", "depth-d", "depth-e", "depth-f", "depth-g"):
+        filler: dict[str, Any] = {"id": stem, "nodes": [], "extra": {}}
+        (lab / f"{stem}.json").write_text(json.dumps(filler), encoding="utf-8")
+    (lab / f"{graph['id']}.json").write_text(json.dumps(graph), encoding="utf-8")
+    return lab
+
+
+def test_the_moge_needles_are_banned_in_loaders() -> None:
+    """Both spellings are refused, so a repack tag cannot smuggle the pin in."""
+    for needle in ("moge_", "MoGe"):
+        assert needle in BANNED_LOADER, needle
+
+
+def test_a_graph_pinning_a_moge_weight_is_refused(tmp_path: Path) -> None:
+    """A NC weight as a loader pin is a refusal, not a note."""
+    lab = _lab_tree(tmp_path, MOGE_GRAPH)
+    with pytest.raises(SystemExit, match=r"pinned banned loader 'moge_'"):
+        audit_lab_graphs(lab)

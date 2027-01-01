@@ -59,11 +59,13 @@ teardown() {
   # Arete-27B is a 54.7 GB text model with no GGUF and no media lane;
   # MiniMax-H3 is US-excluded for weights and outputs. Both stay in the
   # fail-closed refuse lane. NVIDIA research models moved out of it into the
-  # research lane, so they must not appear here.
-  run grep -E '^  - (Arete-27B|MiniMax-H3|Inria-3DGS|DA3-LARGE|Pixal3D-as-default)$' "${REPO_ROOT}/config/model-manifest.yaml"
+  # research lane, so they must not appear here. MoGe is CC BY-NC-SA 4.0
+  # upstream; the Comfy-Org repack MIT tag does not override that.
+  run grep -E '^  - (Arete-27B|MiniMax-H3|Inria-3DGS|DA3-LARGE|Pixal3D-as-default|MoGe)$' "${REPO_ROOT}/config/model-manifest.yaml"
   [ "${status}" -eq 0 ]
   [[ "${output}" == *"Arete-27B"* ]]
   [[ "${output}" == *"MiniMax-H3"* ]]
+  [[ "${output}" == *"MoGe"* ]]
   [[ "${output}" != *"Lyra"* ]]
   run models_default_keep_set
   [ "${status}" -eq 0 ]

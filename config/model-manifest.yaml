@@ -19,6 +19,10 @@ refuse:
   - Pixal3D-as-default
   # Arete-27B: 54.7 GB text-only BF16 with no GGUF; the llm lane is CPU GGUF.
   - Arete-27B
+  # MoGe: upstream microsoft/moge-2-vitl-normal is CC BY-NC-SA 4.0. The
+  # Comfy-Org/MoGe repack is tagged MIT, and a repack tag does not override
+  # the upstream license.
+  - MoGe
 # Research lane: NVIDIA models the operator may keep on disk and run locally for
 # experimentation. Every row states the governing license and what the operator
 # may do with the outputs; tests/python/test_model_manifest.py fails a row whose

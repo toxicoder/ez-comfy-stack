@@ -18,6 +18,7 @@ Policy: US-based casual creators (YouTube, client shorts, ads under a small LLC)
 | Wan 2.2 Fun InP A14B | alibaba-pai/Wan2.2-Fun-A14B-InP | Apache 2.0 | Yes | Yes | none | Apache NOTICE if you redistribute weights | No extra ban beyond Apache | No |
 | SeedVR2-3B | ByteDance-Seed/SeedVR2-3B | Apache 2.0 | Yes | Yes | none | Apache NOTICE if you redistribute weights | No extra ban beyond Apache | No |
 | TRELLIS.2 native | Comfy-Org/TRELLIS.2 | MIT | Yes | Yes | none | MIT NOTICE | No extra ban beyond MIT. No nvdiffrast/nvdiffrec | No |
+| Pixal3D native ComfyUI pack | Comfy-Org/Pixal3D | MIT | Yes | Yes | none | MIT NOTICE if you redistribute weights | No extra ban beyond MIT. Weights are MIT, and the upstream research repo TencentARC/Pixal3D is MIT too, but `Pixal3D-as-default` stays banned and the nvdiffrast ban stands | No |
 | DINOv3 ViT-L (TRELLIS companion) | Comfy-Org/TRELLIS.2 (clip_vision) | DINOv3 License | Yes | Yes if you comply with the DINOv3 license | none | DINOv3 LICENSE with the pack | card | No |
 | DA3-BASE | depth-anything/DA3-BASE | Apache 2.0 | Yes | Yes | none | Apache NOTICE if you redistribute weights | No extra ban beyond Apache | No |
 | DeepLabV3 ResNet50 person mask | pytorch/vision (deeplabv3_resnet50 COCO-with-VOC) | BSD-3 | Yes | Yes | none | BSD NOTICE if you redistribute weights | No extra ban beyond BSD | No |
@@ -26,9 +27,9 @@ Policy: US-based casual creators (YouTube, client shorts, ads under a small LLC)
 | Wan 2.2 S2V 14B | Wan-AI/Wan2.2-S2V-14B | Apache 2.0 | Yes | Yes | none | Apache NOTICE if you redistribute weights | No extra ban beyond Apache | No |
 | SuperSplat | playcanvas/supersplat | MIT | Yes | Yes | none | MIT | Host static viewer. Not in Dockerfile | No |
 | UMT5-XXL text encoder (Wan companion) | Comfy-Org/Wan_2.2_ComfyUI_Repackaged | Apache 2.0 | Yes | Yes | none | Apache NOTICE if you redistribute weights | No extra ban beyond Apache | Yes |
-| LTX-2.5 distilled INT8-convrot | Lightricks/LTX-2.5 | LTX Community License | Yes | Yes if company under cap | $10M COMPANY annual revenue (affiliates count) | disclose AI-generated media; do not strip provenance | Yes - do not distill into a competing model | Yes |
-| LTX-2.5 IC-LoRA Union Control | Lightricks/LTX-2.3-22b-IC-LoRA-Union-Control | LTX Community License | Yes | Yes if company under cap | $10M COMPANY annual revenue (affiliates count) | disclose AI-generated media; do not strip provenance | Yes - do not distill into a competing model. Distilled-only. Official 2.5 graph widgets `ltx-2.3-22b-ic-lora-union-control-ref0.5.safetensors`. Refuse 19B Union. | No |
-| LTX-2.3 distilled FP8 | Kijai/LTX2.3_comfy | LTX Community License | Yes | Yes if company under cap | $10M COMPANY annual revenue (affiliates count) | disclose AI-generated media; do not strip provenance | Yes - do not distill into a competing model | No |
+| LTX-2.5 distilled INT8-convrot | Lightricks/LTX-2.5 | LTX-2.x Community License (dated 2026-08-11, amended 2026-11-11) | Yes | Yes if company under cap | $10M COMPANY annual revenue (affiliates count) | disclose AI-generated media; do not strip provenance; never remove, disable, alter, or circumvent watermarking, metadata, or provenance disclosures | Yes - do not distill into a competing model. Commercial use only: no training or fine-tuning of any other machine learning model on the output (Attachment A item 18), and no use in any product, service, or application that directly competes with Lightricks' commercial products without a separate commercial license (Attachment A item 20) | Yes |
+| LTX-2.5 IC-LoRA Union Control | Lightricks/LTX-2.3-22b-IC-LoRA-Union-Control | LTX-2.x Community License (dated 2026-08-11, amended 2026-11-11) | Yes | Yes if company under cap | $10M COMPANY annual revenue (affiliates count) | disclose AI-generated media; do not strip provenance; never remove, disable, alter, or circumvent watermarking, metadata, or provenance disclosures | Yes - do not distill into a competing model. Distilled-only. Official 2.5 graph widgets `ltx-2.3-22b-ic-lora-union-control-ref0.5.safetensors`. Refuse 19B Union. Commercial use only: no training or fine-tuning of any other machine learning model on the output (Attachment A item 18), and no competing Lightricks product without a separate commercial license (Attachment A item 20) | No |
+| LTX-2.3 distilled FP8 | Kijai/LTX2.3_comfy | LTX-2.x Community License (dated 2026-08-11, amended 2026-11-11) | Yes | Yes if company under cap | $10M COMPANY annual revenue (affiliates count) | disclose AI-generated media; do not strip provenance; never remove, disable, alter, or circumvent watermarking, metadata, or provenance disclosures | Yes - do not distill into a competing model. Commercial use only: no training or fine-tuning of any other machine learning model on the output (Attachment A item 18), and no use in any product, service, or application that directly competes with Lightricks' commercial products without a separate commercial license (Attachment A item 20) | No |
 | FLUX.2 Klein 9B | black-forest-labs/FLUX.2-klein-9b-fp8 | FLUX Non-Commercial | Yes (non-commercial only) | No | paid BFL commercial license | card | card | No |
 | FLUX.2 Klein 9B base FP8 | black-forest-labs/FLUX.2-klein-base-9b-fp8 | FLUX Non-Commercial | Yes (non-commercial only) | No | paid BFL commercial license | card | card | No |
 | FLUX.2 Klein 9B NVFP4 | black-forest-labs/FLUX.2-klein-9b-nvfp4 | FLUX Non-Commercial | Yes (non-commercial only) | No | paid BFL commercial license | card | card | No |
@@ -55,7 +56,7 @@ Policy: US-based casual creators (YouTube, client shorts, ads under a small LLC)
 | LongCat-Video | meituan-longcat/LongCat-Video | MIT | Yes | Yes | none | MIT | No extra ban beyond MIT. No NCCL | No |
 | DreamX-Creator 1.0 | GD-ML/DreamX-Creator | Apache 2.0 | Yes | Yes | none | Apache NOTICE if you redistribute weights | No extra ban beyond Apache. Not DreamX-World | No |
 | Qwen3-4B-Instruct-2507 Q4_K_M GGUF | unsloth/Qwen3-4B-Instruct-2507-GGUF | Apache 2.0 | Yes | Yes | none | Apache NOTICE if you redistribute weights | No extra ban beyond Apache | Yes |
-| Qwen2.5-VL-3B-Instruct Q4_K_M GGUF | ggml-org/Qwen2.5-VL-3B-Instruct-GGUF | Apache 2.0 | Yes | Yes | none | Apache NOTICE if you redistribute weights | No extra ban beyond Apache | No |
+| Qwen2.5-VL-3B-Instruct Q4_K_M GGUF | ggml-org/Qwen2.5-VL-3B-Instruct-GGUF (repack of upstream Qwen/Qwen2.5-VL-3B-Instruct) | Qwen RESEARCH LICENSE AGREEMENT (release 2024-09-19), the upstream license; the repack tag `apache-2.0` does not override it | Yes (research and personal use only) | No | paid Qwen commercial license, by separate request to Alibaba Cloud | ship the Qwen RESEARCH LICENSE AGREEMENT with the weights | none stated - the non-commercial grant is the binding limit | No |
 | Qwen3.6-35B-A3B UD-Q4_K_XL GGUF | unsloth/Qwen3.6-35B-A3B-MTP-GGUF | Apache 2.0 | Yes | Yes | none | Apache NOTICE if you redistribute weights | No extra ban beyond Apache | No |
 | Qwen3.8-Flash-Next FP4 (editing agent sidecar, opt-in host recipe) | nvidia/Qwen3.8-Flash-Next-FP4-Local | NVIDIA Open Model License (base: Qwen Community License 1.0) | Yes (card: commercial use OK) | Yes per card | none per card | follow card | card | No |
 | TensorFold engine (agent sidecar runtime, opt-in host checkout) | github.com/ashhart/TensorFold | Apache 2.0 | Yes | Yes | none | Apache NOTICE | No extra ban beyond Apache | No |
@@ -68,7 +69,7 @@ Policy: US-based casual creators (YouTube, client shorts, ads under a small LLC)
 | Qwen3-TTS 0.6B | Qwen/Qwen3-TTS-12Hz-0.6B-Base | Apache 2.0 | Yes | Yes | none | Apache NOTICE if you redistribute weights | No extra ban beyond Apache | No |
 | faster-whisper large-v3 | Systran/faster-whisper-large-v3 | MIT | Yes | Yes | none | MIT | No extra ban beyond MIT | No |
 | Silero VAD | snakers4/silero-vad | MIT | Yes | Yes | none | MIT | No extra ban beyond MIT | No |
-| ArtiFixer 1.3B (nvidia-lab tier, opt-in host job) | nvidia/ArtiFixer | NVIDIA Open Model License | Yes | Yes | none | follow card | none stated | No |
+| ArtiFixer 1.3B (nvidia-lab tier, opt-in host job) | nvidia/ArtiFixer | NVIDIA One-Way Noncommercial License (card: research and development only) | Yes (research and personal use only) | No | n/a - no commercial grant stated for the checkpoint | follow card; keep the license text with the weights | none stated - the non-commercial grant is the binding limit | No |
 | GEN3C Cosmos 7B (nvidia-lab tier, opt-in host job) | nvidia/GEN3C-Cosmos-7B | NVIDIA Open Model License | Yes | Yes | none | follow card | none stated | No |
 | Lyra 1.x adapters (nvidia-lab tier, opt-in host job) | nvidia/Lyra | NVIDIA Open Model License | Yes | Yes | none | follow card | none stated | No |
 | Lyra 2.0 | nvidia/Lyra-2.0 | NVIDIA Internal Scientific Research and Development Model License | No - bars deployment and production use | No | n/a | n/a | n/a | No |
@@ -96,7 +97,7 @@ Policy: US-based casual creators (YouTube, client shorts, ads under a small LLC)
 | Cosmos-Drive-Dreams (research lane, opt-in) | nvidia/Cosmos-Drive-Dreams | Apache-2.0 code; Cosmos checkpoints carry their own NVIDIA terms - confirm before use | Yes (confirm the Cosmos card first) | No - confirm the Cosmos card before you monetize | confirm per the Cosmos card | follow the Cosmos card | confirm per the Cosmos card | No |
 | DVLT (research lane, opt-in) | nvidia/dvlt | NVIDIA License (non-commercial) on the checkpoint - the repo Apache-2.0 grant excludes the weights | Yes (research and personal use only) | No | n/a - no commercial grant stated for the checkpoint | follow card; keep the license text with the weights | none stated - the non-commercial grant is the binding limit | No |
 
-NVIDIA research-lane footnote: `3DGRUT` (`nv-tlabs/3dgrut`) ships no checkpoint - it trains per scene under plain Apache-2.0, so it gets this footnote rather than a table row. The ten rows above marked `(research lane, opt-in)` (ArtiFixer, Fixer, Lyra-1, Lyra-2.0, PixelUMM, GEN3C, LuxDiT, InfiniCube, Cosmos-Drive-Dreams, DVLT) are **research-lane only**: never fetched by `download-models`, never keep-set protected, never pinned in a promoted workflow. The operator pulls them by hand for local experimentation, evaluation, and learning the tech. The promoted catalog that remains is Klein 4B stills, Wan 2.2 silent motion, LTX-2.5 AV, TRELLIS.2, and TripoSplat. Most of the lane is non-commercial, so its output stays off monetized YouTube, ads, and client work. Per-model terms, and why the rest of the NVIDIA set is declined outright: [Declined integrations](docs/reference/declined-integrations.md). Not legal advice.
+NVIDIA research-lane footnote: `3DGRUT` (`nv-tlabs/3dgrut`) ships no checkpoint - it trains per scene under plain Apache-2.0, so it gets this footnote rather than a table row. The ten rows above marked `(research lane, opt-in)` (ArtiFixer, Fixer, Lyra-1, Lyra-2.0, PixelUMM, GEN3C, LuxDiT, InfiniCube, Cosmos-Drive-Dreams, DVLT) are **research-lane only**: never fetched by `download-models`, never keep-set protected, never pinned in a promoted workflow. The operator pulls them by hand for local experimentation, evaluation, and learning the tech. The promoted catalog that remains is Klein 4B stills, Wan 2.2 silent motion, LTX-2.5 AV, TRELLIS.2, and TripoSplat. Most of the lane is non-commercial, so its output stays off monetized YouTube, ads, and client work. The lane is **not NVIDIA-only**: the `research:` lane holds research-licensed models generally, and the `Qwen2.5-VL-3B-Instruct Q4_K_M GGUF` row above is the non-NVIDIA example, because upstream `Qwen/Qwen2.5-VL-3B-Instruct` is the Qwen RESEARCH LICENSE AGREEMENT. That scope change moves nothing else: the lane stays opt-in experimentation and never a promoted graph pin. Per-model terms, and why the rest of the NVIDIA set is declined outright: [Declined integrations](docs/reference/declined-integrations.md). Not legal advice.
 
 TRELLIS.2 footnote: download `Comfy-Org/TRELLIS.2` (`trellis_2_int8_convrot` + shape/texture VAEs + `dino_v3_vit_l`). Original research weights: microsoft/TRELLIS.2. Companion encoder DINOv3 (Meta custom license, commercial-friendly) is not a default download - it ships inside opt-in `download-3d --tier trellis2`. Native TRELLIS Comfy basenames such as `trellis_2_int8_convrot` are opt-in via `download-3d` only - do not treat them as `download-models`.
 
@@ -119,6 +120,24 @@ TRELLIS.2 footnote: download `Comfy-Org/TRELLIS.2` (`trellis_2_int8_convrot` + s
 - DreamX-World (Creator 1.0 Apache only)
 - Wav2Lip OSS
 - LTX-2 19B IC-LoRA Union Control (`Lightricks/LTX-2-19b-IC-LoRA-Union-Control`)
+
+## License traps
+
+Two traps recur in this catalog.
+
+- **A repack tag is not the upstream license.** `ggml-org/Qwen2.5-VL-3B-Instruct-GGUF` is tagged `apache-2.0` while upstream `Qwen/Qwen2.5-VL-3B-Instruct` carries `license_name: qwen-research`, and the `Comfy-Org/MoGe` repack is tagged MIT while upstream `microsoft/moge-2-vitl-normal` is CC BY-NC-SA 4.0. Both are live examples: read the upstream card, not the repack tag.
+- **Companion encoders carry their own terms.** DINOv3 and SAM are not covered by the license of the model that consumes them. Clear each encoder's own license before you monetize the output of the model it feeds.
+
+## Keep-out (models this stack will not carry)
+
+Declined on license grounds, not on quality. Do not download them, and do not pin them in a lab graph.
+
+- **MoGe** - upstream `microsoft/moge-2-vitl-normal` is CC BY-NC-SA 4.0. The repack `Comfy-Org/MoGe` is tagged MIT, which does not override the upstream license.
+- **UltraTex 9B** (`3d_ultratex_texture_3d_model`) - built on non-commercial FLUX.2 Klein 9B, and the core `UltraTexConditioning` node targets 9B.
+- **Kiwi-Edit** - the code is MIT, but the weights card states no license, the model is built on Qwen2.5-VL-3B, and the ComfyUI port has no license.
+- **`image_tatami_t2mat`** - pulls MiniMax H3 image weights. Use `image_tatami_i2mat` only.
+- **PrismAudio** - MIT tag, but the card limits it to research.
+- **FoleyStream** - Apache tag, but it is derived from HunyuanVideo-Foley and needs its weights.
 
 ## Default `download-models` pack
 

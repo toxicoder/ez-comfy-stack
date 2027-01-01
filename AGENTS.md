@@ -1,7 +1,7 @@
 # ez-comfy-stack
 
 Single-Spark ComfyUI Compose demo. US-safe local studio. Not a cluster product.
-Do not add K3s, a dashboard, multi-node NCCL, or extra model families.
+Do not add K3s, a dashboard, or multi-node NCCL. New model families enter only through an opt-in pack that carries a license row.
 
 Style: [docs/project-conventions.md](docs/project-conventions.md).
 Shell: [Google Shell Style Guide](https://google.github.io/styleguide/shellguide.html)
@@ -116,7 +116,7 @@ Do not weaken, and state impact if you touch any of:
 - download-limit clear-on-exit for wrap
 
 `download-limit auto` = 85% of measured Mbps. Occupancy is XOR: one heavy GPU job.
-Models stay US-safe: Klein 4B stills, Wan 2.2 silent motion, LTX-2.5 distilled AV.
+Models stay US-safe: Klein 4B stills, Wan 2.2 silent motion, LTX-2.5 distilled AV, plus any family the repo ships an opt-in pack and a license row for.
 Do not pin MiniMax, Seedance, or other non-catalog models in promoted workflows.
 
 Promote a live graph with `bazelisk run //:manage -- promote-workflow` into

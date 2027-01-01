@@ -97,7 +97,11 @@ REQUIRED_SNIPPETS = (
     "Lightricks/LTX-2.3-22b-IC-LoRA-Union-Control",
     "ltx-2.3-22b-ic-lora-union-control-ref0.5.safetensors",
     "Distilled-only",
-    "LTX Community License",
+    "LTX-2.x Community License",
+    "amended 2026-11-11",
+    "watermarking, metadata, or provenance disclosures",
+    "Attachment A item 18",
+    "Attachment A item 20",
     "$10M COMPANY annual revenue",
     "LTX-2.3 distilled FP8",
     "FLUX.2 Klein 9B",
@@ -133,6 +137,12 @@ REQUIRED_SNIPPETS = (
     "unsloth/Qwen3-4B-Instruct-2507-GGUF",
     "Qwen2.5-VL-3B-Instruct Q4_K_M GGUF",
     "ggml-org/Qwen2.5-VL-3B-Instruct-GGUF",
+    "Qwen/Qwen2.5-VL-3B-Instruct",
+    "release 2024-09-19",
+    "does not override",
+    "Pixal3D native ComfyUI pack",
+    "Comfy-Org/Pixal3D",
+    "TencentARC/Pixal3D",
     "Kokoro-82M",
     "hexgrad/Kokoro-82M",
     "ACE-Step 1.5",
@@ -184,6 +194,24 @@ REQUIRED_SNIPPETS = (
     "nvidia/Cosmos-Drive-Dreams",
     "nvidia/dvlt",
     "Not legal advice",
+    # Research lane scope: research-licensed models generally, not only NVIDIA's.
+    "research-licensed models generally",
+    "not NVIDIA-only",
+    # License traps and the keep-out list.
+    "## License traps",
+    "license_name: qwen-research",
+    "DINOv3 and SAM",
+    "## Keep-out",
+    "microsoft/moge-2-vitl-normal",
+    "Comfy-Org/MoGe",
+    "3d_ultratex_texture_3d_model",
+    "UltraTexConditioning",
+    "Kiwi-Edit",
+    "image_tatami_t2mat",
+    "image_tatami_i2mat",
+    "PrismAudio",
+    "FoleyStream",
+    "HunyuanVideo-Foley",
 )
 
 # Default-pack rows must say Yes in the last column of their table line.
@@ -201,6 +229,7 @@ DEFAULT_NO_MODELS = (
     "Wan 2.2 Fun InP A14B",
     "SeedVR2-3B",
     "TRELLIS.2 native",
+    "Pixal3D native ComfyUI pack",
     "DINOv3 ViT-L (TRELLIS companion)",
     "DA3-BASE",
     "Wan 2.1 VACE 1.3B",
@@ -326,18 +355,40 @@ def test_default_download_yes_no_flags() -> None:
             by_model[cells[0]] = cells[8]
         for name in DEFAULT_YES_MODELS:
             assert name in by_model, f"{path.name} missing row {name!r}"
-            assert by_model[name] == "Yes", f"{path.name} {name!r} default={by_model[name]!r}"
+            assert by_model[name] == "Yes", (
+                f"{path.name} {name!r} default={by_model[name]!r}"
+            )
         for name in DEFAULT_NO_MODELS:
             assert name in by_model, f"{path.name} missing row {name!r}"
-            assert by_model[name] == "No", f"{path.name} {name!r} default={by_model[name]!r}"
+            assert by_model[name] == "No", (
+                f"{path.name} {name!r} default={by_model[name]!r}"
+            )
 
 
 def test_ltx_is_not_called_apache() -> None:
     for path in (LICENSE_ROOT, LICENSE_DOCS):
         for row in _table_rows(_read(path)):
             if "LTX-2.5" in row or "LTX-2.3" in row:
-                assert "Apache 2.0" not in row, f"{path.name} must not call LTX Apache: {row}"
-                assert "LTX Community License" in row
+                assert "Apache 2.0" not in row, (
+                    f"{path.name} must not call LTX Apache: {row}"
+                )
+                assert "LTX-2.x Community License" in row
+
+
+def test_ltx_rows_carry_the_amendment_and_both_new_bars() -> None:
+    """Every LTX row names the amendment date, the watermark bar, and both Attachment A bars."""
+    for path in (LICENSE_ROOT, LICENSE_DOCS):
+        rows = [
+            row
+            for row in _table_rows(_read(path))
+            if "Lightricks/LTX" in row or "Kijai/LTX2.3_comfy" in row
+        ]
+        assert len(rows) == 3, f"{path.name} expected three LTX rows"
+        for row in rows:
+            assert "amended 2026-11-11" in row, row
+            assert "watermarking, metadata, or provenance disclosures" in row, row
+            assert "Attachment A item 18" in row, row
+            assert "Attachment A item 20" in row, row
 
 
 def test_klein_9b_not_youtube_ok() -> None:
@@ -458,14 +509,18 @@ def test_nvidia_research_rows_exist_and_are_never_defaults() -> None:
         rows = _research_rows(_read(path))
         for name in RESEARCH_LANE_MODELS:
             assert name in rows, f"{path.name} missing research row {name!r}"
-            assert rows[name][8] == "No", f"{path.name} research row {name!r} must not be a default"
+            assert rows[name][8] == "No", (
+                f"{path.name} research row {name!r} must not be a default"
+            )
 
 
 def test_nvidia_research_rows_state_the_governing_license() -> None:
     for path in (LICENSE_ROOT, LICENSE_DOCS):
         rows = _research_rows(_read(path))
         for name, license_name in RESEARCH_LANE_LICENSES.items():
-            assert license_name in rows[name][2], f"{path.name} {name!r} license={rows[name][2]!r}"
+            assert license_name in rows[name][2], (
+                f"{path.name} {name!r} license={rows[name][2]!r}"
+            )
 
 
 def test_nvidia_research_noncommercial_rows_bar_monetized_output() -> None:
@@ -493,7 +548,10 @@ def test_lyra_2_is_internal_rd_only() -> None:
         cells = _research_rows(_read(path))["Lyra-2.0"]
         assert cells[3] == "Yes (non-production internal R&D only)", cells
         assert cells[4] == "No", cells
-        assert cells[7] == "no deployment, no redistribution, no works for sale or distribution", cells
+        assert (
+            cells[7]
+            == "no deployment, no redistribution, no works for sale or distribution"
+        ), cells
 
 
 def test_infinicube_and_cosmos_drive_dreams_are_confirm_before_use() -> None:
@@ -502,7 +560,9 @@ def test_infinicube_and_cosmos_drive_dreams_are_confirm_before_use() -> None:
         infinicube = rows["InfiniCube"]
         assert "Waymo Open Dataset derivative" in infinicube[2], infinicube
         assert infinicube[4].startswith("No"), infinicube
-        assert "commercial use of the weights is prohibited" in infinicube[4], infinicube
+        assert "commercial use of the weights is prohibited" in infinicube[4], (
+            infinicube
+        )
         cosmos = rows["Cosmos-Drive-Dreams"]
         assert "Apache-2.0 code" in cosmos[2], cosmos
         assert "confirm before use" in cosmos[2], cosmos
@@ -522,7 +582,8 @@ def test_research_lane_footnote_names_the_promoted_catalog() -> None:
             "never pinned in a promoted workflow" in text
         ), path
         assert (
-            "Klein 4B stills, Wan 2.2 silent motion, LTX-2.5 AV, TRELLIS.2, and TripoSplat" in text
+            "Klein 4B stills, Wan 2.2 silent motion, LTX-2.5 AV, TRELLIS.2, and TripoSplat"
+            in text
         ), path
 
 
@@ -534,3 +595,76 @@ def test_docs_research_bucket_links_the_declined_list() -> None:
     lower = text.lower()
     assert "local experimentation" in lower, LICENSE_DOCS
     assert "not legal advice" in lower, LICENSE_DOCS
+
+
+def test_research_lane_scope_is_not_nvidia_only() -> None:
+    """The research lane holds research-licensed models generally; Qwen2.5-VL-3B is the example."""
+    for path in (LICENSE_ROOT, LICENSE_DOCS):
+        text = _read(path)
+        assert "research-licensed models generally" in text, path
+        assert "not NVIDIA-only" in text, path
+        assert "Qwen2.5-VL-3B" in text, path
+        assert "never a promoted graph pin" in text, path
+
+
+def test_qwen25_vl_gguf_row_states_the_upstream_research_license() -> None:
+    """The GGUF repack row is governed by the Qwen research license, not the repack tag."""
+    for path in (LICENSE_ROOT, LICENSE_DOCS):
+        rows = [row for row in _table_rows(_read(path)) if "Qwen2.5-VL-3B" in row]
+        assert len(rows) == 1, f"{path.name} expected one Qwen2.5-VL-3B row"
+        cells = [c.strip() for c in rows[0].strip("|").split("|")]
+        assert cells[2].startswith("Qwen RESEARCH LICENSE AGREEMENT"), cells
+        assert "does not override" in cells[2], cells
+        assert cells[4] == "No", cells
+        assert cells[8] == "No", cells
+
+
+def test_both_artifixer_rows_are_noncommercial() -> None:
+    """The two ArtiFixer rows agree: One-Way Noncommercial, and no monetized output."""
+    for path in (LICENSE_ROOT, LICENSE_DOCS):
+        rows = []
+        for row in _table_rows(_read(path)):
+            cells = [c.strip() for c in row.strip("|").split("|")]
+            if len(cells) == 9 and cells[1] == "nvidia/ArtiFixer":
+                rows.append(cells)
+        assert len(rows) == 2, f"{path.name} expected two ArtiFixer rows"
+        for cells in rows:
+            assert "NVIDIA One-Way Noncommercial License" in cells[2], cells
+            assert cells[4] == "No", cells
+            assert cells[8] == "No", cells
+
+
+def test_pixal3d_row_is_mit_and_never_the_default() -> None:
+    """The Pixal3D pack row is MIT, is never a default, and the default ban survives."""
+    for path in (LICENSE_ROOT, LICENSE_DOCS):
+        rows = []
+        for row in _table_rows(_read(path)):
+            cells = [c.strip() for c in row.strip("|").split("|")]
+            if len(cells) == 9 and cells[0].startswith("Pixal3D"):
+                rows.append(cells)
+        assert len(rows) == 1, f"{path.name} expected one Pixal3D row"
+        assert rows[0][1] == "Comfy-Org/Pixal3D", rows
+        assert rows[0][2] == "MIT", rows
+        assert rows[0][8] == "No", rows
+        assert "Pixal3D-as-default" in _read(path), path
+
+
+def test_keep_out_and_traps_sections_are_in_both_files() -> None:
+    """Both files carry the keep-out list and the two license traps."""
+    keep_out = (
+        "MoGe",
+        "UltraTex 9B",
+        "Kiwi-Edit",
+        "image_tatami_t2mat",
+        "PrismAudio",
+        "FoleyStream",
+    )
+    traps = ("license_name: qwen-research", "DINOv3 and SAM")
+    for path in (LICENSE_ROOT, LICENSE_DOCS):
+        text = _read(path)
+        assert "## License traps" in text, path
+        assert "## Keep-out" in text, path
+        for name in keep_out:
+            assert name in text, f"{path.name} missing keep-out {name!r}"
+        for trap in traps:
+            assert trap in text, f"{path.name} missing trap {trap!r}"
