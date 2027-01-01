@@ -84,6 +84,7 @@ filegroup(
         "python/_build_studio_blocks.py",
         "python/_build_trellis_workflow.py",
         "python/_build_upreframe.py",
+        "python/_build_wan_vace_join.py",
         "python/_creator_pack3.py",
         "python/_docs_paths.py",
         "python/_enhance_schema.py",
