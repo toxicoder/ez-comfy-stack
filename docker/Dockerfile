@@ -124,11 +124,15 @@ ARG COMFYUI_NUNCHAKU_NODE_REF=v1.2.1
 ARG COMFYUI_VHS_REF=
 ARG COMFYUI_MAGCACHE_REF=47bdd2aca97e568087c4e92d2d2f0426bdce7a37
 ARG COMFYUI_LTX_DIRECTOR_REF=a3c809c8b593a74c2ddcd6c1f83ad85ebebe3c64
+# License gate for the GPL pack phase_nodes clones. Off by default: a baked pack
+# lands in /opt/comfy-prebuilt and reaches a fresh volume on first seed.
+ARG LAB_ENABLE_LTX_DIRECTOR=0
 ENV COMFYUI_MANAGER_REF=${COMFYUI_MANAGER_REF} \
     COMFYUI_NUNCHAKU_NODE_REF=${COMFYUI_NUNCHAKU_NODE_REF} \
     COMFYUI_VHS_REF=${COMFYUI_VHS_REF} \
     COMFYUI_MAGCACHE_REF=${COMFYUI_MAGCACHE_REF} \
-    COMFYUI_LTX_DIRECTOR_REF=${COMFYUI_LTX_DIRECTOR_REF}
+    COMFYUI_LTX_DIRECTOR_REF=${COMFYUI_LTX_DIRECTOR_REF} \
+    LAB_ENABLE_LTX_DIRECTOR=${LAB_ENABLE_LTX_DIRECTOR}
 
 RUN --mount=type=cache,target=/root/.cache/pip \
     --mount=type=bind,source=install-comfy/core.sh,target=/opt/ez-comfy/install-comfy/core.sh \

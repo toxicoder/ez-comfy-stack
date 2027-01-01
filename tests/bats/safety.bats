@@ -359,6 +359,28 @@ if missing:
   [ "${ref_count}" -ge 2 ]
 }
 
+@test "LTX Director license gate stays off by default on every path" {
+  local compose="${REPO_ROOT}/docker/docker-compose.yml"
+  local dockerfile="${REPO_ROOT}/docker/Dockerfile"
+
+  # phase_nodes reads the flag at image build time and in the container, so the
+  # key must sit inside build.args: AND inside environment:. Grepping the whole
+  # file would stay green with the key in only one of the two blocks.
+  run sed -n '/^    build:/,/^    image:/p' "${compose}"
+  [ "$status" -eq 0 ]
+  [[ ${output} == *'LAB_ENABLE_LTX_DIRECTOR: ${LAB_ENABLE_LTX_DIRECTOR:-0}'* ]]
+
+  run sed -n '/^    environment:/,/^    volumes:/p' "${compose}"
+  [ "$status" -eq 0 ]
+  [[ ${output} == *'LAB_ENABLE_LTX_DIRECTOR: ${LAB_ENABLE_LTX_DIRECTOR:-0}'* ]]
+
+  # The Dockerfile declares the ARG and re-exports it, so the build RUN sees it.
+  run grep -F 'ARG LAB_ENABLE_LTX_DIRECTOR=0' "${dockerfile}"
+  [ "$status" -eq 0 ]
+  run grep -F 'LAB_ENABLE_LTX_DIRECTOR=${LAB_ENABLE_LTX_DIRECTOR}' "${dockerfile}"
+  [ "$status" -eq 0 ]
+}
+
 @test "workflow mount is outside COMFY_HOME tree" {
   # Host workflows/ tree -> image path (not under comfy-state volume)
   run grep -E 'workflows:/opt/ez-comfy/workflows' "${REPO_ROOT}/docker/docker-compose.yml"

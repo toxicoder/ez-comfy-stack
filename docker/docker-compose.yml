@@ -35,6 +35,8 @@ services:
         COMFYUI_VHS_REF: ${COMFYUI_VHS_REF:-}
         COMFYUI_MAGCACHE_REF: ${COMFYUI_MAGCACHE_REF:-47bdd2aca97e568087c4e92d2d2f0426bdce7a37}
         COMFYUI_LTX_DIRECTOR_REF: ${COMFYUI_LTX_DIRECTOR_REF:-a3c809c8b593a74c2ddcd6c1f83ad85ebebe3c64}
+        # License gate read by phase_nodes at build time (Dockerfile, nodes stage).
+        LAB_ENABLE_LTX_DIRECTOR: ${LAB_ENABLE_LTX_DIRECTOR:-0}
       # Reuse pulled GHCR layers as local build cache when rebuilding
       cache_from:
         - ${EZ_COMFY_IMAGE:-ghcr.io/toxicoder/ez-comfy:us-safe-studio-development}
@@ -87,6 +89,8 @@ services:
       COMFYUI_REF: ${COMFYUI_REF:-v0.50.0}
       COMFYUI_MAGCACHE_REF: ${COMFYUI_MAGCACHE_REF:-47bdd2aca97e568087c4e92d2d2f0426bdce7a37}
       COMFYUI_LTX_DIRECTOR_REF: ${COMFYUI_LTX_DIRECTOR_REF:-a3c809c8b593a74c2ddcd6c1f83ad85ebebe3c64}
+      # Build-arg AND runtime env: the cold-install branch runs phase_nodes in here.
+      LAB_ENABLE_LTX_DIRECTOR: ${LAB_ENABLE_LTX_DIRECTOR:-0}
       PYTORCH_CUDA_ALLOC_CONF: expandable_segments:True
       CUDA_MODULE_LOADING: LAZY
       TORCH_COMPILE_DISABLE: ${TORCH_COMPILE_DISABLE:-1}
