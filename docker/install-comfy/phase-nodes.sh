@@ -497,7 +497,7 @@ phase_nodes() {
       "WhatDreamsCost-ComfyUI" "${COMFYUI_LTX_DIRECTOR_REF}" ||
       warn "LTX Director clone failed"
   else
-    log "LTX Director skipped (set LAB_ENABLE_LTX_DIRECTOR=1 to clone GPL pin into the volume)"
+    log "LTX Director skipped (set LAB_ENABLE_LTX_DIRECTOR=1 to clone the GPL pin)"
   fi
   install_sage_wheel_if_pinned
   install_nunchaku_wheel

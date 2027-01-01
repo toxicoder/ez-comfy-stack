@@ -297,10 +297,10 @@ docker compose --profile studio-ui up studio-ui
 # http://localhost:8190
 ```
 
-LTX Director is a **GPL** clone into the Comfy volume, not this MIT tree:
+LTX Director is a **GPL** clone into the Comfy volume, not this MIT tree. It is opt-in, and `phase_nodes` clones it at image build time, so it takes a rebuild and a volume that seeds:
 
 ```bash
-LAB_ENABLE_LTX_DIRECTOR=1 bazelisk run //:manage -- start
+LAB_ENABLE_LTX_DIRECTOR=1 LAB_STACK_FORCE_BUILD=1 bazelisk run //:manage -- start
 ```
 
 Refuse MiniMax H3 Director. The timeline editor is host-side **Vlo** - a browser app on its own host backend, no ComfyUI node embedded ([Vlo video editor](vlo.md)). Not Next.js+Postgres.
