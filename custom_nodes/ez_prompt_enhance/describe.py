@@ -451,18 +451,19 @@ def _get_vision() -> tuple[VisionModel | None, str | None]:
             "n_threads": int(os.environ.get("EZ_LLM_THREADS", "8") or 8),
             "verbose": False,
         }
-        # clip_model_path is the llama-cpp-python mmproj hook (0.3+).
-        kwargs["clip_model_path"] = mmproj
+        # The projector rides a chat handler. Passing clip_model_path as a bare
+        # kwarg is absorbed by Llama(**kwargs) and never read, so the model would
+        # load with no vision and raise nothing.
         try:
-            _VISION = Llama(**kwargs)
-        except TypeError:
-            kwargs.pop("clip_model_path", None)
-            try:
-                _VISION = Llama(**kwargs)
-            except Exception as exc:  # noqa: BLE001
-                _log(f"describe GGUF failed to load: {exc}")
-                _VISION = None
-                return None, REASON_LLAMA_UNAVAILABLE
+            from llama_cpp.llama_chat_format import MTMDChatHandler
+
+            # use_gpu stays False: the wheel this box builds is CPU-only.
+            handler = MTMDChatHandler(clip_model_path=mmproj, use_gpu=False)
+        except Exception as exc:  # noqa: BLE001
+            _log(f"describe mmproj handler unavailable: {exc}")
+            return None, REASON_LLAMA_UNAVAILABLE
+        try:
+            _VISION = Llama(chat_handler=handler, **kwargs)
         except Exception as exc:  # noqa: BLE001
             _log(f"describe GGUF failed to load: {exc}")
             _VISION = None
