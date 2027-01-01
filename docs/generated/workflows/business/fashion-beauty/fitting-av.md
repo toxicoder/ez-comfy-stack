@@ -1460,7 +1460,7 @@ Caption a source still so Prompt Enhance can name inventory and lettering. The c
 
 !!! warning "Lab notes"
 
-    Off (default) returns empty and does not load the describe GGUF. Opt-in: download-llm --tier describe (Qwen2.5-VL-3B Apache). That 3B GGUF invents subjects at temperature 0, so the caption is gated before anything reads it: a sentence naming a person survives only when the DeepLabV3 person mask finds someone in the same still, and when the mask cannot answer (no weights, no torch, or EZ_PERSON_MASK=off) every person sentence is dropped. Hedged and atmosphere prose is cut and what is left is capped at 60 words. The status line names the cut; empty means the caption passed through untouched.
+    Off (default) returns empty and does not load the describe GGUF. Opt-in: download-llm --tier describe (Qwen3-VL-4B Apache). That 4B GGUF invents subjects at temperature 0, so the caption is gated before anything reads it: a sentence naming a person survives only when the DeepLabV3 person mask finds someone in the same still, and when the mask cannot answer (no weights, no torch, or EZ_PERSON_MASK=off) every person sentence is dropped. Hedged and atmosphere prose is cut and what is left is capped at 60 words. The status line names the cut; empty means the caption passed through untouched.
 
 | Socket | Dir | Type | What it carries |
 | --- | --- | --- | --- |

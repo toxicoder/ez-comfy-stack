@@ -203,15 +203,15 @@ teardown() {
 
 @test "download-llm describe helpers repo filename dir ready" {
   run llm_describe_repo
-  [[ ${output} == "ggml-org/Qwen2.5-VL-3B-Instruct-GGUF" ]]
+  [[ ${output} == "Qwen/Qwen3-VL-4B-Instruct-GGUF" ]]
   run llm_describe_filename
-  [[ ${output} == "Qwen2.5-VL-3B-Instruct-Q4_K_M.gguf" ]]
+  [[ ${output} == "Qwen3VL-4B-Instruct-Q4_K_M.gguf" ]]
   run llm_describe_mmproj
-  [[ ${output} == "mmproj-Qwen2.5-VL-3B-Instruct-Q8_0.gguf" ]]
+  [[ ${output} == "mmproj-Qwen3VL-4B-Instruct-Q8_0.gguf" ]]
   run llm_describe_min_gb
   [ "${output}" = "4" ]
   run llm_describe_dir
-  [[ ${output} == *"ggml-org__Qwen2.5-VL-3B-Instruct-GGUF_llm-describe" ]]
+  [[ ${output} == *"Qwen__Qwen3-VL-4B-Instruct-GGUF_llm-describe" ]]
   run llm_describe_files_ready
   [ "${status}" -ne 0 ]
 }
@@ -219,7 +219,7 @@ teardown() {
 @test "download-llm --tier describe status missing ready false" {
   run bash -c "MODELS_DIR=\"${MODELS_DIR}\" bash \"${DL}\" status --tier describe --json"
   [ "${status}" -eq 0 ]
-  [[ ${output} == *"Qwen2.5-VL-3B-Instruct"* ]]
+  [[ ${output} == *"Qwen/Qwen3-VL-4B-Instruct-GGUF"* ]]
   [[ ${output} == *'"ready":false'* || ${output} == *'"ready": false'* ]]
 }
 

@@ -100,8 +100,8 @@ LTX_VIDEO_VAE = "ltx-2.5-video-vae-bf16.safetensors"
 LTX_AUDIO_VAE = "ltx-2.5-audio-vae-bf16.safetensors"
 LTX_ICLORA = "ltx-2.3-22b-ic-lora-union-control-ref0.5.safetensors"
 LLM_GGUF = "Qwen3-4B-Instruct-2507-Q4_K_M.gguf"
-LLM_DESCRIBE = "Qwen2.5-VL-3B-Instruct-Q4_K_M.gguf"
-LLM_DESCRIBE_PROJ = "mmproj-Qwen2.5-VL-3B-Instruct-Q8_0.gguf"
+LLM_DESCRIBE = "Qwen3VL-4B-Instruct-Q4_K_M.gguf"
+LLM_DESCRIBE_PROJ = "mmproj-Qwen3VL-4B-Instruct-Q8_0.gguf"
 LLM_35B = "Qwen3.6-35B-A3B-UD-Q4_K_XL.gguf"
 ACE_TURBO = "ace_step_1.5_turbo_aio.safetensors"
 TRELLIS_UNET = "trellis_2_int8_convrot.safetensors"
@@ -474,6 +474,11 @@ def command_for_filename(name: str) -> str:
         return CMD_WAN_VACE
     if "s2v" in blob:
         return CMD_WAN_S2V
+    # Ahead of the KLEIN3 arm below: is_klein3_clip matches the folded
+    # needle "qwen3vl-4b", which this caption GGUF name also contains. The
+    # "-instruct" suffix is what tells it apart from the FLUX 3 text encoder.
+    if "qwen3vl-4b-instruct" in blob or "mmproj" in blob:
+        return CMD_LLM_DESCRIBE
     if is_klein3_unet(name):
         if "nvfp4" in blob:
             return CMD_IMAGE_FLUX3_NVFP4
@@ -512,8 +517,6 @@ def command_for_filename(name: str) -> str:
         return CMD_MUSIC
     if "trellis" in blob or "dino_v3" in blob:
         return CMD_TRELLIS
-    if "qwen2.5-vl" in blob or "qwen2-5-vl" in blob or "mmproj" in blob:
-        return CMD_LLM_DESCRIBE
     if "35b" in blob and "gguf" in blob:
         return CMD_LLM_35B
     if "kokoro" in blob:

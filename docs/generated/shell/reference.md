@@ -1548,7 +1548,7 @@ Purpose:
   Selective Hugging Face pull. Apache 2.0. File-level include - not the
   full Unsloth GGUF tree. Default enhance pack is part of download-models.
   Opt-in qwen36-35b-a3b is occupancy llm-desk only (not download-models).
-  Opt-in describe is Qwen2.5-VL-3B + mmproj for EZImageDescribe.
+  Opt-in describe is Qwen3-VL-4B + mmproj for EZImageDescribe.
 
 Audience:
   Operators on the Spark host. Prefer manage.sh download-llm / download-models.

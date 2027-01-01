@@ -195,7 +195,8 @@ def test_command_for_filename_needles() -> None:
     assert command_for_filename(CLIP_8B) == CMD_IMAGE_9B
     assert command_for_filename(ACE_TURBO) == CMD_MUSIC
     assert command_for_filename("trellis_2_int8_convrot.safetensors") == CMD_TRELLIS
-    assert command_for_filename("Qwen2.5-VL-3B-Instruct-Q4_K_M.gguf") == CMD_LLM_DESCRIBE
+    assert command_for_filename("Qwen3VL-4B-Instruct-Q4_K_M.gguf") == CMD_LLM_DESCRIBE
+    assert command_for_filename("mmproj-Qwen3VL-4B-Instruct-Q8_0.gguf") == CMD_LLM_DESCRIBE
     assert command_for_filename(LLM_35B) == CMD_LLM_35B
     assert command_for_filename(LLM_GGUF) == CMD_DOWNLOAD_MODELS
     assert command_for_filename("kokoro-v1.0.onnx") == CMD_PODCAST
@@ -204,6 +205,34 @@ def test_command_for_filename_needles() -> None:
     assert command_for_filename("longcat_video.safetensors") == CMD_LONGCAT
     assert command_for_filename(DREAMX_WEIGHTS) == CMD_DREAMX
     assert command_for_filename("mystery.bin") == CMD_DOWNLOAD_MODELS
+
+
+def test_describe_gguf_does_not_steal_a_qwen3vl_text_encoder() -> None:
+    """The describe GGUF and the FLUX 3 / Qwen-Image text encoders coexist.
+
+    Every one of these folds to a name containing "qwen3vl-4b" or
+    "qwen3vl-8b", so the describe arm has to sit ahead of is_klein3_clip and
+    match on the "-instruct" suffix alone.
+    """
+    assert command_for_filename("qwen3vl_4b_int8_convrot.safetensors") == CMD_IMAGE_FLUX3_TE
+    assert (
+        command_for_filename("qwen3vl_8b_int8_convrot.safetensors") == CMD_IMAGE_QWEN_TE
+    )
+    assert (
+        command_for_filename("qwen3vl_8b_nvfp4.safetensors") == CMD_IMAGE_QWEN_NVFP4
+    )
+    assert (
+        command_for_filename("qwen3vl_8b_turbo_nvfp4.safetensors")
+        == CMD_IMAGE_QWEN_TURBO_NVFP4
+    )
+    for name in (
+        "qwen3vl_4b_int8_convrot.safetensors",
+        "qwen3vl_8b_int8_convrot.safetensors",
+        "qwen3vl_8b_nvfp4.safetensors",
+        "qwen3vl_8b_turbo_nvfp4.safetensors",
+        "qwen3vl_32b_minimax_h3_nvfp4_awq.safetensors",
+    ):
+        assert command_for_filename(name) != CMD_LLM_DESCRIBE
 
 
 def test_command_for_filename_names_the_opt_in_image_stacks() -> None:
