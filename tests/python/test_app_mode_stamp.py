@@ -294,6 +294,36 @@ def test_sampler_panel_row_binds_to_the_stage_that_adds_noise() -> None:
     assert str(panel["widgets_values"][0]).lower() == "enable"
 
 
+def test_a_sampler_with_no_widget_values_does_not_raise() -> None:
+    """An unpopulated ``widgets_values`` list used to raise IndexError.
+
+    The pass read ``widgets_values[0]`` for ``add_noise`` before proving the
+    list existed, so one advanced stage carrying no values - or carrying the
+    key at all - crashed the stamp pass instead of binding a row.
+    """
+    shapes = (
+        {"type": "KSamplerAdvanced", "widgets_values": []},
+        {"type": "KSamplerAdvanced"},
+        {"type": "KSamplerAdvanced", "widgets_values": None},
+    )
+    for node in shapes:
+        panel = _sampler_panel_node({"nodes": [node]})
+        assert panel is node
+        assert panel["type"] == "KSamplerAdvanced"
+
+
+def test_a_disabled_stage_yields_to_the_plain_sampler() -> None:
+    """The fallback used to bind the stage the pass exists to skip.
+
+    ``samplers[0]`` handed the Seed row to a stage with ``add_noise`` disabled
+    whenever the noise-adding stage sat second in graph order.
+    """
+    disabled = {"type": "KSamplerAdvanced", "widgets_values": ["disable"]}
+    plain = {"type": "KSampler", "widgets_values": [7, 20, 3.5]}
+    assert _sampler_panel_node({"nodes": [disabled, plain]}) is plain
+    assert _sampler_panel_node({"nodes": [plain, disabled]}) is plain
+
+
 def test_no_app_spec_exposes_a_loader_widget() -> None:
     # A loader combo lists every weight on disk, so an App that showed it could
     # point one graph at another stack's weights. Quality is the swap.

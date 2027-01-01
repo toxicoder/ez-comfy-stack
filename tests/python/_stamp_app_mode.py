@@ -2157,11 +2157,22 @@ def _sampler_panel_node(graph: dict) -> dict | None:
     """The one sampler the panel's Seed / Sampler / Scheduler rows bind to.
 
     A ``KSamplerAdvanced`` stage with ``add_noise`` disabled ignores its seed,
-    so a row bound to that stage would move nothing on the Run. Prefer the
-    stage that adds noise; fall back to the first sampler in graph order,
-    which is what a plain ``KSampler`` graph always got.
+    so a row bound to that stage would move nothing on the Run. The row binds,
+    in order: the first advanced stage whose ``add_noise`` widget reads
+    ``enable``; else a plain ``KSampler``, which always adds noise; else the
+    first sampler in graph order, which is what a single-sampler graph got.
+
+    A stage with no readable ``widgets_values`` list carries no ``add_noise``
+    to read. Such a graph is malformed, so that stage loses the first pass
+    and the two passes below decide, rather than the pass raising.
+
+    Args:
+        graph: Comfy graph document.
+
+    Returns:
+        The node to bind, or None when the graph carries no sampler.
     """
-    samplers = [
+    samplers: list[dict[str, Any]] = [
         node
         for node in graph.get("nodes") or []
         if node.get("type") in ("KSampler", "KSamplerAdvanced")
@@ -2169,8 +2180,13 @@ def _sampler_panel_node(graph: dict) -> dict | None:
     for node in samplers:
         if node.get("type") != "KSamplerAdvanced":
             continue
-        widgets = node.get("widgets_values") or []
+        widgets = node.get("widgets_values")
+        if not (isinstance(widgets, list) and widgets):
+            continue
         if str(widgets[0]).lower() == "enable":
+            return node
+    for node in samplers:
+        if node.get("type") == "KSampler":
             return node
     return samplers[0] if samplers else None
 
