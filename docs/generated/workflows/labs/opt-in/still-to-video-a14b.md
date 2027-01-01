@@ -340,7 +340,7 @@ Encode a start-image batch into Wan I2V conditioning and its latent canvas.
 
 !!! warning "Lab notes"
 
-    Lab Wan pixels: 832x480 landscape, 480x832 portrait, 121 frames @ 24 fps for a 5 s take, 120 for shot concat, 49 for a GIF. The 5B TI2V and A14B graphs in this repo build the canvas with Wan22ImageToVideoLatent; this node is the path that also attaches concat_latent_image / concat_mask to both conditionings.
+    Lab Wan pixels: 832x480 landscape, 480x832 portrait, 121 frames @ 24 fps for a 5 s take, 120 for shot concat, 49 for a GIF. The 5B TI2V graphs in this repo build the canvas with Wan22ImageToVideoLatent; the A14B graph takes this node, which is also the path that attaches concat_latent_image / concat_mask to both conditionings.
 
 | Socket | Dir | Type | What it carries |
 | --- | --- | --- | --- |
@@ -423,7 +423,7 @@ Denoise a latent over a step range, with the noise knobs KSampler does not show.
 
 !!! warning "Lab notes"
 
-    labs/opt-in/still-to-video-a14b holds both wan2.2_i2v high/low-noise FP8 UNETs and Queues the high-noise expert at 8 Lightning-style steps, CFG 5, uni_pc / simple, MagCache off. The step range is that dual-expert split: the first expert stops mid-schedule and the second picks the latent up. There is no denoise widget here - start_at_step / end_at_step replace it, and a whole-clip pass reads as 0 to 10000.
+    labs/opt-in/still-to-video-a14b holds both wan2.2_i2v high/low-noise FP8 UNETs, each behind its own lightx2v 4-step LoRA, and runs one 4-step timeline as two stages: the high-noise expert walks 0-2 with add_noise enabled, then the low-noise expert picks the same latent up at 2-4. That pass is CFG 1.0, euler / simple, MagCache off. There is no denoise widget here - start_at_step / end_at_step replace it, and a whole-clip pass reads as 0 to 10000.
 
 | Socket | Dir | Type | What it carries |
 | --- | --- | --- | --- |
@@ -484,31 +484,31 @@ What happens to seed after Queue.
 
 #### `steps`
 
-Type `INT`. Range / default: 1-10000; A14B 8 total.
+Type `INT`. Range / default: 1-10000; A14B 4 total.
 
 Iterations the step range is cut from.
 
-**How it affects generation:** 8 is the Wan A14B Lightning-style total. start_at_step and end_at_step are indices inside this count, not a second step budget.
+**How it affects generation:** 4 is the distilled A14B total, run as 0-2 then 2-4. start_at_step and end_at_step are indices inside this count, not a second step budget.
 
 **This graph (all 2 instances):** `4`
 
 #### `cfg`
 
-Type `FLOAT`. Range / default: 0-100; Wan 5.
+Type `FLOAT`. Range / default: 0-100; Wan 5B 5, distilled A14B 1.
 
 Classifier-free guidance scale.
 
-**How it affects generation:** 5 is the Wan silent guidance. Raising CFG is the wrong quality lever on a distilled pass - use the prompt or the start image.
+**How it affects generation:** 5 is the Wan 5B silent guidance; the distilled A14B pass runs 1, where the LoRA already carries the distillation. Raising CFG is the wrong quality lever on a distilled pass - use the prompt or the start image.
 
 **This graph (all 2 instances):** `1.0`
 
 #### `sampler_name`
 
-Type `COMBO`. Range / default: uni_pc (Wan); euler (most lab).
+Type `COMBO`. Range / default: uni_pc (Wan 5B); euler (distilled A14B).
 
 ODE / SDE algorithm that removes noise.
 
-**How it affects generation:** uni_pc is the Wan 5B / A14B silent default. Both experts of a split stay on the same sampler.
+**How it affects generation:** uni_pc is the Wan 5B silent default and the distilled A14B pass runs euler. Both experts of a split stay on the same sampler.
 
 **This graph (all 2 instances):** `euler`
 

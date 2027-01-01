@@ -46,7 +46,7 @@ def core_nodes() -> NodeSpecs:
         "KSamplerAdvanced": _n(
             "KSampler (Advanced)",
             "Denoise a latent over a step range, with the noise knobs KSampler does not show.",
-            lab="labs/opt-in/still-to-video-a14b holds both wan2.2_i2v high/low-noise FP8 UNETs and Queues the high-noise expert at 8 Lightning-style steps, CFG 5, uni_pc / simple, MagCache off. The step range is that dual-expert split: the first expert stops mid-schedule and the second picks the latent up. There is no denoise widget here - start_at_step / end_at_step replace it, and a whole-clip pass reads as 0 to 10000.",
+            lab="labs/opt-in/still-to-video-a14b holds both wan2.2_i2v high/low-noise FP8 UNETs, each behind its own lightx2v 4-step LoRA, and runs one 4-step timeline as two stages: the high-noise expert walks 0-2 with add_noise enabled, then the low-noise expert picks the same latent up at 2-4. That pass is CFG 1.0, euler / simple, MagCache off. There is no denoise widget here - start_at_step / end_at_step replace it, and a whole-clip pass reads as 0 to 10000.",
             sockets=[
                 _s("model", "MODEL", "in", "One expert UNET. A split graph loads a second KSamplerAdvanced for the low-noise half."),
                 _s("positive", "CONDITIONING", "in", "What to include."),
@@ -58,9 +58,9 @@ def core_nodes() -> NodeSpecs:
                 _w("add_noise", index=0, typ="COMBO", rng="enable / disable", desc="Draw fresh noise before the range runs.", gen="enable on every expert. disable denoises the latent exactly as it arrives, which is an img2img or upscale pass, not a first half.", choices=[("enable", "Add noise before start_at_step."), ("disable", "Denoise the incoming latent as-is.")]),
                 _w("noise_seed", index=1, typ="INT", rng="0 ... 2^64-1; lab 42", desc="Random seed for the noise tensor.", gen="Same seed + same graph ~ same clip. Lab locks 42 on smokes. Both experts of a split read the same seed."),
                 _w("control_after_generate", index=2, typ="COMBO", rng="fixed (lab)", desc="What happens to seed after Queue.", gen="fixed keeps iteration honest while you change the prompt.", choices=_SEED_CONTROL),
-                _w("steps", index=3, typ="INT", rng="1-10000; A14B 8 total", desc="Iterations the step range is cut from.", gen="8 is the Wan A14B Lightning-style total. start_at_step and end_at_step are indices inside this count, not a second step budget."),
-                _w("cfg", index=4, typ="FLOAT", rng="0-100; Wan 5", desc="Classifier-free guidance scale.", gen="5 is the Wan silent guidance. Raising CFG is the wrong quality lever on a distilled pass - use the prompt or the start image."),
-                _w("sampler_name", index=5, typ="COMBO", rng="uni_pc (Wan); euler (most lab)", desc="ODE / SDE algorithm that removes noise.", gen="uni_pc is the Wan 5B / A14B silent default. Both experts of a split stay on the same sampler.", choices=_SAMPLER_CHOICES),
+                _w("steps", index=3, typ="INT", rng="1-10000; A14B 4 total", desc="Iterations the step range is cut from.", gen="4 is the distilled A14B total, run as 0-2 then 2-4. start_at_step and end_at_step are indices inside this count, not a second step budget."),
+                _w("cfg", index=4, typ="FLOAT", rng="0-100; Wan 5B 5, distilled A14B 1", desc="Classifier-free guidance scale.", gen="5 is the Wan 5B silent guidance; the distilled A14B pass runs 1, where the LoRA already carries the distillation. Raising CFG is the wrong quality lever on a distilled pass - use the prompt or the start image."),
+                _w("sampler_name", index=5, typ="COMBO", rng="uni_pc (Wan 5B); euler (distilled A14B)", desc="ODE / SDE algorithm that removes noise.", gen="uni_pc is the Wan 5B silent default and the distilled A14B pass runs euler. Both experts of a split stay on the same sampler.", choices=_SAMPLER_CHOICES),
                 _w("scheduler", index=6, typ="COMBO", rng="simple (most lab); normal (TRELLIS)", desc="How sigmas are spaced across steps.", gen="simple is the Wan pair. Do not copy karras from an SD1.5 recipe onto Wan.", choices=_SCHEDULER_CHOICES),
                 _w("start_at_step", index=7, typ="INT", rng="0-10000; default 0", desc="First step this node denoises.", gen="0 runs the whole schedule, which is why a single-expert A14B pass carries KSampler's numbers here. In a split the low-noise expert starts where the high-noise expert stopped."),
                 _w("end_at_step", index=8, typ="INT", rng="0-10000; default 10000", desc="Step the range stops at.", gen="Steps at and after this index never run, so 10000 means run to the end. A mid-schedule expert stops here."),
@@ -197,7 +197,7 @@ def core_nodes() -> NodeSpecs:
         "WanImageToVideo": _n(
             "Wan Image to Video",
             "Encode a start-image batch into Wan I2V conditioning and its latent canvas.",
-            lab="Lab Wan pixels: 832x480 landscape, 480x832 portrait, 121 frames @ 24 fps for a 5 s take, 120 for shot concat, 49 for a GIF. The 5B TI2V and A14B graphs in this repo build the canvas with Wan22ImageToVideoLatent; this node is the path that also attaches concat_latent_image / concat_mask to both conditionings.",
+            lab="Lab Wan pixels: 832x480 landscape, 480x832 portrait, 121 frames @ 24 fps for a 5 s take, 120 for shot concat, 49 for a GIF. The 5B TI2V graphs in this repo build the canvas with Wan22ImageToVideoLatent; the A14B graph takes this node, which is also the path that attaches concat_latent_image / concat_mask to both conditionings.",
             sockets=[
                 _s("positive", "CONDITIONING", "in", "Wan positive cond (EZWanPromptEnhance / CLIPTextEncode)."),
                 _s("negative", "CONDITIONING", "in", "Wan negative cond."),
