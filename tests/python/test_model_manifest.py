@@ -16,6 +16,7 @@ import model_manifest as mm  # noqa: E402
 
 MANIFEST = ROOT / "config" / "model-manifest.yaml"
 LICENSE = ROOT / "LICENSE-MODELS.md"
+WAN_SCRIPT = ROOT / "scripts" / "utilities" / "download-wan.sh"
 
 DEFAULT_FILES = (
     "flux-2-klein-4b-fp8.safetensors",
@@ -131,6 +132,68 @@ QWEN_PACKS: dict[str, tuple[int, str, list[str], list[str], str]] = {
 }
 
 
+WAN_REPO_DIR = "Comfy-Org__Wan_2.2_ComfyUI_Repackaged"
+
+# pack name -> (min_gb, tier dir, basenames, cmd)
+WAN_PACKS: dict[str, tuple[int, str, list[str], str]] = {
+    "wan-i2v-a14b": (
+        20,
+        f"{WAN_REPO_DIR}_a14b",
+        [
+            "wan2.2_i2v_high_noise_14B_fp8_scaled.safetensors",
+            "wan2.2_i2v_low_noise_14B_fp8_scaled.safetensors",
+            "wan_2.1_vae.safetensors",
+            "umt5_xxl_fp8_e4m3fn_scaled.safetensors",
+            "wan2.2_i2v_lightx2v_4steps_lora_v1_high_noise.safetensors",
+            "wan2.2_i2v_lightx2v_4steps_lora_v1_low_noise.safetensors",
+        ],
+        "download-wan --tier a14b",
+    ),
+    "wan-vace": (
+        4,
+        "Comfy-Org__Wan-2.1_vace",
+        ["wan2.1_vace_1.3B_fp16.safetensors", "wan_2.1_vae.safetensors"],
+        "download-wan --tier vace",
+    ),
+    "wan-s2v": (
+        15,
+        "Comfy-Org__Wan-2.2_s2v",
+        [
+            "wan2.2_s2v_14B_fp8_scaled.safetensors",
+            "wav2vec2_large_english_fp16.safetensors",
+        ],
+        "download-wan --tier s2v",
+    ),
+    "wan-fun-inp": (
+        26,
+        "Comfy-Org__Wan-2.2_fun-inp",
+        [
+            "wan2.2_fun_inpaint_high_noise_14B_fp8_scaled.safetensors",
+            "wan2.2_fun_inpaint_low_noise_14B_fp8_scaled.safetensors",
+        ],
+        "download-wan --tier fun-inp",
+    ),
+}
+
+# Two upstream files ride a second Wan tier, so both of their rows name them:
+# the UMT5 encoder the 5b and a14b tiers pull from one repo, and the 2.1 VAE the
+# a14b and VACE tiers pull from theirs. Every other Wan basename is one row's.
+WAN_SHARED_FILES: dict[str, tuple[str, str]] = {
+    "umt5_xxl_fp8_e4m3fn_scaled.safetensors": ("wan-i2v-a14b", "wan-ti2v-5b"),
+    "wan_2.1_vae.safetensors": ("wan-i2v-a14b", "wan-vace"),
+}
+
+# pack id -> the ``--tier`` its download-wan row names. ``wan-ti2v-5b`` carries
+# no cmd:, so the row cannot name its own tier and the map states it instead.
+WAN_TIERS: dict[str, str] = {
+    "wan-ti2v-5b": "5b",
+    "wan-i2v-a14b": "a14b",
+    "wan-vace": "vace",
+    "wan-s2v": "s2v",
+    "wan-fun-inp": "fun-inp",
+}
+
+
 def test_flux3_klein_packs_are_opt_in() -> None:
     """FLUX 3 Image Klein packs exist, are opt-in, and pin their tier dir."""
     man = mm.load_manifest(MANIFEST)
@@ -212,6 +275,116 @@ def test_qwen_image_21_upstream_names_are_recorded() -> None:
         "RESEARCH LICENSE",
     ):
         assert needle in text, needle
+
+
+def test_wan_rows_are_pinned_and_opt_in() -> None:
+    """The a14b row and the three repointed Wan rows pin their tier dir and files.
+
+    ``wan-ti2v-5b`` stays the default Wan motion. Every row here is a pull the
+    operator asks for by name, so none of them may become a default pack.
+    """
+    man = mm.load_manifest(MANIFEST)
+    packs = man["packs"]
+    for name, (min_gb, tier_dir, files, cmd) in WAN_PACKS.items():
+        assert name in packs, name
+        pack = packs[name]
+        assert pack["default"] is False, name
+        assert pack["min_gb"] == min_gb, name
+        assert pack["tier_dir"] == tier_dir, name
+        assert pack["files"] == files, name
+        assert pack["cmd"] == cmd, name
+    assert packs["wan-ti2v-5b"]["default"] is True
+
+
+def test_wan_i2v_a14b_files_stay_out_of_the_default_keep_set() -> None:
+    """download-models never pulls the a14b tier; the default stays the 5B pull."""
+    man = mm.load_manifest(MANIFEST)
+    default_keep = mm.default_keep_set(man)
+    a14b = WAN_PACKS["wan-i2v-a14b"][2]
+    own = sorted(set(a14b) - set(WAN_SHARED_FILES))
+    assert len(own) == 4, own
+    for filename in own:
+        assert filename not in default_keep, filename
+    keep = mm.keep_set(man)
+    for filename in a14b:
+        assert filename in keep, filename
+    assert "flux-2-klein-4b-fp8.safetensors" in default_keep
+
+
+def test_no_two_wan_rows_share_a_basename() -> None:
+    """Each Wan row names the files its own tier fetches.
+
+    ``keep_set()`` unions ``files`` by basename, so while ``wan-vace``,
+    ``wan-s2v`` and ``wan-fun-inp`` all listed
+    ``diffusion_pytorch_model.safetensors`` the union held one entry for three
+    different weights under three different tier dirs, and a keep-set hit could
+    not say which tier a file belonged to. Each row now names the Comfy-Org
+    single file its tier pulls. The two rows in ``WAN_SHARED_FILES`` are the
+    declared exception: one upstream file, two tiers, both rows naming it.
+    """
+    man = mm.load_manifest(MANIFEST)
+    owners: dict[str, list[str]] = {}
+    for name, pack in man["packs"].items():
+        if not name.startswith("wan-"):
+            continue
+        for filename in pack["files"]:
+            owners.setdefault(filename, []).append(name)
+    for filename, rows in owners.items():
+        expected = WAN_SHARED_FILES.get(filename)
+        if expected is not None:
+            assert tuple(sorted(rows)) == expected, (
+                f"{filename} is claimed by {sorted(rows)}, expected {list(expected)}"
+            )
+            continue
+        assert len(rows) == 1, f"{filename} is claimed by {sorted(rows)}"
+    assert "diffusion_pytorch_model.safetensors" not in owners
+
+
+# The floors live in a shell ``case`` - one ``<tier>) echo <gbs> ;;`` line per
+# tier plus a ``*) echo 0`` catch-all - so the cross-check reads that body with
+# a regex instead of sourcing a script it does not own.
+WAN_TIER_FLOOR_RE = re.compile(
+    r"^\s*([A-Za-z0-9-]+|\*)\)\s*echo\s+(\d+)\s*;;$", re.MULTILINE
+)
+
+
+def script_min_gbs(path: Path) -> dict[str, int]:
+    """Floors ``download-wan`` states for its own tiers.
+
+    Args:
+        path: The downloader shell script.
+
+    Returns:
+        Tier name to floor in GiB, catch-all excluded, in script order.
+    """
+    body = path.read_text(encoding="utf-8").split("tier_min_gb()", 1)[1]
+    floors = {
+        match.group(1): int(match.group(2))
+        for match in WAN_TIER_FLOOR_RE.finditer(body.split("esac", 1)[0])
+    }
+    floors.pop("*", None)
+    return floors
+
+
+def test_wan_min_gb_matches_the_downloader() -> None:
+    """The manifest budget and the downloader floor are the same number.
+
+    Nothing else joined the two, and both are load-bearing: the manifest floor
+    is what ``download-models`` and ``models-status`` budget against, and the
+    script floor is what ``tier_files_ready`` and ``cmd_status`` compare a pull
+    to. A tier whose two figures disagree reads ready or not-ready depending on
+    which one asked, so the repoint to the Comfy-Org single files - smaller than
+    the repos they replaced - had to move both sides together.
+    """
+    man = mm.load_manifest(MANIFEST)
+    floors = script_min_gbs(WAN_SCRIPT)
+    assert set(floors) == set(WAN_TIERS.values()), sorted(floors)
+    for pack_id, tier in WAN_TIERS.items():
+        budget = man["packs"][pack_id]["min_gb"]
+        assert budget == floors[tier], (
+            f"{pack_id} budgets {budget} GiB but {WAN_SCRIPT.name} floors the "
+            f"{tier} tier at {floors[tier]} GiB"
+        )
 
 
 def test_default_filenames_in_keep_set() -> None:
@@ -336,10 +509,19 @@ def test_research_lane_states_license_and_permitted_use() -> None:
 def test_research_lane_marks_the_non_commercial_ones() -> None:
     """Non-commercial rows say so in their use text; the clean ones do not."""
     man = mm.load_manifest(MANIFEST)
-    non_commercial = ("ArtiFixer", "Lyra-2.0", "PixelUMM", "LuxDiT", "InfiniCube", "DVLT")
+    non_commercial = (
+        "ArtiFixer",
+        "Lyra-2.0",
+        "PixelUMM",
+        "LuxDiT",
+        "InfiniCube",
+        "DVLT",
+    )
     for token in non_commercial:
         use = man["research"][token]["use"].lower()
-        assert any(w in use for w in ("not", "non-commercial", "prohibited", "no ")), token
+        assert any(w in use for w in ("not", "non-commercial", "prohibited", "no ")), (
+            token
+        )
     for token in ("3DGRUT", "Fixer", "Lyra-1", "GEN3C"):
         assert "commercial use" in man["research"][token]["use"].lower(), token
 

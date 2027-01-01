@@ -275,10 +275,11 @@ packs:
     cmd: download-image --tier qwen-image-vae
   wan-fun-inp:
     default: false
-    min_gb: 40
-    tier_dir: alibaba-pai__Wan2.2-Fun-A14B-InP_fun-inp
+    min_gb: 26
+    tier_dir: Comfy-Org__Wan-2.2_fun-inp
     files:
-      - diffusion_pytorch_model.safetensors
+      - wan2.2_fun_inpaint_high_noise_14B_fp8_scaled.safetensors
+      - wan2.2_fun_inpaint_low_noise_14B_fp8_scaled.safetensors
     cmd: download-wan --tier fun-inp
   seedvr2-3b:
     default: false
@@ -296,6 +297,21 @@ packs:
       - wan2.2_ti2v_5B_fp16.safetensors
       - wan2.2_vae.safetensors
       - umt5_xxl_fp8_e4m3fn_scaled.safetensors
+  # Wan 2.2 I2V A14B (opt-in, Apache 2.0): both 14B noise experts and the two
+  # lightx2v 4-step LoRAs the a14b tier fetches, plus the wan_2.1_vae and umt5
+  # companions from that same repo which the wan-vace and wan-ti2v-5b rows name.
+  wan-i2v-a14b:
+    default: false
+    min_gb: 20
+    tier_dir: Comfy-Org__Wan_2.2_ComfyUI_Repackaged_a14b
+    files:
+      - wan2.2_i2v_high_noise_14B_fp8_scaled.safetensors
+      - wan2.2_i2v_low_noise_14B_fp8_scaled.safetensors
+      - wan_2.1_vae.safetensors
+      - umt5_xxl_fp8_e4m3fn_scaled.safetensors
+      - wan2.2_i2v_lightx2v_4steps_lora_v1_high_noise.safetensors
+      - wan2.2_i2v_lightx2v_4steps_lora_v1_low_noise.safetensors
+    cmd: download-wan --tier a14b
   ltx-2.5:
     default: true
     min_gb: 30
@@ -387,17 +403,19 @@ packs:
     cmd: download-3d --tier birefnet
   wan-vace:
     default: false
-    min_gb: 6
-    tier_dir: Wan-AI__Wan2.1-VACE-1.3B_vace
+    min_gb: 4
+    tier_dir: Comfy-Org__Wan-2.1_vace
     files:
-      - diffusion_pytorch_model.safetensors
+      - wan2.1_vace_1.3B_fp16.safetensors
+      - wan_2.1_vae.safetensors
     cmd: download-wan --tier vace
   wan-s2v:
     default: false
-    min_gb: 20
-    tier_dir: Wan-AI__Wan2.2-S2V-14B_s2v
+    min_gb: 15
+    tier_dir: Comfy-Org__Wan-2.2_s2v
     files:
-      - diffusion_pytorch_model.safetensors
+      - wan2.2_s2v_14B_fp8_scaled.safetensors
+      - wav2vec2_large_english_fp16.safetensors
     cmd: download-wan --tier s2v
   longcat-video:
     default: false
