@@ -45,7 +45,8 @@ being idempotent.
 
 def _load(path: Path) -> dict[str, Any]:
     """Read a serialized Comfy graph."""
-    return json.loads(path.read_text(encoding="utf-8"))
+    graph: dict[str, Any] = json.loads(path.read_text(encoding="utf-8"))
+    return graph
 
 
 def _dump(path: Path, graph: dict[str, Any]) -> None:
@@ -61,7 +62,8 @@ def _node(
     graph: dict[str, Any], ntype: str, title: str | None = None
 ) -> dict[str, Any]:
     """First node of ``ntype``, optionally pinned by title."""
-    for node in graph["nodes"]:
+    nodes: list[dict[str, Any]] = graph["nodes"]
+    for node in nodes:
         if node.get("type") != ntype:
             continue
         if title is None or node.get("title") == title:

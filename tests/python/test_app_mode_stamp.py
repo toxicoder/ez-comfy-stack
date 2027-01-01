@@ -308,6 +308,7 @@ def test_a_sampler_with_no_widget_values_does_not_raise() -> None:
     )
     for node in shapes:
         panel = _sampler_panel_node({"nodes": [node]})
+        assert panel is not None
         assert panel is node
         assert panel["type"] == "KSamplerAdvanced"
 

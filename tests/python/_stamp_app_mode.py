@@ -2153,7 +2153,7 @@ def _collect_app_forge_widgets(
     return raw
 
 
-def _sampler_panel_node(graph: dict) -> dict | None:
+def _sampler_panel_node(graph: dict[str, Any]) -> dict[str, Any] | None:
     """The one sampler the panel's Seed / Sampler / Scheduler rows bind to.
 
     A ``KSamplerAdvanced`` stage with ``add_noise`` disabled ignores its seed,
@@ -2356,6 +2356,11 @@ def _collect_raw_inputs(
         elif (
             ntype in ("KSampler", "KSamplerAdvanced")
             and not saw_seed
+            # The None test is for the checker: ``node is sampler_panel`` alone
+            # narrows ``node`` to ``dict | None`` and the rows below append it
+            # into a list of ``dict``. The identity test can only be true when
+            # the panel exists, so the guard changes no graph's output.
+            and sampler_panel is not None
             and node is sampler_panel
         ):
             # KSamplerAdvanced renames the seed widget. It stores no
