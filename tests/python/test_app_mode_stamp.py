@@ -24,6 +24,7 @@ from _stamp_app_mode import (
     reads_as_identifier,
     infer_suite_inputs,
     infer_suite_outputs,
+    _sampler_panel_node,
     linear_input_node_id,
     stamp_app_mode,
     stamp_negative_catalog,
@@ -265,6 +266,32 @@ def test_the_sampler_rows_name_what_the_run_walks_with() -> None:
     for widget in ("sampler_name", "scheduler", "denoise"):
         assert widget in names, widget
     assert names.index("seed") < names.index("sampler_name")
+
+
+def test_a_two_stage_graph_keeps_its_sampler_rows() -> None:
+    """``KSamplerAdvanced`` renames seed and stores no denoise widget.
+
+    The pass keyed on the node type ``KSampler`` alone, so a graph built from
+    two advanced stages dropped the seed, sampler and scheduler rows the panel
+    carried on the single sampler it replaced.
+    """
+    names = _widget_names(_load("labs/opt-in/still-to-video-a14b.json"))
+    for widget in ("noise_seed", "sampler_name", "scheduler"):
+        assert widget in names, widget
+    assert "denoise" not in names
+    assert "seed" not in names
+
+
+def test_sampler_panel_row_binds_to_the_stage_that_adds_noise() -> None:
+    """A stage with ``add_noise`` disabled ignores its seed widget.
+
+    Binding the row to that stage hands the operator a Seed control that moves
+    nothing on the Run, so the noise-adding stage wins.
+    """
+    panel = _sampler_panel_node(_load("labs/opt-in/still-to-video-a14b.json"))
+    assert panel is not None
+    assert panel["type"] == "KSamplerAdvanced"
+    assert str(panel["widgets_values"][0]).lower() == "enable"
 
 
 def test_no_app_spec_exposes_a_loader_widget() -> None:
