@@ -204,8 +204,9 @@ DOCUMENTED_SAMPLER_RECIPES: dict[str, str] = {
         "recipe the node encyclopedia documents for a gray-box blockout"
     ),
     "labs/opt-in/still-to-video-a14b": (
-        "an 8-step Lightning sampler at CFG 5 whose distillation rides a LoRA, "
-        "so no weight name carries the distilled needle this rule reads"
+        "a 4-step timeline split across two KSamplerAdvanced experts at CFG 1, "
+        "whose distillation rides a lightx2v LoRA, so no weight name carries "
+        "the distilled needle this rule reads"
     ),
 }
 """Samplers this catalog deliberately ships outside the band, each with its why.

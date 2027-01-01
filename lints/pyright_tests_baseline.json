@@ -69,10 +69,10 @@
     "tests/python/test_strong_types.py": 6,
     "tests/python/test_studio_mcp.py": 15,
     "tests/python/test_wave1_graphs.py": 1,
-    "tests/python/test_wave4_hero.py": 1,
+    "tests/python/test_wave4_hero.py": 0,
     "tests/python/test_wire_image_describe.py": 2,
     "tests/python/test_workbench_passes.py": 3,
     "tests/python/test_workflow_completeness.py": 8
   },
-  "total": 789
+  "total": 788
 }

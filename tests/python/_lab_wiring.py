@@ -107,6 +107,19 @@ _FRAME_SOURCES: dict[str, int] = {
     "LTXVImgToVideo": 2,
     "Wan22ImageToVideoLatent": 2,
 }
+
+# Wan22ImageToVideoLatent builds the Wan 2.2 5B latent, whose stack is one VAE:
+# docs/licenses.mdx:313 pairs wan2.2_ti2v_5B_fp16.safetensors with
+# wan2.2_vae.safetensors. The manifest ships exactly one 5B Wan transformer and
+# it is that one (config/model-manifest.yaml:297), TI2V-5B serving both
+# text-to-video and image-to-video, so the allowed pin is named positively:
+# inferring it from the absence of "14B" passed flux1-dev and
+# diffusion_pytorch_model, neither of which can read a 5B latent.
+_WAN_5B_LATENT = "Wan22ImageToVideoLatent"
+_WAN_5B_VAE = "wan2.2_vae"
+_WAN_5B_UNET = "wan2.2_ti2v_5b"
+_WAN_14B_TOKEN = "14B"
+
 _LTX_LATENT_TYPES = frozenset({"EmptyLTXVLatentVideo", "LTXVImgToVideo"})
 _DURATION_CHOICES = (5, 8, 10, 12)
 _DEFAULT_FPS = 24.0
@@ -116,6 +129,29 @@ _PRESET_DIMS = re.compile(r"\((\d+)x(\d+)\)")
 def _is_number(value: Any) -> bool:
     """True for a real number, bools excluded (True is 1 under isinstance)."""
     return isinstance(value, (int, float)) and not isinstance(value, bool)
+
+
+def _output_slot_links(node: Mapping[str, Any]) -> list[Any]:
+    """Link ids on output slot 0, reading a malformed slot as unwired.
+
+    A hand-edited graph can store ``null`` for the slot dict itself or for one
+    entry of its ``links`` list. Neither is a connection, so both read as
+    unwired instead of raising or counting as wired.
+
+    Args:
+        node: One node dict.
+
+    Returns:
+        The link ids on output slot 0, null entries dropped. Empty when the
+        node has no such slot, the slot is not a dict, or it holds no list.
+    """
+    outputs = node.get("outputs") or []
+    if not isinstance(outputs, list) or not outputs or not isinstance(outputs[0], dict):
+        return []
+    links = outputs[0].get("links")
+    if not isinstance(links, list):
+        return []
+    return [link for link in links if link is not None]
 
 
 def _linked_widget_names(node: Mapping[str, Any]) -> set[str]:
@@ -129,6 +165,8 @@ def _linked_widget_names(node: Mapping[str, Any]) -> set[str]:
     """
     linked: set[str] = set()
     for slot in node.get("inputs") or []:
+        if not isinstance(slot, dict):
+            continue
         if slot.get("link") is None:
             continue
         widget = slot.get("widget") or {}
@@ -199,12 +237,18 @@ def _link_table_findings(
             )
             continue
         out_slot = outputs[origin_slot]
-        if link_id not in (out_slot.get("links") or []):
-            problems.append(f"link {link_id}: absent from node {origin_id} output slot {origin_slot} links")
         in_slot = inputs[target_slot]
-        if in_slot.get("link") != link_id:
+        if not isinstance(out_slot, dict):
+            problems.append(f"link {link_id}: node {origin_id} output slot {origin_slot} is not a dict")
+        elif link_id not in (out_slot.get("links") or []):
+            problems.append(f"link {link_id}: absent from node {origin_id} output slot {origin_slot} links")
+        if not isinstance(in_slot, dict):
+            problems.append(f"link {link_id}: node {target_id} input slot {target_slot} is not a dict")
+        elif in_slot.get("link") != link_id:
             problems.append(f"link {link_id}: absent from node {target_id} input slot {target_slot}")
         for slot, role, node_id in ((out_slot, "output", origin_id), (in_slot, "input", target_id)):
+            if not isinstance(slot, dict):
+                continue
             slot_type = slot.get("type")
             if isinstance(slot_type, str) and slot_type != link_type:
                 problems.append(
@@ -224,6 +268,9 @@ def _slot_bookkeeping_findings(
     for node in graph.get("nodes") or []:
         node_id = node.get("id")
         for slot_index, slot in enumerate(node.get("inputs") or []):
+            if not isinstance(slot, dict):
+                problems.append(f"node {node_id} input slot {slot_index} is not a dict")
+                continue
             claimed = slot.get("link")
             if claimed is not None and claimed not in table_ids:
                 problems.append(
@@ -231,6 +278,9 @@ def _slot_bookkeeping_findings(
                     "that is not in the link table"
                 )
         for slot_index, slot in enumerate(node.get("outputs") or []):
+            if not isinstance(slot, dict):
+                problems.append(f"node {node_id} output slot {slot_index} is not a dict")
+                continue
             for claimed in slot.get("links") or []:
                 if claimed not in table_ids:
                     problems.append(
@@ -260,6 +310,8 @@ def _required_input_findings(graph: Mapping[str, Any]) -> list[str]:
             continue
         slots: dict[str, list[Mapping[str, Any]]] = {}
         for slot in node.get("inputs") or []:
+            if not isinstance(slot, dict):
+                continue
             name = slot.get("name")
             if isinstance(name, str):
                 slots.setdefault(name, []).append(slot)
@@ -496,6 +548,85 @@ def _ltx_grid_findings(graph: Mapping[str, Any]) -> list[str]:
     return problems
 
 
+def _is_wan_5b_unet(name: str) -> bool:
+    """True for the one Wan 5B transformer filename the catalog ships.
+
+    Args:
+        name: UNETLoader weight name.
+
+    Returns:
+        True when the name pins TI2V-5B, the transformer that reads the 5B
+        latent. Matched case-insensitively.
+    """
+    return _WAN_5B_UNET in name.lower()
+
+
+def _is_wan_14b_unet(name: str) -> bool:
+    """True for a Wan 14B / A14B expert filename.
+
+    Args:
+        name: UNETLoader weight name.
+
+    Returns:
+        True when the name pins a 14B expert. Matched case-insensitively, the
+        shape ``is_wan_14b_unet`` already takes in custom_nodes/ez_quality.
+    """
+    return _WAN_14B_TOKEN.lower() in name.lower()
+
+
+def _expert_loader_findings(graph: Mapping[str, Any]) -> list[str]:
+    """Wan 5B latent pairing, plus every expert loader's live output.
+
+    ``Wan22ImageToVideoLatent`` builds the 5B latent, so a graph holding it
+    must pin the 5B transformer the catalog ships - a 14B expert, a foreign
+    transformer, or an unreadable pin cannot read it - and must hold a
+    ``wan2.2_vae`` VAELoader that is actually connected. Every ``UNETLoader``
+    output also has to feed something: an unwired expert never reaches a
+    sampler and only fills the App.
+
+    Args:
+        graph: A parsed lab graph dict.
+
+    Returns:
+        One line per violation, naming the offending node id and class.
+    """
+    problems: list[str] = []
+    latents: list[Mapping[str, Any]] = []
+    vaes: list[Mapping[str, Any]] = []
+    loaders: list[Mapping[str, Any]] = []
+    for node in graph.get("nodes") or []:
+        ntype = str(node.get("type") or "")
+        if ntype == "UNETLoader":
+            loaders.append(node)
+        elif ntype == _WAN_5B_LATENT:
+            latents.append(node)
+        elif ntype.endswith("VAELoader"):
+            vaes.append(node)
+    for node in loaders:
+        node_id = node.get("id")
+        values = node.get("widgets_values")
+        name = values[0] if isinstance(values, list) and values else None
+        if not _output_slot_links(node):
+            problems.append(
+                f"node {node_id} (UNETLoader): output slot 0 is unwired; the expert never reaches a sampler"
+            )
+        if latents and isinstance(name, str) and not _is_wan_5b_unet(name):
+            kind = "is a 14B expert" if _is_wan_14b_unet(name) else "is not the Wan 5B transformer"
+            problems.append(
+                f"node {node_id} (UNETLoader): {name} {kind}, but node "
+                f"{latents[0].get('id')} ({_WAN_5B_LATENT}) builds the 5B latent"
+            )
+    # The VAE claim needs a loader that is connected, not one that merely
+    # exists: a graph decodes with whatever VAE reaches VAEDecode and can still
+    # carry a wan2.2_vae loader nothing feeds. This requires a live link on the
+    # loader's own output slot; it does not trace that link to the consumer,
+    # whose socket type _link_table_findings already checks.
+    wired_vae = any(_WAN_5B_VAE in str(v.get("widgets_values")) and _output_slot_links(v) for v in vaes)
+    if latents and not wired_vae:
+        problems.append(f"node {latents[0].get('id')} ({_WAN_5B_LATENT}): no wired loader pins {_WAN_5B_VAE}")
+    return problems
+
+
 def _vhs_findings(graph: Mapping[str, Any]) -> list[str]:
     """Combine-node playback widgets must be usable values."""
     problems: list[str] = []
@@ -548,6 +679,7 @@ def wiring_findings(graph: Mapping[str, Any]) -> list[str]:
         problems.extend(_widget_findings(node))
     problems.extend(_batch_findings(graph, nodes))
     problems.extend(_ltx_grid_findings(graph))
+    problems.extend(_expert_loader_findings(graph))
     problems.extend(_format_findings(graph))
     problems.extend(_vhs_findings(graph))
     if not any(str(node.get("type") or "") in _terminal_types() for node in graph.get("nodes") or []):

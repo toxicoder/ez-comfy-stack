@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 from pathlib import Path
+from typing import Any
 
 from _lab_layout import node_overlap_hits
 from _lab_paths import lab_json
@@ -23,27 +24,116 @@ def test_film_graphs_carry_dfr_extra() -> None:
         assert "Templates" in extra["lab_dfr"]["note"]
 
 
-def _overlap_hits(graph: dict) -> list[str]:
+def _overlap_hits(graph: dict[str, Any]) -> list[str]:
     return node_overlap_hits(graph)
 
 
-def test_a14b_hero_is_eight_step_magcache_off() -> None:
+def _model_chain(graph: dict[str, Any], node_id: int) -> list[int]:
+    """Node ids the MODEL from ``node_id`` reaches, in link order.
+
+    Only MODEL rows count. The two stages hand a LATENT row to each other, and
+    that handoff is its own claim rather than part of either model path.
+    """
+    edges: dict[int, list[tuple[int, str]]] = {}
+    for row in graph["links"]:
+        edges.setdefault(int(row[1]), []).append((int(row[3]), str(row[5])))
+    chain: list[int] = []
+    seen = {node_id}
+    current = node_id
+    while len(chain) < 8:
+        step = next(
+            (dst for dst, kind in edges.get(current, []) if kind == "MODEL" and dst not in seen),
+            None,
+        )
+        if step is None:
+            break
+        chain.append(step)
+        seen.add(step)
+        current = step
+    return chain
+
+
+def test_a14b_hero_is_two_expert_four_step_magcache_off() -> None:
     graph = json.loads(lab_json("labs/opt-in/still-to-video-a14b.json").read_text(encoding="utf-8"))
     assert graph["id"] == "still-to-video-a14b"
     assert graph["extra"].get("lab_rel") == "labs/opt-in/still-to-video-a14b"
-    assert graph["extra"]["lab_a14b"]["steps"] == 8
+    total = int(graph["extra"]["lab_a14b"]["steps"])
+    assert total == 4
     assert graph["extra"]["lab_a14b"]["magcache"] is False
     assert "lab_magcache" not in graph["extra"]
-    sampler = next(n for n in graph["nodes"] if n.get("type") == "KSampler")
-    assert int(sampler["widgets_values"][2]) == 8
+    types = [n.get("type") for n in graph["nodes"]]
+    # The committed graph queued one plain KSampler on the 5B TI2V latent that
+    # Wan22ImageToVideoLatent emits. The two-expert recipe is a pair of
+    # KSamplerAdvanced rows fed by WanImageToVideo, which returns the A14B
+    # conditioning with its concat latent and mask attached.
+    assert types.count("KSampler") == 0
+    assert types.count("KSamplerAdvanced") == 2
+    assert types.count("Wan22ImageToVideoLatent") == 0
+    assert types.count("WanImageToVideo") == 1
+    stages = sorted(
+        (n for n in graph["nodes"] if n.get("type") == "KSamplerAdvanced"),
+        key=lambda n: int(n["widgets_values"][7]),
+    )
+    high, low = stages
+    # The split tiles the timeline once, with no gap and no overlap: the high
+    # expert opens at step 0 and the low expert closes it at ``total``.
+    assert [int(high["widgets_values"][7]), int(high["widgets_values"][8])] == [0, 2]
+    assert [int(low["widgets_values"][7]), int(low["widgets_values"][8])] == [2, total]
+    for stage in stages:
+        assert int(stage["widgets_values"][3]) == total
+        assert float(stage["widgets_values"][4]) == 1.0
+    # Only the opening stage adds noise, and only it returns leftover noise.
+    assert high["widgets_values"][0] == "enable"
+    assert low["widgets_values"][0] == "disable"
+    assert high["widgets_values"][9] == "enable"
+    assert low["widgets_values"][9] == "disable"
     unets = [n for n in graph["nodes"] if n.get("type") == "UNETLoader"]
     files = [n["widgets_values"][0] for n in unets]
     assert any("high_noise" in f and "14B" in f for f in files)
     assert any("low_noise" in f and "14B" in f for f in files)
-    high = next(n for n in unets if "high_noise" in n["widgets_values"][0])
-    low = next(n for n in unets if "low_noise" in n["widgets_values"][0])
-    assert high["outputs"][0]["links"]
-    assert not low["outputs"][0]["links"]
+    high_unet = next(n for n in unets if "high_noise" in n["widgets_values"][0])
+    low_unet = next(n for n in unets if "low_noise" in n["widgets_values"][0])
+    # Both experts are wired. The committed graph left the low-noise loader with
+    # an empty output link list, so Queue walked the high expert alone.
+    assert high_unet["outputs"][0]["links"]
+    assert low_unet["outputs"][0]["links"]
+    # Each expert carries its own distilled LoRA, so the LoRA loader has to sit
+    # on that expert's path to its own stage, not off to one side of it.
+    loras = [n for n in graph["nodes"] if n.get("type") == "LoraLoaderModelOnly"]
+    assert len(loras) == 2
+    for lora in loras:
+        name = str(lora["widgets_values"][0])
+        assert "lightx2v" in name and "4steps" in name
+        assert float(lora["widgets_values"][1]) == 1.0
+        expert = "high_noise" if "high_noise" in name else "low_noise"
+        unet = high_unet if expert == "high_noise" else low_unet
+        stage = high if expert == "high_noise" else low
+        chain = _model_chain(graph, int(unet["id"]))
+        assert chain[-1] == int(stage["id"]), (expert, chain)
+        assert int(lora["id"]) in chain, (expert, chain)
+    # Both experts shift at 5.0, the two-expert distilled shift, not the 8 the
+    # 5B single-expert path uses.
+    shifts = [n for n in graph["nodes"] if n.get("type") == "ModelSamplingSD3"]
+    assert len(shifts) == 2
+    assert all(float(s["widgets_values"][0]) == 5.0 for s in shifts)
+    # The start image feeds the opening stage, and the opening stage hands its
+    # leftover latent to the closing one: one Queue pass walks both experts.
+    video = next(n for n in graph["nodes"] if n.get("type") == "WanImageToVideo")
+    wired = {(int(row[1]), int(row[3])) for row in graph["links"]}
+    assert (int(video["id"]), int(high["id"])) in wired
+    handoff = [
+        row
+        for row in graph["links"]
+        if int(row[1]) == int(high["id"]) and int(row[3]) == int(low["id"])
+    ]
+    assert len(handoff) == 1 and str(handoff[0][5]) == "LATENT"
+    # The note is the operator's copy of the recipe: it has to describe the pair
+    # of stages, not the single sampler the committed graph carried.
+    note = str(graph["extra"]["lab_note"])
+    assert "Two KSamplerAdvanced stages" in note
+    assert "8 steps" not in note
+    combine = next(n for n in graph["nodes"] if n.get("type") == "VHS_VideoCombine")
+    assert combine["widgets_values"]["frame_rate"] == 16
     assert not _overlap_hits(graph), _overlap_hits(graph)
 
 

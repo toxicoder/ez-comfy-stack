@@ -15,15 +15,15 @@ Policy: US-based casual creators (YouTube, client shorts, ads under a small LLC)
 | Z-Image Turbo | Comfy-Org/z_image_turbo | Apache 2.0 | Yes | Yes | none | Apache NOTICE if you redistribute weights | No extra ban beyond Apache | No |
 | Wan 2.2 TI2V-5B | Comfy-Org/Wan_2.2_ComfyUI_Repackaged | Apache 2.0 | Yes | Yes | none | Apache NOTICE if you redistribute weights | No extra ban beyond Apache | Yes |
 | Wan 2.2 A14B T2V/I2V | Comfy-Org/Wan_2.2_ComfyUI_Repackaged | Apache 2.0 | Yes | Yes | none | Apache NOTICE if you redistribute weights | No extra ban beyond Apache | No |
-| Wan 2.2 Fun InP A14B | alibaba-pai/Wan2.2-Fun-A14B-InP | Apache 2.0 | Yes | Yes | none | Apache NOTICE if you redistribute weights | No extra ban beyond Apache | No |
+| Wan 2.2 Fun InP A14B | Comfy-Org/Wan-2.2 | Apache 2.0 | Yes | Yes | none | Apache NOTICE if you redistribute weights | No extra ban beyond Apache | No |
 | SeedVR2-3B | ByteDance-Seed/SeedVR2-3B | Apache 2.0 | Yes | Yes | none | Apache NOTICE if you redistribute weights | No extra ban beyond Apache | No |
 | TRELLIS.2 native | Comfy-Org/TRELLIS.2 | MIT | Yes | Yes | none | MIT NOTICE | No extra ban beyond MIT. No nvdiffrast/nvdiffrec | No |
 | DINOv3 ViT-L (TRELLIS companion) | Comfy-Org/TRELLIS.2 (clip_vision) | DINOv3 License | Yes | Yes if you comply with the DINOv3 license | none | DINOv3 LICENSE with the pack | card | No |
 | DA3-BASE | depth-anything/DA3-BASE | Apache 2.0 | Yes | Yes | none | Apache NOTICE if you redistribute weights | No extra ban beyond Apache | No |
 | DeepLabV3 ResNet50 person mask | pytorch/vision (deeplabv3_resnet50 COCO-with-VOC) | BSD-3 | Yes | Yes | none | BSD NOTICE if you redistribute weights | No extra ban beyond BSD | No |
 | BiRefNet matte (EZCutout input prep) | ZhengPeng7/BiRefNet | MIT | Yes | Yes | none | MIT NOTICE if you redistribute weights | No extra ban beyond MIT | No |
-| Wan 2.1 VACE 1.3B | Wan-AI/Wan2.1-VACE-1.3B | Apache 2.0 | Yes | Yes | none | Apache NOTICE if you redistribute weights | No extra ban beyond Apache | No |
-| Wan 2.2 S2V 14B | Wan-AI/Wan2.2-S2V-14B | Apache 2.0 | Yes | Yes | none | Apache NOTICE if you redistribute weights | No extra ban beyond Apache | No |
+| Wan 2.1 VACE 1.3B | Comfy-Org/Wan-2.1 | Apache 2.0 | Yes | Yes | none | Apache NOTICE if you redistribute weights | No extra ban beyond Apache | No |
+| Wan 2.2 S2V 14B | Comfy-Org/Wan-2.2 | Apache 2.0 | Yes | Yes | none | Apache NOTICE if you redistribute weights | No extra ban beyond Apache | No |
 | SuperSplat | playcanvas/supersplat | MIT | Yes | Yes | none | MIT | Host static viewer. Not in Dockerfile | No |
 | UMT5-XXL text encoder (Wan companion) | Comfy-Org/Wan_2.2_ComfyUI_Repackaged | Apache 2.0 | Yes | Yes | none | Apache NOTICE if you redistribute weights | No extra ban beyond Apache | Yes |
 | LTX-2.5 distilled INT8-convrot | Lightricks/LTX-2.5 | LTX Community License | Yes | Yes if company under cap | $10M COMPANY annual revenue (affiliates count) | disclose AI-generated media; do not strip provenance | Yes - do not distill into a competing model | Yes |
@@ -99,6 +99,8 @@ Policy: US-based casual creators (YouTube, client shorts, ads under a small LLC)
 NVIDIA research-lane footnote: `3DGRUT` (`nv-tlabs/3dgrut`) ships no checkpoint - it trains per scene under plain Apache-2.0, so it gets this footnote rather than a table row. The ten rows above marked `(research lane, opt-in)` (ArtiFixer, Fixer, Lyra-1, Lyra-2.0, PixelUMM, GEN3C, LuxDiT, InfiniCube, Cosmos-Drive-Dreams, DVLT) are **research-lane only**: never fetched by `download-models`, never keep-set protected, never pinned in a promoted workflow. The operator pulls them by hand for local experimentation, evaluation, and learning the tech. The promoted catalog that remains is Klein 4B stills, Wan 2.2 silent motion, LTX-2.5 AV, TRELLIS.2, and TripoSplat. Most of the lane is non-commercial, so its output stays off monetized YouTube, ads, and client work. Per-model terms, and why the rest of the NVIDIA set is declined outright: [Declined integrations](docs/reference/declined-integrations.md). Not legal advice.
 
 TRELLIS.2 footnote: download `Comfy-Org/TRELLIS.2` (`trellis_2_int8_convrot` + shape/texture VAEs + `dino_v3_vit_l`). Original research weights: microsoft/TRELLIS.2. Companion encoder DINOv3 (Meta custom license, commercial-friendly) is not a default download - it ships inside opt-in `download-3d --tier trellis2`. Native TRELLIS Comfy basenames such as `trellis_2_int8_convrot` are opt-in via `download-3d` only - do not treat them as `download-models`.
+
+Wan source footnote: `download-wan` fetches VACE from `Comfy-Org/Wan-2.1` and Fun InP plus S2V from `Comfy-Org/Wan-2.2`, Comfy-Org `split_files/` repacks. Earlier revisions of this table named the upstream repos `alibaba-pai/Wan2.2-Fun-A14B-InP`, `Wan-AI/Wan2.1-VACE-1.3B`, and `Wan-AI/Wan2.2-S2V-14B`; the stack no longer fetches those trees. Only the source moved - all three weights are Apache 2.0, and every license class and restriction in the table above is unchanged.
 
 ## Banned from this stack (do not download, do not pin lab graphs)
 

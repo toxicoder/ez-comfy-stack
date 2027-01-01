@@ -57,9 +57,9 @@ CLEANUP_YES=0
 tier_repo() {
   case "${1}" in
     5b | a14b) echo "Comfy-Org/Wan_2.2_ComfyUI_Repackaged" ;;
-    fun-inp) echo "alibaba-pai/Wan2.2-Fun-A14B-InP" ;;
-    vace) echo "Wan-AI/Wan2.1-VACE-1.3B" ;;
-    s2v) echo "Wan-AI/Wan2.2-S2V-14B" ;;
+    fun-inp) echo "Comfy-Org/Wan-2.2" ;;
+    vace) echo "Comfy-Org/Wan-2.1" ;;
+    s2v) echo "Comfy-Org/Wan-2.2" ;;
     *) echo "" ;;
   esac
 }
@@ -76,12 +76,14 @@ tier_repo() {
 #   0
 #######################################
 tier_min_gb() {
+  # Floors are GiB, the unit tier_size_gb reports: each tier's include list
+  # summed and divided by 1024^3, rounded down so a full pull reports ready.
   case "${1}" in
     5b) echo 12 ;;
     a14b) echo 20 ;;
-    fun-inp) echo 40 ;;
-    vace) echo 6 ;;
-    s2v) echo 20 ;;
+    fun-inp) echo 26 ;;
+    vace) echo 4 ;;
+    s2v) echo 15 ;;
     *) echo 0 ;;
   esac
 }
@@ -109,20 +111,25 @@ tier_include_patterns() {
       printf '%s\n' \
         "split_files/diffusion_models/wan2.2_i2v_high_noise_14B_fp8_scaled.safetensors" \
         "split_files/diffusion_models/wan2.2_i2v_low_noise_14B_fp8_scaled.safetensors" \
+        "split_files/loras/wan2.2_i2v_lightx2v_4steps_lora_v1_high_noise.safetensors" \
+        "split_files/loras/wan2.2_i2v_lightx2v_4steps_lora_v1_low_noise.safetensors" \
         "split_files/vae/wan_2.1_vae.safetensors" \
         "split_files/text_encoders/umt5_xxl_fp8_e4m3fn_scaled.safetensors"
       ;;
     fun-inp)
       printf '%s\n' \
-        "high_noise_model/diffusion_pytorch_model.safetensors" \
-        "low_noise_model/diffusion_pytorch_model.safetensors" \
-        "configuration.json"
+        "split_files/diffusion_models/wan2.2_fun_inpaint_high_noise_14B_fp8_scaled.safetensors" \
+        "split_files/diffusion_models/wan2.2_fun_inpaint_low_noise_14B_fp8_scaled.safetensors"
       ;;
     vace)
-      printf '%s\n' "diffusion_pytorch_model.safetensors" "README.md"
+      printf '%s\n' \
+        "split_files/diffusion_models/wan2.1_vace_1.3B_fp16.safetensors" \
+        "split_files/vae/wan_2.1_vae.safetensors"
       ;;
     s2v)
-      printf '%s\n' "diffusion_pytorch_model.safetensors" "README.md"
+      printf '%s\n' \
+        "split_files/diffusion_models/wan2.2_s2v_14B_fp8_scaled.safetensors" \
+        "split_files/audio_encoders/wav2vec2_large_english_fp16.safetensors"
       ;;
     *)
       return 0
@@ -213,9 +220,9 @@ parse_args() {
       -h | --help)
         echo "Usage: $0 status|run|cleanup [--tier 5b|a14b|fun-inp|vace|s2v|all] [--json]" >&2
         echo "  Default 5b = Wan 2.2 TI2V-5B + wan2.2_vae + umt5 (Apache 2.0)" >&2
-        echo "  fun-inp = Wan 2.2 Fun InP A14B first-last-frame (Apache; ~47 GB; not download-models)" >&2
-        echo "  vace = Wan 2.1 VACE 1.3B Apache join (~6 GB). Not in --tier all. MagCache off." >&2
-        echo "  s2v = Wan 2.2 S2V-14B talking-head opt-in. Not in --tier all. Unload 5B first." >&2
+        echo "  fun-inp = Wan 2.2 Fun InP A14B first-last-frame (Apache; ~27 GB; not download-models)" >&2
+        echo "  vace = Wan 2.1 VACE 1.3B Apache join (~5 GB). Not in --tier all. MagCache off." >&2
+        echo "  s2v = Wan 2.2 S2V-14B talking-head opt-in (~17 GB). Not in --tier all. Unload 5B first." >&2
         echo "  cleanup options: --dry-run (default) | --yes" >&2
         exit 0
         ;;
@@ -244,11 +251,6 @@ is_ltx_keep_relpath() {
   local tier="${1}"
   local rel="${2}"
   local pat
-  if [[ ${tier} == "fun-inp" ]]; then
-    case "${rel}" in
-      configuration.json | high_noise_model | high_noise_model/* | low_noise_model | low_noise_model/*) return 0 ;;
-    esac
-  fi
   case "${rel}" in
     .gitattributes | LICENSE | README.md | README_en.md) return 0 ;;
     # HF local-dir resume/cache metadata + partials (never wipe for cleanup)
@@ -289,14 +291,6 @@ tier_files_ready() {
     min="$(tier_min_gb "${tier}")"
     awk "BEGIN {exit !($size >= $min)}"
     return $?
-  fi
-  if [[ ${tier} == "fun-inp" ]]; then
-    local hn ln
-    [[ -s ${dir}/configuration.json ]] || return 1
-    hn="$(find "${dir}/high_noise_model" -type f \( -name '*.safetensors' -o -name '*.bin' -o -name '*.pth' \) 2>/dev/null | head -n 1)"
-    ln="$(find "${dir}/low_noise_model" -type f \( -name '*.safetensors' -o -name '*.bin' -o -name '*.pth' \) 2>/dev/null | head -n 1)"
-    [[ -n ${hn} && -n ${ln} ]] || return 1
-    return 0
   fi
   while IFS= read -r pat; do
     [[ -z ${pat} ]] && continue
@@ -371,16 +365,6 @@ link_into_comfy() {
   local dir base dest_sub dest rel failed=0
   dir=$(tier_dir "$tier")
   [[ -d ${dir} ]] || return 0
-  if [[ ${tier} == "fun-inp" ]]; then
-    prepare_writable_layout_dir "${src}/Fun_Models" || return 1
-    dest="${src}/Fun_Models/Wan2.2-Fun-A14B-InP"
-    if ln_sfn_relative "${dir}" "${dest}"; then
-      log "linked Fun InP tree -> comfy/Fun_Models/Wan2.2-Fun-A14B-InP"
-      return 0
-    fi
-    warn "failed to link Fun InP tree"
-    return 1
-  fi
   while read -r f; do
     base="$(basename "${f}")"
     rel="${f#"${dir}"/}"
@@ -390,10 +374,15 @@ link_into_comfy() {
     case "${rel}" in
       text_encoders/* | */text_encoders/*) dest_sub="text_encoders" ;;
       vae/* | */vae/*) dest_sub="vae" ;;
+      loras/* | */loras/*) dest_sub="loras" ;;
       diffusion_models/* | */diffusion_models/*) dest_sub="diffusion_models" ;;
+      audio_encoders/* | */audio_encoders/*) dest_sub="audio_encoders" ;;
       *)
         case "${base}" in
           *text_projection* | *text_encoder* | *gemma*) dest_sub="text_encoders" ;;
+          # Before *vae*: a LoRA named after the VAE it was trained on is still a
+          # LoRA, and ComfyUI resolves LoraLoaderModelOnly from models/loras only.
+          *lora*) dest_sub="loras" ;;
           *vae* | *audio*) dest_sub="vae" ;;
           *) dest_sub="diffusion_models" ;;
         esac

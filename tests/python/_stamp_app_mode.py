@@ -369,6 +369,7 @@ WIDGET_ORDER = (
     "exaggeration",
     "audio",
     "seed",
+    "noise_seed",
     "width",
     "height",
     "batch_size",
@@ -446,6 +447,7 @@ GENERIC_LABELS = {
     "enhance": "Rewrite prompt",
     "look": "Look recipe",
     "seed": "Seed",
+    "noise_seed": "Seed",
     "image": "Start image",
     "audio": "Audio file",
     "artist": "Artist",
@@ -556,6 +558,7 @@ DEFAULT_WIDGET_DESCRIPTIONS = {
         "none leaves look to Style + Prompt."
     ),
     "seed": "Fix to iterate; randomize to explore.",
+    "noise_seed": "Fix to iterate; randomize to explore.",
     "image": "Start frame or reference still. Only shown when the LoadImage is wired.",
     "audio": (
         "Wav/mp3 already in COMFY_OUTPUT_DIR/input (container /inputs). "
@@ -2150,6 +2153,44 @@ def _collect_app_forge_widgets(
     return raw
 
 
+def _sampler_panel_node(graph: dict[str, Any]) -> dict[str, Any] | None:
+    """The one sampler the panel's Seed / Sampler / Scheduler rows bind to.
+
+    A ``KSamplerAdvanced`` stage with ``add_noise`` disabled ignores its seed,
+    so a row bound to that stage would move nothing on the Run. The row binds,
+    in order: the first advanced stage whose ``add_noise`` widget reads
+    ``enable``; else a plain ``KSampler``, which always adds noise; else the
+    first sampler in graph order, which is what a single-sampler graph got.
+
+    A stage with no readable ``widgets_values`` list carries no ``add_noise``
+    to read. Such a graph is malformed, so that stage loses the first pass
+    and the two passes below decide, rather than the pass raising.
+
+    Args:
+        graph: Comfy graph document.
+
+    Returns:
+        The node to bind, or None when the graph carries no sampler.
+    """
+    samplers: list[dict[str, Any]] = [
+        node
+        for node in graph.get("nodes") or []
+        if node.get("type") in ("KSampler", "KSamplerAdvanced")
+    ]
+    for node in samplers:
+        if node.get("type") != "KSamplerAdvanced":
+            continue
+        widgets = node.get("widgets_values")
+        if not (isinstance(widgets, list) and widgets):
+            continue
+        if str(widgets[0]).lower() == "enable":
+            return node
+    for node in samplers:
+        if node.get("type") == "KSampler":
+            return node
+    return samplers[0] if samplers else None
+
+
 def _collect_raw_inputs(
     graph: dict, spec: Mapping[str, Any]
 ) -> list[tuple[NodeRef, str, dict]]:
@@ -2179,6 +2220,7 @@ def _collect_raw_inputs(
 
     saw_seed = False
     saw_primary_enhance = False
+    sampler_panel = _sampler_panel_node(graph)
     for node in graph.get("nodes") or []:
         ntype = node.get("type")
         nid = node["id"]
@@ -2311,8 +2353,21 @@ def _collect_raw_inputs(
             # The Qwen 2.1 encoder builds the 64-channel latent from this one
             # square widget, so it is the only pixel control on the graph.
             raw.append((nid, "resolution", node))
-        elif ntype == "KSampler" and not saw_seed:
-            raw.append((nid, "seed", node))
+        elif (
+            ntype in ("KSampler", "KSamplerAdvanced")
+            and not saw_seed
+            # The None test is for the checker: ``node is sampler_panel`` alone
+            # narrows ``node`` to ``dict | None`` and the rows below append it
+            # into a list of ``dict``. The identity test can only be true when
+            # the panel exists, so the guard changes no graph's output.
+            and sampler_panel is not None
+            and node is sampler_panel
+        ):
+            # KSamplerAdvanced renames the seed widget. It stores no
+            # denoise widget at all: the two stages carry start/end step
+            # instead, so that row stays off for this node type.
+            seed_widget = "noise_seed" if ntype == "KSamplerAdvanced" else "seed"
+            raw.append((nid, seed_widget, node))
             if spec.get("sampler_steps_cfg"):
                 raw.extend(
                     (
@@ -2320,7 +2375,7 @@ def _collect_raw_inputs(
                         (nid, "cfg", node),
                     )
                 )
-            # One panel row per graph, off the first KSampler only: 1552
+            # One panel row per graph, off the first sampler only: 1552
             # KSampler nodes sit under the 677 App graphs that carry one and
             # 667 of those graphs emit the row, so 885 samplers stay off the
             # panel. Steps and CFG stay behind the flag because the Detail
@@ -2335,9 +2390,10 @@ def _collect_raw_inputs(
                     (
                         (nid, "sampler_name", node),
                         (nid, "scheduler", node),
-                        (nid, "denoise", node),
                     )
                 )
+                if ntype == "KSampler":
+                    raw.append((nid, "denoise", node))
             saw_seed = True
         elif ntype == "EZDCCLoadGuideStill":
             raw.extend(

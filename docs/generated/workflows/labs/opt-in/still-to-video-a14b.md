@@ -1,6 +1,6 @@
 ---
 title: "Labs - Opt in Still to Video A14b"
-description: "Wan 2.2 A14B FP8 high+low UNET; Queue on high-noise 8-step. MagCache off. Unload 5B first."
+description: "Wan 2.2 A14B FP8 high+low UNET; two-expert 4-step split, cfg 1. MagCache off. Unload 5B first."
 tags: [workflows, generated, comfyui, labs]
 ---
 
@@ -31,9 +31,10 @@ Occupancy **wan**. Outputs under `${COMFY_OUTPUT_DIR}`. Unload the previous fami
 
 Opt-in Wan 2.2 A14B FP8 silent hero. Not download-models.
 Download: bazelisk run //scripts:run-utility -- download-wan run --tier a14b
-Unload 5B first. MagCache is off. Lightning-style 8 steps (not 4-step TI2V-5B).
+Unload 5B first. MagCache is off. Two KSamplerAdvanced stages: the high-noise expert walks steps 0-2, then the low-noise expert picks the same latent up at steps 2-4. That is 4 steps total at cfg 1, euler / simple.
+Each expert carries its own lightx2v 4-step LoRA at strength 1.0 (wan2.2_i2v_lightx2v_4steps_lora_v1_high_noise / _low_noise) and its own ModelSamplingSD3 at shift 5.0.
 Models: wan2.2_i2v_high_noise_14B_fp8_scaled.safetensors + wan2.2_i2v_low_noise_14B_fp8_scaled.safetensors + umt5_xxl_fp8_e4m3fn_scaled.safetensors + wan_2.1_vae.safetensors.
-Both UNETs sit on the canvas. Queue uses the high-noise expert so the graph loads. Dual-expert KSampler split is the full A14B I2V recipe after both weights exist (Comfy Templates / operator).
+Both UNETs are wired. Queue runs the high-noise stage and then the low-noise stage in the same pass. WanImageToVideo builds the 832x480, 121-frame canvas from the start image, and VHS_VideoCombine writes it at 16 fps.
 Prompt enhance is on by default (on-box Qwen3-4B-Instruct-2507). After Queue, the Enhance node shows the prompt CLIP used (or a passthrough reason). Turn Enhance off to use the widget text as-is. Optional style dropdown.
 
 Occupancy: wan - stop LTX, podcast, music. One GB10 job.
@@ -59,8 +60,8 @@ flowchart LR
   N6["Motion / prompt"]
   N7["Negative"]
   N8["Video size & length"]
-  N9["Shift"]
-  N10["KSampler 8-step Lightning"]
+  N9["Shift high noise"]
+  N10["KSampler Advanced low noise (steps 2-4)"]
   N11["VAE Decode"]
   N12["Save frames (secondary)"]
   N13["Save video (MP4) - open node for preview"]
@@ -68,7 +69,12 @@ flowchart LR
   N15["Wan Prompt Enhance"]
   N17["Negative Prompt Enhance"]
   N19["Check models"]
-  N1 --> N9
+  N22["Shift low noise"]
+  N20["Lightning LoRA high noise"]
+  N21["Lightning LoRA low noise"]
+  N23["KSampler Advanced high noise (steps 0-2)"]
+  N1 --> N20
+  N16 --> N21
   N2 --> N6
   N2 --> N7
   N3 --> N8
@@ -76,14 +82,18 @@ flowchart LR
   N4 --> N8
   N6 --> N10
   N7 --> N10
-  N8 --> N10
-  N9 --> N10
+  N8 --> N23
+  N9 --> N23
   N10 --> N11
   N11 --> N12
   N11 --> N13
   N15 --> N6
   N15 --> N17
   N17 --> N7
+  N22 --> N10
+  N20 --> N9
+  N21 --> N22
+  N23 --> N10
 ```
 
 ## Nodes on this graph
@@ -91,15 +101,15 @@ flowchart LR
 | Id | Title | Type | Group |
 | --- | --- | --- | --- |
 | 1 | Wan 2.2 A14B high-noise FP8 | `UNETLoader` | Load models |
-| 16 | Wan 2.2 A14B low-noise FP8 | `UNETLoader` | A14B low-noise (unwired; dual K... |
+| 16 | Wan 2.2 A14B low-noise FP8 | `UNETLoader` | A14B low-noise expert (steps 2-... |
 | 2 | UMT5 CLIP (wan) | `CLIPLoader` | Load models |
 | 3 | Wan 2.1 VAE | `VAELoader` | Load models |
 | 4 | First frame | `LoadImage` | For i2v, LoadImage enabled (byp... |
 | 6 | Motion / prompt | `CLIPTextEncode` | PROMPT |
 | 7 | Negative | `CLIPTextEncode` | PROMPT |
-| 8 | Video size & length | `Wan22ImageToVideoLatent` | SETTINGS |
-| 9 | Shift | `ModelSamplingSD3` | SETTINGS |
-| 10 | KSampler 8-step Lightning | `KSampler` | SETTINGS |
+| 8 | Video size & length | `WanImageToVideo` | SETTINGS |
+| 9 | Shift high noise | `ModelSamplingSD3` | SETTINGS |
+| 10 | KSampler Advanced low noise (steps 2-4) | `KSamplerAdvanced` | SETTINGS |
 | 11 | VAE Decode | `VAEDecode` | OUTPUT |
 | 12 | Save frames (secondary) | `SaveImage` | OUTPUT |
 | 13 | Save video (MP4) - open node for preview | `VHS_VideoCombine` | OUTPUT |
@@ -107,6 +117,10 @@ flowchart LR
 | 15 | Wan Prompt Enhance | `EZWanPromptEnhance` | PROMPT |
 | 17 | Negative Prompt Enhance | `EZNegativePromptEnhance` | PROMPT |
 | 19 | Check models | `EZModelCheck` | QUALITY |
+| 22 | Shift low noise | `ModelSamplingSD3` | SETTINGS |
+| 20 | Lightning LoRA high noise | `LoraLoaderModelOnly` | SETTINGS |
+| 21 | Lightning LoRA low noise | `LoraLoaderModelOnly` | SETTINGS |
+| 23 | KSampler Advanced high noise (steps 0-2) | `KSamplerAdvanced` | SETTINGS |
 
 ## Node parameter reference
 
@@ -320,27 +334,33 @@ Prompt encoded by CLIP.
 | Motion / prompt | `Slow dolly in toward the start-image subject. Gentle motion in fabric, hair, or...` |
 | Negative | `morphing, identity drift, warping objects, face melting, flicker, jitter, frame...` |
 
-### `Wan22ImageToVideoLatent` - Wan 2.2 Image to Video Latent
+### `WanImageToVideo` - Wan Image to Video
 
-Build a Wan 5B I2V latent from a start image (or empty for T2V).
+Encode a start-image batch into Wan I2V conditioning and its latent canvas.
 
 !!! warning "Lab notes"
 
-    Smoke 832x480 x 121 frames. Shot graphs use 120 frames for concat. GIF 49 frames. VACE join 17 frames (1+8n).
+    Lab Wan pixels: 832x480 landscape, 480x832 portrait, 121 frames @ 24 fps for a 5 s take, 120 for shot concat, 49 for a GIF. The 5B TI2V graphs in this repo build the canvas with Wan22ImageToVideoLatent; the A14B graph takes this node, which is also the path that attaches concat_latent_image / concat_mask to both conditionings.
 
 | Socket | Dir | Type | What it carries |
 | --- | --- | --- | --- |
-| `vae` | in | `VAE` | wan2.2_vae. |
-| `start_image` | in | `IMAGE` | Optional. T2V graphs leave LoadImage bypassed. |
-| `LATENT` | out | `LATENT` | Video latent for KSampler. |
+| `positive` | in | `CONDITIONING` | Wan positive cond (EZWanPromptEnhance / CLIPTextEncode). |
+| `negative` | in | `CONDITIONING` | Wan negative cond. |
+| `vae` | in | `VAE` | wan_2.1_vae pairs with the 14B experts; wan2.2_vae is the 5B pair. |
+| `clip_vision_output` | in | `CLIP_VISION_OUTPUT` | Optional. CLIPVisionEncode output on the 2.1 I2V path. |
+| `start_image` | in | `IMAGE` | Optional. Frame batch the clip starts from. T2V leaves it unwired. |
+| `ref_pad_image` | in | `IMAGE` | Optional. Fills the padding frames instead of gray, anchoring identity without pinning frames. |
+| `positive` | out | `CONDITIONING` | Positive with concat_latent_image / concat_mask attached. |
+| `negative` | out | `CONDITIONING` | Negative carrying the same pair. |
+| `latent` | out | `LATENT` | Video latent for the sampler. |
 
 #### `width`
 
-Type `INT`. Range / default: 832 landscape / 480 portrait.
+Type `INT`. Range / default: 832 landscape / 480 portrait, step 16.
 
 Frame width.
 
-**How it affects generation:** 832x480 is the Wan 5B smoke size. Larger melts GB10.
+**How it affects generation:** 832x480 is the Wan smoke size. Larger melts GB10.
 
 **This graph:** `832`
 
@@ -356,7 +376,7 @@ Frame height.
 
 #### `length`
 
-Type `INT`. Range / default: 121 smoke / 120 shot / 49 GIF / 17 VACE.
+Type `INT`. Range / default: 1+8n; 121 smoke / 120 shot / 49 GIF / 17 VACE.
 
 Frame count.
 
@@ -395,33 +415,53 @@ Flow-matching shift.
 
 **How it affects generation:** 8 is the Wan 2.2 TI2V lab value. Changing it moves the noise schedule; do not copy SD3 defaults blindly.
 
-**This graph:** `8`
+**This graph (all 2 instances):** `5.0`
 
-### `KSampler` - KSampler
+### `KSamplerAdvanced` - KSampler (Advanced)
 
-Denoise a latent for N steps at a CFG, sampler, and scheduler.
+Denoise a latent over a step range, with the noise knobs KSampler does not show.
 
 !!! warning "Lab notes"
 
-    Distilled Klein is CFG 1.0 / 4 steps / euler / simple. Raising CFG is not a quality knob. Wan 5B uses uni_pc and CFG 5. LTX distilled uses euler / simple / CFG 1.0 / 20 steps. ACE-Step uses 8 steps / CFG 1.0 / euler. TRELLIS uses 12 steps / CFG 7.5 / euler / normal.
+    labs/opt-in/still-to-video-a14b holds both wan2.2_i2v high/low-noise FP8 UNETs, each behind its own lightx2v 4-step LoRA, and runs one 4-step timeline as two stages: the high-noise expert walks 0-2 with add_noise enabled, then the low-noise expert picks the same latent up at 2-4. That pass is CFG 1.0, euler / simple, MagCache off. There is no denoise widget here - start_at_step / end_at_step replace it, and a whole-clip pass reads as 0 to 10000.
 
 | Socket | Dir | Type | What it carries |
 | --- | --- | --- | --- |
-| `model` | in | `MODEL` | UNET / transformer after any ModelSampling* patch. |
-| `positive` | in | `CONDITIONING` | What to include (CLIP / ACE / LTX prompt). |
-| `negative` | in | `CONDITIONING` | What to avoid. Distilled Klein ignores this well - put constraints in the positive. |
-| `latent_image` | in | `LATENT` | Noise canvas or encoded start image / video / audio latent. |
-| `LATENT` | out | `LATENT` | Denoised latent for VAE decode. |
+| `model` | in | `MODEL` | One expert UNET. A split graph loads a second KSamplerAdvanced for the low-noise half. |
+| `positive` | in | `CONDITIONING` | What to include. |
+| `negative` | in | `CONDITIONING` | What to avoid. |
+| `latent_image` | in | `LATENT` | Noise canvas, or the previous expert's half-denoised latent. |
+| `LATENT` | out | `LATENT` | Denoised latent - still noisy when return_with_leftover_noise is enable. |
 
-#### `seed`
+#### `add_noise`
+
+Type `COMBO`. Range / default: enable / disable.
+
+Draw fresh noise before the range runs.
+
+**How it affects generation:** enable on every expert. disable denoises the latent exactly as it arrives, which is an img2img or upscale pass, not a first half.
+
+| Instance | Value |
+| --- | --- |
+| KSampler Advanced low noise (steps 2-4) | `disable` |
+| KSampler Advanced high noise (steps 0-2) | `enable` |
+
+**Other choices**
+
+| Choice | What it does |
+| --- | --- |
+| `enable` | Add noise before start_at_step. |
+| `disable` | Denoise the incoming latent as-is. |
+
+#### `noise_seed`
 
 Type `INT`. Range / default: 0 ... 2^64-1; lab 42.
 
 Random seed for the noise tensor.
 
-**How it affects generation:** Same seed + same graph ~ same picture or clip. Lab locks 42 on smokes so drafts are comparable.
+**How it affects generation:** Same seed + same graph ~ same clip. Lab locks 42 on smokes. Both experts of a split read the same seed.
 
-**This graph:** `42`
+**This graph (all 2 instances):** `42`
 
 #### `control_after_generate`
 
@@ -431,7 +471,7 @@ What happens to seed after Queue.
 
 **How it affects generation:** fixed keeps iteration honest while you change the prompt.
 
-**This graph:** `fixed`
+**This graph (all 2 instances):** `fixed`
 
 **Other choices**
 
@@ -444,33 +484,33 @@ What happens to seed after Queue.
 
 #### `steps`
 
-Type `INT`. Range / default: 1-10000; Klein distilled 4; LTX 20; Wan 20; ACE 8; TRELLIS 12.
+Type `INT`. Range / default: 1-10000; A14B 4 total.
 
-Denoising iterations.
+Iterations the step range is cut from.
 
-**How it affects generation:** More steps refine detail with diminishing returns. Distilled Klein is authored at 4 - raising steps is slower, not a quality knob. Do not raise LTX/Wan toward a 90 s denoise.
+**How it affects generation:** 4 is the distilled A14B total, run as 0-2 then 2-4. start_at_step and end_at_step are indices inside this count, not a second step budget.
 
-**This graph:** `8`
+**This graph (all 2 instances):** `4`
 
 #### `cfg`
 
-Type `FLOAT`. Range / default: 0-100; Klein/LTX/ACE 1.0; Wan 5; TRELLIS 7.5.
+Type `FLOAT`. Range / default: 0-100; Wan 5B 5, distilled A14B 1.
 
 Classifier-free guidance scale.
 
-**How it affects generation:** Distilled Klein is CFG 1.0 - raising CFG is the wrong quality lever (use the Positive prompt, resolution, or still-hero). Wan silent 5B uses CFG 5. TRELLIS structure uses 7.5. At CFG 1.0 Comfy skips the negative pass.
+**How it affects generation:** 5 is the Wan 5B silent guidance; the distilled A14B pass runs 1, where the LoRA already carries the distillation. Raising CFG is the wrong quality lever on a distilled pass - use the prompt or the start image.
 
-**This graph:** `5`
+**This graph (all 2 instances):** `1.0`
 
 #### `sampler_name`
 
-Type `COMBO`. Range / default: euler (most lab); uni_pc (Wan).
+Type `COMBO`. Range / default: uni_pc (Wan 5B); euler (distilled A14B).
 
 ODE / SDE algorithm that removes noise.
 
-**How it affects generation:** euler is the lab still/AV/ACE default. uni_pc is the Wan 5B silent default. Ancestral/SDE samplers add extra randomness and weaken seed lock.
+**How it affects generation:** uni_pc is the Wan 5B silent default and the distilled A14B pass runs euler. Both experts of a split stay on the same sampler.
 
-**This graph:** `uni_pc`
+**This graph (all 2 instances):** `euler`
 
 **Other choices**
 
@@ -528,9 +568,9 @@ Type `COMBO`. Range / default: simple (most lab); normal (TRELLIS).
 
 How sigmas are spaced across steps.
 
-**How it affects generation:** simple is even spacing and matches distilled Klein / LTX / ACE. normal is the TRELLIS pair. Do not copy karras from an SD1.5 recipe onto Klein.
+**How it affects generation:** simple is the Wan pair. Do not copy karras from an SD1.5 recipe onto Wan.
 
-**This graph:** `simple`
+**This graph (all 2 instances):** `simple`
 
 **Other choices**
 
@@ -546,15 +586,51 @@ How sigmas are spaced across steps.
 | `linear_quadratic` | Linear then quadratic (Mochi-style). |
 | `kl_optimal` | KL-optimal sigma curve. |
 
-#### `denoise`
+#### `start_at_step`
 
-Type `FLOAT`. Range / default: 0-1; lab 1.0.
+Type `INT`. Range / default: 0-10000; default 0.
 
-Fraction of the latent to replace with denoised signal.
+First step this node denoises.
 
-**How it affects generation:** 1.0 is full generation (T2I / T2V / ACE). Values below 1 keep structure from an encoded start image (Klein edit / clay). Lab I2V uses dedicated latent nodes, not denoise<1 on empty noise.
+**How it affects generation:** 0 runs the whole schedule, which is why a single-expert A14B pass carries KSampler's numbers here. In a split the low-noise expert starts where the high-noise expert stopped.
 
-**This graph:** `1`
+| Instance | Value |
+| --- | --- |
+| KSampler Advanced low noise (steps 2-4) | `2` |
+| KSampler Advanced high noise (steps 0-2) | `0` |
+
+#### `end_at_step`
+
+Type `INT`. Range / default: 0-10000; default 10000.
+
+Step the range stops at.
+
+**How it affects generation:** Steps at and after this index never run, so 10000 means run to the end. A mid-schedule expert stops here.
+
+| Instance | Value |
+| --- | --- |
+| KSampler Advanced low noise (steps 2-4) | `4` |
+| KSampler Advanced high noise (steps 0-2) | `2` |
+
+#### `return_with_leftover_noise`
+
+Type `COMBO`. Range / default: disable / enable.
+
+Whether the range is forced to a full denoise.
+
+**How it affects generation:** disable finishes the latent for VAE decode. enable keeps the leftover noise, which is the hand-off a dual-expert split needs before the low-noise expert.
+
+| Instance | Value |
+| --- | --- |
+| KSampler Advanced low noise (steps 2-4) | `disable` |
+| KSampler Advanced high noise (steps 0-2) | `enable` |
+
+**Other choices**
+
+| Choice | What it does |
+| --- | --- |
+| `disable` | Force a full denoise at the end of the range. |
+| `enable` | Return the latent still holding noise. |
 
 ### `VAEDecode` - VAE Decode
 
@@ -610,7 +686,7 @@ Output frames per second.
 
 **How it affects generation:** 24 fps is the lab video/AV printer. GIF loops use 12. Changing fps without changing frame count changes duration.
 
-**This graph:** `24`
+**This graph:** `16`
 
 #### `loop_count`
 
@@ -732,9 +808,10 @@ Markdown-ish operator note.
 
 Opt-in Wan 2.2 A14B FP8 silent hero. Not download-models.
 Download: bazelisk run //scripts:run-utility -- download-wan run --tier a14b
-Unload 5B first. MagCache is off. Lightning-style 8 steps (not 4-step TI2V-5B).
+Unload 5B first. MagCache is off. Two KSamplerAdvanced stages: the high-noise expert walks steps 0-2, then the low-noise expert picks the same latent up at steps 2-4. That is 4 steps total at cfg 1, euler / simple.
+Each expert carries its own lightx2v 4-step LoRA at strength 1.0 (wan2.2_i2v_lightx2v_4steps_lora_v1_high_noise / _low_noise) and its own ModelSamplingSD3 at shift 5.0.
 Models: wan2.2_i2v_high_noise_14B_fp8_scaled.safetensors + wan2.2_i2v_low_noise_14B_fp8_scaled.safetensors + umt5_xxl_fp8_e4m3fn_scaled.safetensors + wan_2.1_vae.safetensors.
-Both UNETs sit on the canvas. Queue uses the high-noise expert so the graph loads. Dual-expert KSampler split is the full A14B I2V recipe after both weights exist (Comfy Templates / operator).
+Both UNETs are wired. Queue runs the high-noise stage and then the low-noise stage in the same pass. WanImageToVideo builds the 832x480, 121-frame canvas from the start image, and VHS_VideoCombine writes it at 16 fps.
 Prompt enhance is on by default (on-box Qwen3-4B-Instruct-2507). After Queue, the Enhance node shows the prompt CLIP used (or a passthrough reason). Turn Enhance off to use the widget text as-is. Optional style dropdown.
 
 Occupancy: wan - stop LTX, podcast, music. One GB10 job.
@@ -771,7 +848,7 @@ Lazy motion sentence.
 **This graph:** `Slow dolly in toward the start-image subject. Gentle motion in fabric, hair, or foliage. Keep the start-image identity locked. Keep every object and surface from the start image; do not redesign. One...`
 
 ```text
-Slow dolly in toward the start-image subject. Gentle motion in fabric, hair, or foliage. Keep the start-image identity locked. Keep every object and surface from the start image; do not redesign. One continuous five-second take at 24 fps. dolly in. No audio.
+Slow dolly in toward the start-image subject. Gentle motion in fabric, hair, or foliage. Keep the start-image identity locked. Keep every object and surface from the start image; do not redesign. One continuous take. dolly in. No audio.
 ```
 
 #### `enhance`
@@ -812,7 +889,7 @@ Duration/fps hint for the rewriter.
 
 **How it affects generation:** Does not change latent length - Wan22ImageToVideoLatent does.
 
-**This graph:** `5 seconds, 24 fps`
+**This graph:** `7.5 seconds, 16 fps`
 
 #### `style`
 
@@ -1222,3 +1299,39 @@ Last check result.
 **How it affects generation:** JS overwrites after Check models. Queue ignores this node.
 
 **This graph:** `Click Check models. Queue does not run this node.`
+
+### `LoraLoaderModelOnly` - Load LoRA (Model Only)
+
+Bend the diffusion model with a LoRA and leave the text encoder alone.
+
+!!! warning "Lab notes"
+
+    Model-only chain: UNETLoader -> this -> ModelSamplingSD3 -> KSampler. LTX Union Control (download-ltx --tier iclora) is the only LoRA this stack downloads. There is no CLIP input, so a LoRA that also steers the prompt is not this node.
+
+| Socket | Dir | Type | What it carries |
+| --- | --- | --- | --- |
+| `model` | in | `MODEL` | UNET straight from UNETLoader. Chain a second row for a second LoRA. |
+| `MODEL` | out | `MODEL` | LoRA-bent model for ModelSampling* and the sampler. |
+
+#### `lora_name`
+
+Type `STRING`.
+
+Filename under loras/.
+
+**How it affects generation:** Pick the file the tier downloaded. A LoRA trained on another family fights the UNET and melts the picture.
+
+| Instance | Value |
+| --- | --- |
+| Lightning LoRA high noise | `wan2.2_i2v_lightx2v_4steps_lora_v1_high_noise.safetensors` |
+| Lightning LoRA low noise | `wan2.2_i2v_lightx2v_4steps_lora_v1_low_noise.safetensors` |
+
+#### `strength_model`
+
+Type `FLOAT`. Range / default: -100 to 100, step 0.01; default 1.0.
+
+How hard the LoRA bends the model.
+
+**How it affects generation:** 1.0 is the neutral read. Below 1 softens it; a style that eats the prompt usually wants 0.6-0.8.
+
+**This graph (all 2 instances):** `1.0`

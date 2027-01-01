@@ -1,15 +1,15 @@
 {
   "id": "vace-join",
-  "revision": 7,
-  "last_node_id": 20,
-  "last_link_id": 21,
+  "revision": 19,
+  "last_node_id": 22,
+  "last_link_id": 25,
   "nodes": [
     {
       "id": 1,
       "type": "UNETLoader",
       "pos": [
         40,
-        548
+        564
       ],
       "size": [
         360,
@@ -34,7 +34,7 @@
         "cnr_id": "comfy-core"
       },
       "widgets_values": [
-        "diffusion_pytorch_model.safetensors",
+        "wan2.1_vace_1.3B_fp16.safetensors",
         "default"
       ],
       "title": "Wan 2.1 VACE 1.3B"
@@ -44,7 +44,7 @@
       "type": "CLIPLoader",
       "pos": [
         40,
-        702
+        734
       ],
       "size": [
         360,
@@ -81,7 +81,7 @@
       "type": "VAELoader",
       "pos": [
         40,
-        884
+        1004
       ],
       "size": [
         360,
@@ -107,16 +107,16 @@
         "cnr_id": "comfy-core"
       },
       "widgets_values": [
-        "wan2.2_vae.safetensors"
+        "wan_2.1_vae.safetensors"
       ],
-      "title": "Wan 2.2 VAE"
+      "title": "Wan 2.1 VAE"
     },
     {
       "id": 4,
       "type": "LoadImage",
       "pos": [
         40,
-        1058
+        1332
       ],
       "size": [
         320,
@@ -158,7 +158,7 @@
       "type": "CLIPTextEncode",
       "pos": [
         3156,
-        1040
+        1116
       ],
       "size": [
         420,
@@ -206,7 +206,7 @@
       "type": "CLIPTextEncode",
       "pos": [
         3156,
-        1764
+        1884
       ],
       "size": [
         420,
@@ -250,60 +250,11 @@
       "title": "Negative"
     },
     {
-      "id": 8,
-      "type": "Wan22ImageToVideoLatent",
-      "pos": [
-        3624,
-        678
-      ],
-      "size": [
-        280,
-        150
-      ],
-      "flags": {},
-      "order": 7,
-      "mode": 0,
-      "inputs": [
-        {
-          "name": "vae",
-          "type": "VAE",
-          "link": 4
-        },
-        {
-          "name": "start_image",
-          "shape": 7,
-          "type": "IMAGE",
-          "link": 6
-        }
-      ],
-      "outputs": [
-        {
-          "name": "LATENT",
-          "type": "LATENT",
-          "links": [
-            10
-          ],
-          "slot_index": 0
-        }
-      ],
-      "properties": {
-        "Node name for S&R": "Wan22ImageToVideoLatent",
-        "cnr_id": "comfy-core"
-      },
-      "widgets_values": [
-        832,
-        480,
-        17,
-        1
-      ],
-      "title": "Join length 17 (1+8n)"
-    },
-    {
       "id": 9,
       "type": "ModelSamplingSD3",
       "pos": [
         3624,
-        548
+        564
       ],
       "size": [
         210,
@@ -343,7 +294,7 @@
       "type": "KSampler",
       "pos": [
         3624,
-        900
+        1020
       ],
       "size": [
         320,
@@ -361,12 +312,12 @@
         {
           "name": "positive",
           "type": "CONDITIONING",
-          "link": 8
+          "link": 22
         },
         {
           "name": "negative",
           "type": "CONDITIONING",
-          "link": 9
+          "link": 23
         },
         {
           "name": "latent_image",
@@ -404,7 +355,7 @@
       "type": "VAEDecode",
       "pos": [
         3992,
-        548
+        564
       ],
       "size": [
         240,
@@ -417,7 +368,7 @@
         {
           "name": "samples",
           "type": "LATENT",
-          "link": 12
+          "link": 24
         },
         {
           "name": "vae",
@@ -448,7 +399,7 @@
       "type": "SaveImage",
       "pos": [
         3992,
-        1158
+        1328
       ],
       "size": [
         280,
@@ -478,7 +429,7 @@
       "type": "VHS_VideoCombine",
       "pos": [
         3992,
-        666
+        730
       ],
       "size": [
         320,
@@ -557,7 +508,7 @@
         "Node name for S&R": "Note"
       },
       "widgets_values": [
-        "## video/silent/vace-join\n\nOpt-in Wan 2.1 VACE 1.3B Apache join smoke. Not download-models.\nDownload: bazelisk run //scripts:run-utility -- download-wan run --tier vace\nUnload LTX first. MagCache is off (never on this graph).\nFrame count is 17 (1+8n, inside 16-24). Even latents crash.\nModels: diffusion_pytorch_model.safetensors (VACE 1.3B) + umt5_xxl_fp8_e4m3fn_scaled.safetensors (CLIP type wan) + wan2.2_vae.safetensors.\nLoad Shot A last frame. The Shot B half needs WanVaceToVideo, which this Comfy pin does not expose yet; this graph Queues on core Wan22ImageToVideoLatent so the canvas loads without a missing-node error.\nPRIMARY OUTPUT: VHS_VideoCombine MP4 24 fps. Prefix ez_vace_join.\nDo not coreside with TRELLIS, Fun InP, SeedVR2, or LTX.\nPrompt enhance is on by default (on-box Qwen3-4B-Instruct-2507). After Queue, the Enhance node shows the prompt CLIP used (or a passthrough reason). Turn Enhance off to use the widget text as-is. Optional style dropdown.\n\nOccupancy: wan - stop LTX, podcast, music. One GB10 job.\n"
+        "## video/silent/vace-join\n\nOpt-in Wan 2.1 VACE 1.3B Apache join smoke. Not download-models.\nDownload: bazelisk run //scripts:run-utility -- download-wan run --tier vace. That tier fetches the VACE weight and the Wan 2.1 VAE only; the CLIPLoader below also needs umt5_xxl_fp8_e4m3fn_scaled.safetensors, which the default 5b pack already linked, so run --tier 5b as well when it is missing.\nUnload LTX first. MagCache is off (never on this graph).\nFrame count is 17 (1+8n, inside 16-24). Even latents crash.\nModels: wan2.1_vace_1.3B_fp16.safetensors (VACE 1.3B) + umt5_xxl_fp8_e4m3fn_scaled.safetensors (CLIP type wan) + wan_2.1_vae.safetensors.\nWanVaceToVideo anchors on exactly one still and carries forward from it. Load Shot A last frame into reference_image; control_video and control_masks stay unlinked, which is the normal VACE wiring. The far endpoint of a join is a separate App chained through a file: save this MP4, then load its last frame into the next pass.\nThe core node that does take two stills is WanFirstLastFrameToVideo (start_image and end_image). This graph does not use it.\nTrimVideoLatent.trim_amount is wired from WanVaceToVideo.trim_latent, so it drops the one reference latent frame WanVaceToVideo prepends and the decoded clip is 17 frames.\nPRIMARY OUTPUT: VHS_VideoCombine MP4 24 fps. Prefix ez_vace_join.\nDo not coreside with TRELLIS, Fun InP, SeedVR2, or LTX.\nPrompt enhance is on by default (on-box Qwen3-4B-Instruct-2507). After Queue, the Enhance node shows the prompt CLIP used (or a passthrough reason). Turn Enhance off to use the widget text as-is. Optional style dropdown.\n\nOccupancy: wan - stop LTX, podcast, music. One GB10 job.\n"
       ],
       "title": "Operator note"
     },
@@ -566,7 +517,7 @@
       "type": "EZWanPromptEnhance",
       "pos": [
         3156,
-        548
+        564
       ],
       "size": [
         420,
@@ -612,7 +563,7 @@
       "type": "EZNegativePromptEnhance",
       "pos": [
         3156,
-        1272
+        1392
       ],
       "size": [
         420,
@@ -685,7 +636,7 @@
       "type": "EZImageDescribe",
       "pos": [
         2788,
-        934
+        950
       ],
       "size": [
         280,
@@ -750,6 +701,150 @@
         "Click Check models. Queue does not run this node."
       ],
       "title": "Check models"
+    },
+    {
+      "id": 21,
+      "type": "WanVaceToVideo",
+      "pos": [
+        3624,
+        694
+      ],
+      "size": [
+        320,
+        254
+      ],
+      "flags": {},
+      "order": 7,
+      "mode": 0,
+      "inputs": [
+        {
+          "name": "positive",
+          "type": "CONDITIONING",
+          "link": 8
+        },
+        {
+          "name": "negative",
+          "type": "CONDITIONING",
+          "link": 9
+        },
+        {
+          "name": "vae",
+          "type": "VAE",
+          "link": 4
+        },
+        {
+          "name": "control_video",
+          "shape": 7,
+          "type": "IMAGE",
+          "link": null
+        },
+        {
+          "name": "control_masks",
+          "shape": 7,
+          "type": "MASK",
+          "link": null
+        },
+        {
+          "name": "reference_image",
+          "shape": 7,
+          "type": "IMAGE",
+          "link": 6
+        }
+      ],
+      "outputs": [
+        {
+          "name": "positive",
+          "type": "CONDITIONING",
+          "links": [
+            22
+          ],
+          "slot_index": 0
+        },
+        {
+          "name": "negative",
+          "type": "CONDITIONING",
+          "links": [
+            23
+          ],
+          "slot_index": 1
+        },
+        {
+          "name": "latent",
+          "type": "LATENT",
+          "links": [
+            10
+          ],
+          "slot_index": 2
+        },
+        {
+          "name": "trim_latent",
+          "type": "INT",
+          "links": [
+            25
+          ],
+          "slot_index": 3
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "WanVaceToVideo",
+        "cnr_id": "comfy-core"
+      },
+      "widgets_values": [
+        832,
+        480,
+        17,
+        1,
+        1.0
+      ],
+      "title": "VACE join length 17 (1+8n)"
+    },
+    {
+      "id": 22,
+      "type": "TrimVideoLatent",
+      "pos": [
+        3624,
+        1354
+      ],
+      "size": [
+        240,
+        82
+      ],
+      "flags": {},
+      "order": 10,
+      "mode": 0,
+      "inputs": [
+        {
+          "name": "samples",
+          "type": "LATENT",
+          "link": 12
+        },
+        {
+          "name": "trim_amount",
+          "type": "INT",
+          "link": 25,
+          "widget": {
+            "name": "trim_amount"
+          }
+        }
+      ],
+      "outputs": [
+        {
+          "name": "LATENT",
+          "type": "LATENT",
+          "links": [
+            24
+          ],
+          "slot_index": 0
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "TrimVideoLatent",
+        "cnr_id": "comfy-core"
+      },
+      "widgets_values": [
+        1
+      ],
+      "title": "Trim reference latent"
     }
   ],
   "links": [
@@ -781,8 +876,8 @@
       4,
       3,
       0,
-      8,
-      0,
+      21,
+      2,
       "VAE"
     ],
     [
@@ -797,30 +892,30 @@
       6,
       4,
       0,
-      8,
-      1,
+      21,
+      5,
       "IMAGE"
     ],
     [
       8,
       6,
       0,
-      10,
-      1,
+      21,
+      0,
       "CONDITIONING"
     ],
     [
       9,
       7,
       0,
-      10,
-      2,
+      21,
+      1,
       "CONDITIONING"
     ],
     [
       10,
-      8,
-      0,
+      21,
+      2,
       10,
       3,
       "LATENT"
@@ -837,7 +932,7 @@
       12,
       10,
       0,
-      11,
+      22,
       0,
       "LATENT"
     ],
@@ -896,6 +991,38 @@
       19,
       1,
       "IMAGE"
+    ],
+    [
+      22,
+      21,
+      0,
+      10,
+      1,
+      "CONDITIONING"
+    ],
+    [
+      23,
+      21,
+      1,
+      10,
+      2,
+      "CONDITIONING"
+    ],
+    [
+      24,
+      22,
+      0,
+      11,
+      0,
+      "LATENT"
+    ],
+    [
+      25,
+      21,
+      3,
+      22,
+      1,
+      "INT"
     ]
   ],
   "groups": [
@@ -930,9 +1057,9 @@
       "title": "Load models",
       "bounding": [
         20,
-        476,
+        492,
         400,
-        510
+        614
       ],
       "color": "#3f789e",
       "font_size": 24,
@@ -943,7 +1070,7 @@
       "title": "For i2v, LoadImage enabled (bypass for t2v)",
       "bounding": [
         20,
-        986,
+        1260,
         360,
         430
       ],
@@ -956,9 +1083,9 @@
       "title": "INPUT",
       "bounding": [
         2768,
-        476,
-        360,
-        592
+        878,
+        320,
+        206
       ],
       "color": "#a1309b",
       "font_size": 24,
@@ -969,9 +1096,9 @@
       "title": "PROMPT",
       "bounding": [
         3136,
-        476,
+        492,
         460,
-        1492
+        1596
       ],
       "color": "#3f789e",
       "font_size": 24,
@@ -982,9 +1109,9 @@
       "title": "SETTINGS",
       "bounding": [
         3604,
-        476,
+        492,
         360,
-        730
+        988
       ],
       "color": "#a1309b",
       "font_size": 24,
@@ -995,9 +1122,9 @@
       "title": "OUTPUT",
       "bounding": [
         3972,
-        476,
+        492,
         360,
-        996
+        1150
       ],
       "color": "#3f789e",
       "font_size": 24,
@@ -1006,7 +1133,7 @@
   ],
   "config": {},
   "extra": {
-    "lab_note": "## video/silent/vace-join\n\nOpt-in Wan 2.1 VACE 1.3B Apache join smoke. Not download-models.\nDownload: bazelisk run //scripts:run-utility -- download-wan run --tier vace\nUnload LTX first. MagCache is off (never on this graph).\nFrame count is 17 (1+8n, inside 16-24). Even latents crash.\nModels: diffusion_pytorch_model.safetensors (VACE 1.3B) + umt5_xxl_fp8_e4m3fn_scaled.safetensors (CLIP type wan) + wan2.2_vae.safetensors.\nLoad Shot A last frame and Shot B first frame. Native WanVaceToVideo is the intended join when the Comfy pin exposes it; this graph Queues on core Wan22ImageToVideoLatent so the canvas loads without a missing-node error.\nPRIMARY OUTPUT: VHS_VideoCombine MP4 24 fps. Prefix ez_vace_join.\nDo not coreside with TRELLIS, Fun InP, SeedVR2, or LTX.\nPrompt enhance is on by default (on-box Qwen3-4B-Instruct-2507). After Queue, the Enhance node shows the prompt CLIP used (or a passthrough reason). Turn Enhance off to use the widget text as-is. Optional style dropdown.\n\nOccupancy: wan - stop LTX, podcast, music. One GB10 job.\n",
+    "lab_note": "## video/silent/vace-join\n\nOpt-in Wan 2.1 VACE 1.3B Apache join smoke. Not download-models.\nDownload: bazelisk run //scripts:run-utility -- download-wan run --tier vace. That tier fetches the VACE weight and the Wan 2.1 VAE only; the CLIPLoader below also needs umt5_xxl_fp8_e4m3fn_scaled.safetensors, which the default 5b pack already linked, so run --tier 5b as well when it is missing.\nUnload LTX first. MagCache is off (never on this graph).\nFrame count is 17 (1+8n, inside 16-24). Even latents crash.\nModels: wan2.1_vace_1.3B_fp16.safetensors (VACE 1.3B) + umt5_xxl_fp8_e4m3fn_scaled.safetensors (CLIP type wan) + wan_2.1_vae.safetensors.\nWanVaceToVideo anchors on exactly one still and carries forward from it. Load Shot A last frame into reference_image; control_video and control_masks stay unlinked, which is the normal VACE wiring. The far endpoint of a join is a separate App chained through a file: save this MP4, then load its last frame into the next pass.\nThe core node that does take two stills is WanFirstLastFrameToVideo (start_image and end_image). This graph does not use it.\nTrimVideoLatent.trim_amount is wired from WanVaceToVideo.trim_latent, so it drops the one reference latent frame WanVaceToVideo prepends and the decoded clip is 17 frames.\nPRIMARY OUTPUT: VHS_VideoCombine MP4 24 fps. Prefix ez_vace_join.\nDo not coreside with TRELLIS, Fun InP, SeedVR2, or LTX.\nPrompt enhance is on by default (on-box Qwen3-4B-Instruct-2507). After Queue, the Enhance node shows the prompt CLIP used (or a passthrough reason). Turn Enhance off to use the widget text as-is. Optional style dropdown.\n\nOccupancy: wan - stop LTX, podcast, music. One GB10 job.\n",
     "lab_profile": "video/silent/vace-join",
     "lab_description": "Wan 2.1 VACE 1.3B 17-frame join smoke (1+8n). MagCache off. Opt-in.",
     "ds": {
@@ -1027,11 +1154,11 @@
     },
     "lab_vace": {
       "enabled": true,
-      "repo": "Wan-AI/Wan2.1-VACE-1.3B",
+      "repo": "Comfy-Org/Wan-2.1",
       "frames": 17,
       "rule": "1+8n",
       "magcache": false,
-      "note": "17-frame join smoke. MagCache off. Unload LTX first. Native WanVaceToVideo when the Comfy pin exposes it; this graph Queues on core Wan22ImageToVideoLatent."
+      "note": "17-frame join smoke. MagCache off. Unload LTX first. WanVaceToVideo anchors on one still (Shot A last frame) and carries forward from it, so the far endpoint is a separate App chained through a file."
     },
     "linearData": {
       "inputs": [

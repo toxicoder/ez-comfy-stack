@@ -16,6 +16,7 @@ from typing import Any
 import pytest
 
 from _lab_paths import cached_lab_graph_rows
+from _lab_wiring import _expert_loader_findings
 from _lab_wiring import custom_output_node_types
 from _lab_wiring import wiring_findings
 
@@ -235,6 +236,34 @@ def test_a_dangling_output_reference_is_a_finding() -> None:
     graph["nodes"][0]["outputs"][0]["links"] = [1, 77]
     findings = wiring_findings(graph)
     assert "node 1 output slot 0 claims link 77 that is not in the link table" in findings
+
+
+# --- malformed slots --------------------------------------------------------
+
+
+def test_a_null_output_slot_is_a_finding() -> None:
+    """Defect F1: a null slot is unreadable, so it is a finding, not a crash."""
+    graph = _chain()
+    graph["nodes"][0]["outputs"] = [None]
+    findings = wiring_findings(graph)
+    assert "link 1: node 1 output slot 0 is not a dict" in findings
+    assert "node 1 output slot 0 is not a dict" in findings
+
+
+def test_a_null_input_slot_is_a_bookkeeping_finding() -> None:
+    """The bookkeeping walker reads inputs the same way, so it guards them too."""
+    graph = _chain()
+    graph["nodes"][4]["inputs"] = [None]
+    assert "node 9 input slot 0 is not a dict" in wiring_findings(graph)
+
+
+def test_a_link_targeting_a_null_slot_is_a_finding() -> None:
+    """Link 1 aims at node 3 slot 0, so the link table reads that null slot."""
+    graph = _chain()
+    graph["nodes"][2]["inputs"] = [None]
+    findings = wiring_findings(graph)
+    assert "link 1: node 3 input slot 0 is not a dict" in findings
+    assert "node 3 input slot 0 is not a dict" in findings
 
 
 # --- type agreement ---------------------------------------------------------
@@ -518,6 +547,8 @@ def _video(
     preset: str = "Wan - 16:9 YouTube (832x480)",
     fps: Any = "24",
     ifb_index: int | None = None,
+    unet: str | None = None,
+    unet_wired: bool = True,
 ) -> dict[str, Any]:
     """A KSampler -> VAEDecode -> VHS (+ last-frame SaveImage) video graph.
 
@@ -531,6 +562,8 @@ def _video(
         preset: EZVideoFormat format combo label.
         fps: VHS ``frame_rate`` value.
         ifb_index: When set, add ImageFromBatch -> SaveImage "Save last frame".
+        unet: When set, a UNETLoader pinning this file feeds the sampler MODEL.
+        unet_wired: False leaves that loader's output with an empty links list.
 
     Returns:
         A graph dict shaped for :func:`wiring_findings`.
@@ -557,7 +590,12 @@ def _video(
             ],
             outputs=[_slot(name="IMAGE", type="IMAGE", links=[3] if ifb_index is None else [3, 4])],
         ),
-        _node(4, "VAELoader", outputs=[_slot(name="VAE", type="VAE", links=[2])], widgets=["vae.safetensors"]),
+        _node(
+            4,
+            "VAELoader",
+            outputs=[_slot(name="VAE", type="VAE", links=[2])],
+            widgets=["wan2.2_vae.safetensors"],
+        ),
         _node(
             6,
             latent_type,
@@ -583,26 +621,35 @@ def _video(
         "pingpong": "False",
         "save_output": "True",
     }
+    expert = 13 if unet is not None and unet_wired else 9
     links = [
         _link(1, 1, 0, 3, 0, "LATENT"),
         _link(2, 4, 0, 3, 1, "VAE"),
         _link(3, 3, 0, 10, 0, "IMAGE"),
-        _link(11, 9, 0, 1, 0, "MODEL"),
+        _link(11, expert, 0, 1, 0, "MODEL"),
         _link(12, 9, 1, 1, 1, "CONDITIONING"),
         _link(13, 9, 2, 1, 2, "CONDITIONING"),
         _link(14, 6, 0, 1, 3, "LATENT"),
     ]
-    nodes.append(
-        _node(
-            9,
-            "Note",
-            outputs=[
-                _slot(name="MODEL", type="MODEL", links=[11]),
-                _slot(name="pos", type="CONDITIONING", links=[12]),
-                _slot(name="neg", type="CONDITIONING", links=[13]),
-            ],
-        )
+    note = _node(
+        9,
+        "Note",
+        outputs=[
+            _slot(name="MODEL", type="MODEL", links=[] if expert == 13 else [11]),
+            _slot(name="pos", type="CONDITIONING", links=[12]),
+            _slot(name="neg", type="CONDITIONING", links=[13]),
+        ],
     )
+    nodes.append(note)
+    if unet is not None:
+        nodes.append(
+            _node(
+                13,
+                "UNETLoader",
+                outputs=[_slot(name="MODEL", type="MODEL", links=[11] if unet_wired else [])],
+                widgets=[unet, "default"],
+            )
+        )
     if ifb_index is not None:
         nodes.append(
             _node(
@@ -677,6 +724,92 @@ def test_a_bad_vhs_combine_widget_is_a_finding() -> None:
     graph = _video()
     graph["nodes"][5]["widgets_values"]["format"] = "mp4"
     assert "node 10 (VHS_VideoCombine): format 'mp4' is not a mime type" in wiring_findings(graph)
+
+
+# --- expert loaders ---------------------------------------------------------
+
+_WAN_5B_UNET = "wan2.2_ti2v_5B_fp16.safetensors"
+_WAN_14B_UNET = "wan2.2_i2v_low_noise_14B_fp8_scaled.safetensors"
+
+
+def test_a_14b_expert_beside_the_5b_latent_is_a_finding() -> None:
+    """Wan22ImageToVideoLatent builds the 5B latent; a 14B pin cannot read it."""
+    findings = wiring_findings(_video(unet=_WAN_14B_UNET))
+    assert (
+        "node 13 (UNETLoader): wan2.2_i2v_low_noise_14B_fp8_scaled.safetensors is a 14B expert, "
+        "but node 6 (Wan22ImageToVideoLatent) builds the 5B latent"
+    ) in findings
+
+
+def test_a_wan_latent_with_no_wan_vae_is_a_finding() -> None:
+    """wan_2.1_vae is not the decoder this latent node was built for."""
+    graph = _video()
+    graph["nodes"][2]["widgets_values"] = ["wan_2.1_vae.safetensors"]
+    assert "node 6 (Wan22ImageToVideoLatent): no wired loader pins wan2.2_vae" in wiring_findings(graph)
+
+
+def test_a_5b_expert_with_the_wan_vae_is_clean() -> None:
+    """The shipped 5B pin beside wan2.2_vae is the pairing the rule asks for."""
+    assert wiring_findings(_video(unet=_WAN_5B_UNET)) == []
+
+
+def test_an_unwired_expert_loader_is_a_finding() -> None:
+    """A loader nothing consumes is dead weight that still shows in the App."""
+    findings = wiring_findings(_video(unet=_WAN_5B_UNET, unet_wired=False))
+    assert (
+        "node 13 (UNETLoader): output slot 0 is unwired; the expert never reaches a sampler"
+        in findings
+    )
+
+
+def test_a_foreign_transformer_beside_the_5b_latent_is_a_finding() -> None:
+    """Defect HIGH #2: the allowed pin is named, not inferred from the lack of 14B."""
+    for name in ("flux1-dev.safetensors", "diffusion_pytorch_model.safetensors"):
+        findings = wiring_findings(_video(unet=name))
+        assert (
+            f"node 13 (UNETLoader): {name} is not the Wan 5B transformer, but node "
+            "6 (Wan22ImageToVideoLatent) builds the 5B latent"
+        ) in findings
+
+
+def test_a_lowercase_14b_pin_beside_the_5b_latent_is_a_finding() -> None:
+    """Defect HIGH #2: the 14B expert name is matched case-insensitively."""
+    findings = wiring_findings(_video(unet="wan2.2_i2v_low_noise_14b_fp8_scaled.safetensors"))
+    assert (
+        "node 13 (UNETLoader): wan2.2_i2v_low_noise_14b_fp8_scaled.safetensors is a 14B expert, "
+        "but node 6 (Wan22ImageToVideoLatent) builds the 5B latent"
+    ) in findings
+
+
+def test_an_unwired_wan_vae_loader_does_not_satisfy_the_vae_clause() -> None:
+    """Defect MED #3: a wan2.2_vae loader nothing feeds is not the decoder."""
+    graph = _video(unet=_WAN_5B_UNET)
+    graph["nodes"][2]["outputs"][0]["links"] = []
+    findings = wiring_findings(graph)
+    assert "node 6 (Wan22ImageToVideoLatent): no wired loader pins wan2.2_vae" in findings
+
+
+def test_a_malformed_expert_loader_output_slot_is_a_finding() -> None:
+    """Defect LOW #7: a null slot or a null link id is unreadable, not wired."""
+    graph = _video(unet=_WAN_5B_UNET)
+    loader = next(node for node in graph["nodes"] if node.get("id") == 13)
+    unwired = "node 13 (UNETLoader): output slot 0 is unwired; the expert never reaches a sampler"
+    loader["outputs"] = [None]
+    assert unwired in _expert_loader_findings(graph)
+    loader["outputs"] = [{"name": "MODEL", "type": "MODEL", "links": [None]}]
+    assert unwired in _expert_loader_findings(graph)
+
+
+def test_a_wired_expert_loader_is_clean() -> None:
+    """The unwired rule is not Wan-scoped: a wired LTX expert adds no line."""
+    graph = _video(
+        family="LTX-2.5",
+        latent_type="EmptyLTXVLatentVideo",
+        length=193,
+        duration="8 seconds",
+        unet="ltx-2.5-22b-distilled-transformer-comfy-int8-convrot.safetensors",
+    )
+    assert wiring_findings(graph) == []
 
 
 @pytest.mark.parametrize("lab_rel,path,graph", cached_lab_graph_rows())

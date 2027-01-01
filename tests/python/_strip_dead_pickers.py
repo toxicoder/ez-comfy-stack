@@ -65,20 +65,18 @@ NOTE_FIXES: dict[str, tuple[tuple[str, str], ...]] = {
             "sampler the Comfy pin does not expose yet.",
         ),
     ),
-    "video/silent/vace-join": (
-        (
-            "Load Shot A last frame and Shot B first frame. Native "
-            "WanVaceToVideo is the intended join when the Comfy pin exposes it;",
-            "Load Shot A last frame. The Shot B half needs WanVaceToVideo, "
-            "which this Comfy pin does not expose yet;",
-        ),
-    ),
 }
 """Operator copy that promised a control the pinned ComfyUI cannot honour.
 
 Keyed by lab id, then ``(found, replaced)`` pairs applied to every Note on the
 graph. A dead picker leaves behind a sentence that tells the operator to use it,
 so the sentence goes with the node.
+
+The vace-join entry that used to live here is gone on purpose. Its ``found``
+string appears in no shipped graph, and its replacement told the operator the
+Comfy pin does not expose WanVaceToVideo. The pin does expose it
+(comfy_extras/nodes_wan.py:292) and the rebuilt graph uses it, so a rewrite
+carrying that claim would stamp a falsehood onto any graph that grew the text.
 """
 
 

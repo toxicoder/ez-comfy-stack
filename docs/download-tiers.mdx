@@ -17,7 +17,7 @@ tags: [download, tier, models, klein, wan, ltx, podcast, dub, music]
 
 - **Seeing** every pack the stack can pull without opening a page per family
 - **Copying** the command that actually downloads that pack
-- **Avoiding** a ~47 GB Fun InP pull when you wanted Wan 2.2 5B
+- **Avoiding** a ~26.63 GiB Fun InP pull when you wanted Wan 2.2 5B
 
 Open this page when a graph asks for weights you do not have and you want the pack id, the
 size, and the one command. `--tier` names a pack id. It is which **pack** that one command
@@ -35,7 +35,12 @@ pin: [Model packs by family](operate/models-packs.md). Throttle:
 already run the pull. 3D, LongCat, DreamX, and SeedVR2 forward to a utility that defaults to
 a status check, so those commands include the word `run`.
 
-Wan `--tier all` is `5b` + `a14b` + `fun-inp`. It does not include `vace` or `s2v`. LTX
+Wan `--tier all` is `5b` + `a14b` + `fun-inp`. It does not include `vace` or `s2v`. The `a14b`
+tier also pulls the two `lightx2v` 4-step LoRAs
+(`wan2.2_i2v_lightx2v_4steps_lora_v1_high_noise.safetensors` and
+`wan2.2_i2v_lightx2v_4steps_lora_v1_low_noise.safetensors`) beside its two 14B noise experts,
+and the pack that mirrors that tier, `wan-i2v-a14b`, is opt-in (`default: false`), so
+`download-models` never pulls it. LTX
 `--tier all` is `2.5` + `2.3` + `gemma` and does not include `iclora`. Image `--tier all` is
 the Apache stills (`fast`, `nvfp4`, `base`, `zimage`) and does not include `9b`,
 `flux2-dev`, any `flux3` pack, or any `qwen-image*` pack. `balanced` is a `2.3` alias, not a
@@ -97,9 +102,9 @@ anything you publish for money. Read [Model licenses](licenses.md).
 | `qwen-image-vae` | Qwen-Image 2.1 VAE BF16 (`qwen_image_2.1_vae_bf16.safetensors`). Pulled automatically by all four Qwen still tiers. Same research license. Not in `--tier all` | ~0.68 GB | `bazelisk run //scripts:run-utility -- download-image run --tier qwen-image-vae` |
 | `5b` | Wan 2.2 TI2V-5B silent shots. Already in the default pack | ~12 GB | `bazelisk run //scripts:run-utility -- download-wan run --tier 5b` |
 | `a14b` | Wan 2.2 I2V 14B FP8 silent hero. Unload 5B first | ~20 GB | `bazelisk run //scripts:run-utility -- download-wan run --tier a14b` |
-| `fun-inp` | Wan 2.2 Fun InP first-last-frame. Unload LTX first | ~47 GB | `bazelisk run //scripts:run-utility -- download-wan run --tier fun-inp` |
-| `vace` | Wan 2.1 VACE join. Not in Wan `--tier all`. Unload LTX first | ~6 GB | `bazelisk run //scripts:run-utility -- download-wan run --tier vace` |
-| `s2v` | Wan S2V talking-head. Not in Wan `--tier all`. Unload LTX first | ~20 GB | `bazelisk run //scripts:run-utility -- download-wan run --tier s2v` |
+| `fun-inp` | Wan 2.2 Fun InP first-last-frame. Unload LTX first | ~26.63 GiB | `bazelisk run //scripts:run-utility -- download-wan run --tier fun-inp` |
+| `vace` | Wan 2.1 VACE join. Not in Wan `--tier all`. Unload LTX first. Fetches the VACE weight and the Wan 2.1 VAE only; the join graph also needs `umt5_xxl_fp8_e4m3fn_scaled.safetensors`, which the default `5b` pack already links, so run `--tier 5b` as well when it is missing | ~4.25 GiB | `bazelisk run //scripts:run-utility -- download-wan run --tier vace` |
+| `s2v` | Wan S2V talking-head. Not in Wan `--tier all`. Unload LTX first | ~15.86 GiB | `bazelisk run //scripts:run-utility -- download-wan run --tier s2v` |
 | Wan `all` | `5b` + `a14b` + `fun-inp`. Does not include `vace` or `s2v` | sum of those three | `bazelisk run //scripts:run-utility -- download-wan run --tier all` |
 | `2.5` | LTX-2.5 distilled AV (Gemma 4). Gated. Already in the default pack | ~30 GB | `bazelisk run //scripts:run-utility -- download-ltx run --tier 2.5` |
 | `2.3` | Retired LTX-2.3 FP8 fallback. Auto-includes `gemma` | ~28-30 GB | `bazelisk run //scripts:run-utility -- download-ltx run --tier 2.3` |
@@ -133,7 +138,8 @@ anything you publish for money. Read [Model licenses](licenses.md).
 | `describe` | Qwen2.5-VL-3B caption GGUF + mmproj for Describe image | ~4 GB | `bazelisk run //:manage -- download-llm --tier describe` |
 | LLM `all` | `enhance` + `qwen36-35b-a3b` + `describe` | sum | `bazelisk run //:manage -- download-llm --tier all` |
 
-Scroll sideways on a narrow window. The header stays pinned.
+Scroll sideways on a narrow window. The header stays pinned. The `fun-inp`, `vace`, and `s2v`
+rows give GiB of measured disk use; the `5b` and `a14b` rows stay round GB figures.
 
 The widget below is the same music row with `--tier` and `--limit` filled in. Podcast `acestep` is that same file.
 

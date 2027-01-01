@@ -321,7 +321,10 @@ Optional 17-frame VACE join (`1+8n`, MagCache **off**). Unload LTX first:
 
 ```bash
 bazelisk run //scripts:run-utility -- download-wan run --tier vace
-# load video/silent/vace-join (Shot A last -> Shot B first)
+# the tier fetches the VACE weight and the Wan 2.1 VAE only; the graph also needs
+# umt5_xxl_fp8_e4m3fn_scaled.safetensors, which the default 5b pack already links,
+# so run --tier 5b as well when it is missing
+# load video/silent/vace-join (one still: Shot A last frame; Shot B is a later pass)
 ```
 
 Host 3D sidecars (Comfy **must be stopped**): [Host sidecars overview](studio-sidecars.md), [Blender GB10 sidecar](blender-gb10-sidecar.md), [Splat sidecar](splat-sidecar.md).
@@ -329,7 +332,7 @@ Host 3D sidecars (Comfy **must be stopped**): [Host sidecars overview](studio-si
 Wave 4 hero path (opt-in, occupancy: one heavy job):
 
 ```bash
-bazelisk run //scripts:run-utility -- download-wan run --tier a14b   # A14B FP8 8-step silent hero; MagCache off
+bazelisk run //scripts:run-utility -- download-wan run --tier a14b   # A14B FP8 two-expert 4-step silent hero; MagCache off
 # load labs/opt-in/still-to-video-a14b - unload 5B first
 bazelisk run //:manage -- download-longcat run --tier video           # MIT; no NCCL
 # load workflows/_lab/labs/opt-in/longcat-video.json (note, not 90s default)

@@ -60,7 +60,7 @@ Why the three models exist: [Klein, Wan, and LTX](learn/pipeline.md).
 | FLUX.2 Klein 4B base | Qwen3-4B | `flux2` | Same sentences. 20-50 steps, CFG ~4. | Live. Same artifact list |
 | Z-Image Turbo | Qwen3-4B | `flux2` / Z-Image wrap | 80-250 words. Shot & subject -> appearance -> clothing -> environment -> lighting -> mood -> medium -> in-prompt constraints. | Official pipeline ignores `negative_prompt`. Fold exclusions into the positive |
 | Wan 2.2 TI2V-5B | UMT5-XXL | `wan` | T2V: Entity + Scene + Motion + Aesthetic + one Cinema Rack token (~80-120 words). I2V: **Motion + Camera only**. Silent. | Often CFG 1 on MagCache drafts |
-| Wan 2.2 A14B | UMT5-XXL | `wan` | Same formula. Cinematic aesthetic labels. MagCache **off**. Official guide scale ~3-4. | Live |
+| Wan 2.2 A14B | UMT5-XXL | `wan` | Same formula. Cinematic aesthetic labels. MagCache **off**. The shipped graph runs the lightx2v distilled path: two noise experts, 4 steps, CFG 1.0. Official guide scale ~3-4. | Wired, but CFG 1.0 ignores it unless you raise CFG |
 | Wan Fun InP / VACE | UMT5 | `wan` | FLF: motion between two frames. VACE: motion through the seam. One camera. Silent. | Same Wan artifacts |
 | Wan S2V-14B | UMT5 + wav2vec | `wan` | Look lock + talking/singing action + one camera. **Wav owns lip-sync and duration.** | Live (CFG ~4.5). Do not negate the wav |
 | LTX-2.5 distilled | Gemma4-12B-with-proj | `ltxv` | One flowing present-tense paragraph, 4-8 sentences, **audio interleaved**. Dialogue in `"quotes"` only if you asked for speech. | Distilled CFG 1; keep flicker/wrong-audio list |

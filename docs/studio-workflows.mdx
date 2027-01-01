@@ -302,7 +302,7 @@ gate is `bazelisk test //tests:pytest`, which runs
 fails the moment a shipped graph surfaces an unlabelled input the chrome's table does not cover. Labels,
 their precedence, and what an operator can rename: [App panel labels](studio-apps.md#app-panel-labels).
 
-Optional Wan A14B is a Queue graph (`workflows/_lab/labs/opt-in/still-to-video-a14b.json`): **both** high-noise and low-noise FP8 UNETs on the canvas. Queue uses the high-noise expert at 8 Lightning-style steps (MagCache **off**) so the graph loads. Dual-expert KSampler split is the full I2V recipe after both weights exist (Comfy Templates / operator). Download `download-wan.sh run --tier a14b` and unload 5B first.
+Optional Wan A14B is a Queue graph (`workflows/_lab/labs/opt-in/still-to-video-a14b.json`): **both** high-noise and low-noise FP8 UNETs on the canvas, and both are wired. Each expert carries its own `LoraLoaderModelOnly` (`wan2.2_i2v_lightx2v_4steps_lora_v1_high_noise` / `_low_noise`, strength 1.0) and its own `ModelSamplingSD3` at shift 5.0. Queue runs one 4-step timeline as two `KSamplerAdvanced` stages: **KSampler Advanced high noise (steps 0-2)** with `add_noise` enabled, then **KSampler Advanced low noise (steps 2-4)** picks the same latent up, at CFG 1.0 on euler / simple. `WanImageToVideo` builds the 832x480 121-frame canvas and the MP4 writes at 16 fps (MagCache **off**). Download `download-wan.sh run --tier a14b` and unload 5B first.
 
 ---
 
