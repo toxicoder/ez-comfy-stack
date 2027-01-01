@@ -116,6 +116,24 @@ def test_describe_enable_on_uses_backend() -> None:
             assert desc.last_status() == desc.REASON_EMPTY
 
 
+class _OkHandler:
+    """Stand-in for MTMDChatHandler: records what the projector was built with."""
+
+    def __init__(self, clip_model_path: str, use_gpu: bool = True) -> None:
+        self.clip_model_path = clip_model_path
+        self.use_gpu = use_gpu
+
+
+def _llama_modules(llama_cls: type) -> dict[str, types.ModuleType]:
+    """Return a sys.modules patch giving llama_cpp a Llama and a chat handler."""
+    chat_format = types.ModuleType("llama_cpp.llama_chat_format")
+    chat_format.MTMDChatHandler = _OkHandler  # type: ignore[attr-defined]
+    mod = types.ModuleType("llama_cpp")
+    mod.Llama = llama_cls  # type: ignore[attr-defined]
+    mod.llama_chat_format = chat_format  # type: ignore[attr-defined]
+    return {"llama_cpp": mod, "llama_cpp.llama_chat_format": chat_format}
+
+
 def test_describe_paths_fail_soft(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
     desc.reset_describe_for_tests()
     assert desc.describe_image(enable=True, image=None) == ""
@@ -193,9 +211,9 @@ def test_describe_paths_fail_soft(monkeypatch: pytest.MonkeyPatch, tmp_path: Pat
         def __init__(self, **kwargs: object) -> None:
             raise RuntimeError("load")
 
-    fake_boom = types.SimpleNamespace(Llama=_BoomLlama)
+    fake_boom = _llama_modules(_BoomLlama)
     desc.reset_describe_for_tests()
-    with patch.dict("sys.modules", {"llama_cpp": fake_boom}):
+    with patch.dict("sys.modules", fake_boom):
         with patch.object(desc, "_gguf_ready", return_value=True):
             llm, reason = desc._get_vision()
     assert llm is None
@@ -223,40 +241,13 @@ def test_describe_paths_fail_soft(monkeypatch: pytest.MonkeyPatch, tmp_path: Pat
             del kwargs
             return {"choices": [{"message": {"content": "ok"}}]}
 
-    fake_mod = types.SimpleNamespace(Llama=_OkLlama)
+    fake_mod = _llama_modules(_OkLlama)
     desc.reset_describe_for_tests()
-    with patch.dict("sys.modules", {"llama_cpp": fake_mod}):
+    with patch.dict("sys.modules", fake_mod):
         with patch.object(desc, "_gguf_ready", return_value=True):
             llm, reason = desc._get_vision()
     assert llm is not None
     assert reason is None
-
-    class _TypeLlama:
-        def __init__(self, **kwargs: object) -> None:
-            if "clip_model_path" in kwargs:
-                raise TypeError("no clip")
-
-    fake_mod2 = types.SimpleNamespace(Llama=_TypeLlama)
-    desc.reset_describe_for_tests()
-    with patch.dict("sys.modules", {"llama_cpp": fake_mod2}):
-        with patch.object(desc, "_gguf_ready", return_value=True):
-            llm, reason = desc._get_vision()
-    assert llm is not None
-    assert reason is None
-
-    class _TypeThenBoom:
-        def __init__(self, **kwargs: object) -> None:
-            if "clip_model_path" in kwargs:
-                raise TypeError("no clip")
-            raise RuntimeError("still no")
-
-    desc.reset_describe_for_tests()
-    fake_boom_clip = types.SimpleNamespace(Llama=_TypeThenBoom)
-    with patch.dict("sys.modules", {"llama_cpp": fake_boom_clip}):
-        with patch.object(desc, "_gguf_ready", return_value=True):
-            llm, reason = desc._get_vision()
-    assert llm is None
-    assert reason == desc.REASON_LLAMA_UNAVAILABLE
 
     cached = object()
     desc._VISION = cached
@@ -616,3 +607,76 @@ def test_describe_image_surfaces_the_gate_reason_in_last_status(
             text = desc.describe_image(enable=True, image=object())
     assert text == ""
     assert desc.last_status() == desc.REASON_GATE_EMPTY
+
+
+def test_describe_vision_passes_mmproj_through_chat_handler(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    """The projector must reach Llama as a chat_handler, never as a bare kwarg.
+
+    llama-cpp-python 0.3.x absorbs an unrecognised ``clip_model_path`` kwarg into
+    ``**kwargs`` and never reads it, so a bare kwarg loads the model with no vision
+    and raises nothing.
+    """
+    desc.reset_describe_for_tests()
+    monkeypatch.setenv("EZ_DESCRIBE_GGUF", str(tmp_path / "a.gguf"))
+    monkeypatch.setenv("EZ_DESCRIBE_MMPROJ", str(tmp_path / "b.gguf"))
+    (tmp_path / "a.gguf").write_bytes(b"gguf")
+    (tmp_path / "b.gguf").write_bytes(b"proj")
+
+    captured: list[dict[str, object]] = []
+
+    class _RecordingLlama:
+        def __init__(self, **kwargs: object) -> None:
+            captured.append(kwargs)
+
+    with patch.dict("sys.modules", _llama_modules(_RecordingLlama)):
+        with patch.object(desc, "_gguf_ready", return_value=True):
+            llm, reason = desc._get_vision()
+
+    assert reason is None
+    assert llm is not None
+    assert len(captured) == 1
+    kwargs = captured[0]
+    assert "clip_model_path" not in kwargs, "bare kwarg is silently dropped by llama_cpp"
+    handler = kwargs["chat_handler"]
+    assert isinstance(handler, _OkHandler)
+    assert handler.clip_model_path.endswith("b.gguf")
+    assert handler.use_gpu is False, "this box runs CPU-only inference"
+
+
+def test_describe_vision_fail_soft_when_handler_cannot_be_built(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    """A handler that cannot be built degrades to a reason, never an exception."""
+    desc.reset_describe_for_tests()
+    monkeypatch.setenv("EZ_DESCRIBE_GGUF", str(tmp_path / "a.gguf"))
+    monkeypatch.setenv("EZ_DESCRIBE_MMPROJ", str(tmp_path / "b.gguf"))
+    (tmp_path / "a.gguf").write_bytes(b"gguf")
+    (tmp_path / "b.gguf").write_bytes(b"proj")
+
+    class _BoomHandler:
+        def __init__(self, clip_model_path: str, use_gpu: bool = True) -> None:
+            del clip_model_path, use_gpu
+            raise RuntimeError("no projector")
+
+    built: list[dict[str, object]] = []
+
+    class _Recorder:
+        """Records the build. Raises nothing, so only the fix keeps Llama unbuilt."""
+
+        def __init__(self, **kwargs: object) -> None:
+            built.append(kwargs)
+
+    chat_format = types.ModuleType("llama_cpp.llama_chat_format")
+    chat_format.MTMDChatHandler = _BoomHandler  # type: ignore[attr-defined]
+    modules = _llama_modules(_Recorder)
+    modules["llama_cpp.llama_chat_format"] = chat_format
+
+    with patch.dict("sys.modules", modules):
+        with patch.object(desc, "_gguf_ready", return_value=True):
+            llm, reason = desc._get_vision()
+
+    assert llm is None
+    assert reason == desc.REASON_LLAMA_UNAVAILABLE
+    assert built == [], "a projector-less Llama would load silently blind"
