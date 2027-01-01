@@ -299,6 +299,32 @@ def test_cli_reports_an_unknown_pack(capsys: pytest.CaptureFixture[str]) -> None
     assert "unknown pack" in capsys.readouterr().err
 
 
+def test_cli_emits_fetch_rows(capsys: pytest.CaptureFixture[str]) -> None:
+    """Rows name every file, dependencies first, tab-separated for the shell."""
+    assert _main(["rows", "--pack", "seedvr2-7b"]) == 0
+    rows = capsys.readouterr().out.splitlines()
+    assert len(rows) == 2
+    fields = [row.split("\t") for row in rows]
+    assert [f[0] for f in fields] == ["seedvr2-vae", "seedvr2-7b"]
+    assert fields[0][4] == "vae/seedvr2_ema_vae_fp16.safetensors"
+    assert len(fields[0]) == 9
+
+
+def test_cli_rows_respect_the_license_gate(capsys: pytest.CaptureFixture[str]) -> None:
+    assert _main(["rows", "--pack", "ltx-layout"]) == 2
+    assert "--accept-license" in capsys.readouterr().err
+    assert _main(["rows", "--pack", "ltx-layout", "--accept-license", "ltx-layout"]) == 0
+    owners = [row.split("\t")[0] for row in capsys.readouterr().out.splitlines()]
+    assert owners == ["ltx-upscaler", "ltx-layout"]
+
+
+def test_cli_lists_external_prerequisites(capsys: pytest.CaptureFixture[str]) -> None:
+    assert _main(["requires", "--pack", "wan-i2v-a14b"]) == 0
+    assert "download-wan" in capsys.readouterr().out
+    assert _main(["requires", "--pack", "rife", "--json"]) == 0
+    assert json.loads(capsys.readouterr().out) == []
+
+
 def test_cli_reports_a_bad_lock(
     capsys: pytest.CaptureFixture[str],
     tmp_path: Path,

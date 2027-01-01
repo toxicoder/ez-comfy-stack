@@ -77,6 +77,7 @@ _UTILITIES_SH = [
     "utilities/download-longcat.sh",
     "utilities/download-ltx.sh",
     "utilities/download-music.sh",
+    "utilities/download-pack.sh",
     "utilities/download-podcast.sh",
     "utilities/download-restore.sh",
     "utilities/download-wan.sh",

@@ -199,6 +199,49 @@ def gate(pack_id: str, packs: dict[str, Pack], accepted: frozenset[str]) -> str:
     return ""
 
 
+def accepted_packs(values: list[str] | None) -> frozenset[str]:
+    """Build the acceptance set from repeated `--accept-license` values.
+
+    Args:
+        values: Pack ids the operator accepted, or None.
+
+    Returns:
+        Frozenset of accepted pack ids.
+    """
+    return frozenset(values or [])
+
+
+def _rows(pack_id: str, packs: dict[str, Pack]) -> list[str]:
+    """Render every file to fetch for a pack, dependencies first.
+
+    Args:
+        pack_id: Pack the operator asked for.
+        packs: Loaded pack lock.
+
+    Returns:
+        Tab-separated rows: pack, repo, revision, path, dest, bytes, sha256,
+        gated, license. An empty sha256 renders as an empty field.
+    """
+    order = [*resolve_order(pack_id, packs), pack_id]
+    rows: list[str] = []
+    for current in order:
+        for row in packs[current]["files"]:
+            rows.append(
+                "\t".join((
+                    current,
+                    row["repo"],
+                    row["revision"],
+                    row["path"],
+                    row["dest"],
+                    str(row["bytes"]),
+                    str(row["sha256"] or ""),
+                    "1" if row["gated"] else "0",
+                    row["license"],
+                ))
+            )
+    return rows
+
+
 def _main(argv: list[str] | None = None) -> int:
     """CLI entry point.
 
@@ -209,8 +252,15 @@ def _main(argv: list[str] | None = None) -> int:
         Process exit code.
     """
     parser = argparse.ArgumentParser(description="Inspect config/model-packs.json.")
-    parser.add_argument("command", choices=("list", "show", "order", "gate"))
-    parser.add_argument("--pack", default="", help="Pack id for show, order, or gate.")
+    parser.add_argument("command", choices=("list", "show", "order", "gate", "rows", "requires"))
+    parser.add_argument("--pack", default="", help="Pack id for every command but list.")
+    parser.add_argument(
+        "--accept-license",
+        action="append",
+        default=[],
+        metavar="PACK",
+        help="Accept a capped pack's license. Repeatable.",
+    )
     parser.add_argument("--json", action="store_true", help="Emit JSON.")
     args = parser.parse_args(argv)
 
@@ -226,27 +276,44 @@ def _main(argv: list[str] | None = None) -> int:
             {"id": pid, "class": p["cls"], "bytes": p["bytes"], "files": len(p["files"])}
             for pid, p in sorted(packs.items())
         ]
-        print(json.dumps(rows, indent=1) if args.json else "\n".join(
-            f"{r['id']}\t{r['class']}\t{r['bytes']}\t{r['files']}" for r in rows
-        ))
+        if args.json:
+            print(json.dumps(rows, indent=1))
+        else:
+            print("\n".join(f"{r['id']}\t{r['class']}\t{r['bytes']}\t{r['files']}" for r in rows))
         return 0
 
     if not args.pack:
         print("error: --pack is required", file=sys.stderr)
         return 2
 
+    accepted = accepted_packs(args.accept_license)
     try:
         if args.command == "show":
             payload: object = packs[args.pack]
         elif args.command == "order":
             payload = resolve_order(args.pack, packs)
+        elif args.command == "rows":
+            gate_reason = gate(args.pack, packs, accepted)
+            if gate_reason:
+                print(f"error: {gate_reason}", file=sys.stderr)
+                return 2
+            rows = _rows(args.pack, packs)
+            print("\n".join(rows))
+            return 0
+        elif args.command == "requires":
+            requires = packs[args.pack]["requires"]
+            print("\n".join(requires) if not args.json else json.dumps(requires))
+            return 0
         else:
-            payload = {"pack": args.pack, "reason": gate(args.pack, packs, frozenset())}
+            payload = {"pack": args.pack, "reason": gate(args.pack, packs, accepted)}
     except (ValueError, KeyError) as exc:
         print(f"error: {exc}", file=sys.stderr)
         return 2
 
-    print(json.dumps(payload, indent=1) if args.json else json.dumps(payload))
+    if args.json:
+        print(json.dumps(payload, indent=1))
+    else:
+        print(json.dumps(payload))
     return 0
 
 
