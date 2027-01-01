@@ -5639,6 +5639,189 @@ Fraction of the latent to replace with denoised signal.
 
 **How it affects generation:** 1.0 is full generation (T2I / T2V / ACE). Values below 1 keep structure from an encoded start image (Klein edit / clay). Lab I2V uses dedicated latent nodes, not denoise<1 on empty noise.
 
+### `KSamplerAdvanced` - KSampler (Advanced)
+
+Denoise a latent over a step range, with the noise knobs KSampler does not show.
+
+!!! warning "Lab notes"
+
+    labs/opt-in/still-to-video-a14b holds both wan2.2_i2v high/low-noise FP8 UNETs and Queues the high-noise expert at 8 Lightning-style steps, CFG 5, uni_pc / simple, MagCache off. The step range is that dual-expert split: the first expert stops mid-schedule and the second picks the latent up. There is no denoise widget here - start_at_step / end_at_step replace it, and a whole-clip pass reads as 0 to 10000.
+
+| Socket | Dir | Type | What it carries |
+| --- | --- | --- | --- |
+| `model` | in | `MODEL` | One expert UNET. A split graph loads a second KSamplerAdvanced for the low-noise half. |
+| `positive` | in | `CONDITIONING` | What to include. |
+| `negative` | in | `CONDITIONING` | What to avoid. |
+| `latent_image` | in | `LATENT` | Noise canvas, or the previous expert's half-denoised latent. |
+| `LATENT` | out | `LATENT` | Denoised latent - still noisy when return_with_leftover_noise is enable. |
+
+#### `add_noise`
+
+Type `COMBO`. Range / default: enable / disable.
+
+Draw fresh noise before the range runs.
+
+**How it affects generation:** enable on every expert. disable denoises the latent exactly as it arrives, which is an img2img or upscale pass, not a first half.
+
+**Other choices**
+
+| Choice | What it does |
+| --- | --- |
+| `enable` | Add noise before start_at_step. |
+| `disable` | Denoise the incoming latent as-is. |
+
+#### `noise_seed`
+
+Type `INT`. Range / default: 0 ... 2^64-1; lab 42.
+
+Random seed for the noise tensor.
+
+**How it affects generation:** Same seed + same graph ~ same clip. Lab locks 42 on smokes. Both experts of a split read the same seed.
+
+#### `control_after_generate`
+
+Type `COMBO`. Range / default: fixed (lab).
+
+What happens to seed after Queue.
+
+**How it affects generation:** fixed keeps iteration honest while you change the prompt.
+
+**Other choices**
+
+| Choice | What it does |
+| --- | --- |
+| `fixed` | Keep this seed on the next Queue. Lab default for reproducible stills and 5 s prints. |
+| `increment` | Add 1 after Queue. Use for a sequence of variations. |
+| `decrement` | Subtract 1 after Queue. |
+| `randomize` | Draw a new seed after Queue. Exploration only. |
+
+#### `steps`
+
+Type `INT`. Range / default: 1-10000; A14B 8 total.
+
+Iterations the step range is cut from.
+
+**How it affects generation:** 8 is the Wan A14B Lightning-style total. start_at_step and end_at_step are indices inside this count, not a second step budget.
+
+#### `cfg`
+
+Type `FLOAT`. Range / default: 0-100; Wan 5.
+
+Classifier-free guidance scale.
+
+**How it affects generation:** 5 is the Wan silent guidance. Raising CFG is the wrong quality lever on a distilled pass - use the prompt or the start image.
+
+#### `sampler_name`
+
+Type `COMBO`. Range / default: uni_pc (Wan); euler (most lab).
+
+ODE / SDE algorithm that removes noise.
+
+**How it affects generation:** uni_pc is the Wan 5B / A14B silent default. Both experts of a split stay on the same sampler.
+
+**Other choices**
+
+| Choice | What it does |
+| --- | --- |
+| `euler` | First-order ODE. Lab default for Klein, LTX, ACE, and most stills. Fast and stable at CFG 1.0. |
+| `euler_cfg_pp` | Euler with CFG++. Rarely needed on distilled Klein (CFG is already 1.0). |
+| `euler_ancestral` | Adds ancestral noise each step. More variation; weaker exact seed lock. |
+| `euler_ancestral_cfg_pp` | Ancestral Euler with CFG++. |
+| `heun` | Second-order Heun. Slower, sometimes smoother; not a lab default. |
+| `heunpp2` | Higher-order Heun variant. |
+| `exp_heun_2_x0` | Exponential Heun (x0 prediction). |
+| `exp_heun_2_x0_sde` | Exponential Heun SDE. Extra stochasticity. |
+| `dpm_2` | DPM-Solver-2. Two function evals per step. |
+| `dpm_2_ancestral` | Ancestral DPM-2. |
+| `lms` | Linear multistep. Older; keep for experiments only. |
+| `dpm_fast` | Fast DPM. Coarse, good for previews. |
+| `dpm_adaptive` | Adaptive DPM. Step count is a hint, not a hard budget. |
+| `dpmpp_2s_ancestral` | DPM++ 2S ancestral. Common SD1.5 pick; not a Klein default. |
+| `dpmpp_2s_ancestral_cfg_pp` | DPM++ 2S ancestral with CFG++. |
+| `dpmpp_sde` | DPM++ SDE. Stochastic, slower. |
+| `dpmpp_sde_gpu` | DPM++ SDE on GPU noise. |
+| `dpmpp_2m` | DPM++ 2M. Smooth; often used on SD-family, not distilled Klein. |
+| `dpmpp_2m_cfg_pp` | DPM++ 2M with CFG++. |
+| `dpmpp_2m_sde` | DPM++ 2M SDE. |
+| `dpmpp_2m_sde_gpu` | DPM++ 2M SDE GPU noise. |
+| `dpmpp_2m_sde_heun` | DPM++ 2M SDE Heun. |
+| `dpmpp_2m_sde_heun_gpu` | DPM++ 2M SDE Heun GPU. |
+| `dpmpp_3m_sde` | DPM++ 3M SDE. |
+| `dpmpp_3m_sde_gpu` | DPM++ 3M SDE GPU. |
+| `ddpm` | Classic DDPM. Slow; do not use on 121-frame LTX. |
+| `lcm` | Latent Consistency. Needs an LCM-tuned model; not lab Klein/Wan/LTX. |
+| `ipndm` | iPNDM multistep. |
+| `ipndm_v` | iPNDM (v-prediction). |
+| `deis` | DEIS multistep. |
+| `cfgpp_ud10_ab` | CFG++ UD10 AB. Added in ComfyUI 0.35; not a lab default. |
+| `res_multistep` | Res multistep. Some turbo recipes. |
+| `res_multistep_cfg_pp` | Res multistep CFG++. |
+| `res_multistep_ancestral` | Ancestral res multistep. |
+| `res_multistep_ancestral_cfg_pp` | Ancestral res multistep CFG++. |
+| `gradient_estimation` | Gradient-estimation sampler. |
+| `gradient_estimation_cfg_pp` | Gradient-estimation CFG++. |
+| `er_sde` | ER-SDE sampler. |
+| `seeds_2` | SEEDS-2. |
+| `seeds_3` | SEEDS-3. |
+| `sa_solver` | SA-Solver. |
+| `sa_solver_pece` | SA-Solver PECE. |
+| `ddim` | DDIM. Deterministic; not a lab default. |
+| `uni_pc` | UniPC. Lab Wan 5B silent graphs use this with CFG 5. |
+| `uni_pc_bh2` | UniPC BH2 variant. |
+
+#### `scheduler`
+
+Type `COMBO`. Range / default: simple (most lab); normal (TRELLIS).
+
+How sigmas are spaced across steps.
+
+**How it affects generation:** simple is the Wan pair. Do not copy karras from an SD1.5 recipe onto Wan.
+
+**Other choices**
+
+| Choice | What it does |
+| --- | --- |
+| `simple` | Even sigma spacing. Lab default for Klein, Wan, LTX, and ACE. |
+| `normal` | Linear timestep schedule. TRELLIS structure/texture stages use this. |
+| `karras` | Karras sigmas. Often sharper on SD-family; not the lab default. |
+| `exponential` | Exponential sigma decay. |
+| `sgm_uniform` | SGM uniform. SD3-family default; Wan uses ModelSamplingSD3 shift instead. |
+| `ddim_uniform` | Uniform DDIM schedule. |
+| `beta` | Beta-distribution timesteps. |
+| `linear_quadratic` | Linear then quadratic (Mochi-style). |
+| `kl_optimal` | KL-optimal sigma curve. |
+
+#### `start_at_step`
+
+Type `INT`. Range / default: 0-10000; default 0.
+
+First step this node denoises.
+
+**How it affects generation:** 0 runs the whole schedule, which is why a single-expert A14B pass carries KSampler's numbers here. In a split the low-noise expert starts where the high-noise expert stopped.
+
+#### `end_at_step`
+
+Type `INT`. Range / default: 0-10000; default 10000.
+
+Step the range stops at.
+
+**How it affects generation:** Steps at and after this index never run, so 10000 means run to the end. A mid-schedule expert stops here.
+
+#### `return_with_leftover_noise`
+
+Type `COMBO`. Range / default: disable / enable.
+
+Whether the range is forced to a full denoise.
+
+**How it affects generation:** disable finishes the latent for VAE decode. enable keeps the leftover noise, which is the hand-off a dual-expert split needs before the low-noise expert.
+
+**Other choices**
+
+| Choice | What it does |
+| --- | --- |
+| `disable` | Force a full denoise at the end of the range. |
+| `enable` | Return the latent still holding noise. |
+
 ### `LTXVAddGuide` - LTX Add Guide
 
 Pin a still onto a latent frame (first-last-frame).
@@ -5928,6 +6111,35 @@ Type `COMBO`. Range / default: image.
 Upload widget type.
 
 **How it affects generation:** Leave image. This is the choose-file control, not a generation knob.
+
+### `LoraLoaderModelOnly` - Load LoRA (Model Only)
+
+Bend the diffusion model with a LoRA and leave the text encoder alone.
+
+!!! warning "Lab notes"
+
+    Model-only chain: UNETLoader -> this -> ModelSamplingSD3 -> KSampler. LTX Union Control (download-ltx --tier iclora) is the only LoRA this stack downloads. There is no CLIP input, so a LoRA that also steers the prompt is not this node.
+
+| Socket | Dir | Type | What it carries |
+| --- | --- | --- | --- |
+| `model` | in | `MODEL` | UNET straight from UNETLoader. Chain a second row for a second LoRA. |
+| `MODEL` | out | `MODEL` | LoRA-bent model for ModelSampling* and the sampler. |
+
+#### `lora_name`
+
+Type `STRING`.
+
+Filename under loras/.
+
+**How it affects generation:** Pick the file the tier downloaded. A LoRA trained on another family fights the UNET and melts the picture.
+
+#### `strength_model`
+
+Type `FLOAT`. Range / default: -100 to 100, step 0.01; default 1.0.
+
+How hard the LoRA bends the model.
+
+**How it affects generation:** 1.0 is the neutral read. Below 1 softens it; a style that eats the prompt usually wants 0.6-0.8.
 
 ### `MarkdownNote` - Markdown Note
 
@@ -6527,6 +6739,27 @@ Structure resolution the upsampled shape stage renders at.
 
 **How it affects generation:** ComfyUI accepts only 1024-2048 in steps of 128 and defaults to 1024; every lab 3D graph queues that floor. There is no 512 or 256 on this widget (the old lab note about 512 predates the rename).
 
+### `TrimVideoLatent` - Trim Video Latent
+
+Drop the first N temporal latent frames from a video latent.
+
+!!! warning "Lab notes"
+
+    Cut the reference frames WanVaceToVideo.trim_latent counts before VAEDecode, so the MP4 is the clip and not the reference plus the clip. 0 is a passthrough.
+
+| Socket | Dir | Type | What it carries |
+| --- | --- | --- | --- |
+| `samples` | in | `LATENT` | Wan latent, typically WanVaceToVideo.latent. |
+| `LATENT` | out | `LATENT` | The same latent with the first trim_amount frames gone. |
+
+#### `trim_amount`
+
+Type `INT`. Range / default: 0-99999; default 0.
+
+Temporal latent frames to drop.
+
+**How it affects generation:** Wire it from WanVaceToVideo.trim_latent. These are latent frames, not pixel frames - the Wan VAE compresses time 4x, so one latent frame covers about four.
+
 ### `UNETLoader` - Load Diffusion Model
 
 Load a standalone transformer/UNET from diffusion_models/.
@@ -6819,3 +7052,116 @@ Type `INT`. Range / default: 1.
 Clips per Queue.
 
 **How it affects generation:** Stay 1 on GB10.
+
+### `WanImageToVideo` - Wan Image to Video
+
+Encode a start-image batch into Wan I2V conditioning and its latent canvas.
+
+!!! warning "Lab notes"
+
+    Lab Wan pixels: 832x480 landscape, 480x832 portrait, 121 frames @ 24 fps for a 5 s take, 120 for shot concat, 49 for a GIF. The 5B TI2V and A14B graphs in this repo build the canvas with Wan22ImageToVideoLatent; this node is the path that also attaches concat_latent_image / concat_mask to both conditionings.
+
+| Socket | Dir | Type | What it carries |
+| --- | --- | --- | --- |
+| `positive` | in | `CONDITIONING` | Wan positive cond (EZWanPromptEnhance / CLIPTextEncode). |
+| `negative` | in | `CONDITIONING` | Wan negative cond. |
+| `vae` | in | `VAE` | wan2.2_vae. |
+| `clip_vision_output` | in | `CLIP_VISION_OUTPUT` | Optional. CLIPVisionEncode output on the 2.1 I2V path. |
+| `start_image` | in | `IMAGE` | Optional. Frame batch the clip starts from. T2V leaves it unwired. |
+| `ref_pad_image` | in | `IMAGE` | Optional. Fills the padding frames instead of gray, anchoring identity without pinning frames. |
+| `positive` | out | `CONDITIONING` | Positive with concat_latent_image / concat_mask attached. |
+| `negative` | out | `CONDITIONING` | Negative carrying the same pair. |
+| `latent` | out | `LATENT` | Video latent for the sampler. |
+
+#### `width`
+
+Type `INT`. Range / default: 832 landscape / 480 portrait, step 16.
+
+Frame width.
+
+**How it affects generation:** 832x480 is the Wan smoke size. Larger melts GB10.
+
+#### `height`
+
+Type `INT`.
+
+Frame height.
+
+**How it affects generation:** Swap for 9:16 shorts (480x832).
+
+#### `length`
+
+Type `INT`. Range / default: 1+8n; 121 smoke / 120 shot / 49 GIF / 17 VACE.
+
+Frame count.
+
+**How it affects generation:** Duration = length / fps. 121 @ 24 fps is the 5 s smoke. Shot graphs use 120 so concat-shots stays 5.00 s.
+
+#### `batch_size`
+
+Type `INT`. Range / default: 1.
+
+Clips per Queue.
+
+**How it affects generation:** Stay 1 on GB10.
+
+### `WanVaceToVideo` - Wan Vace To Video
+
+Build VACE control conditioning and a latent that can carry reference frames.
+
+!!! warning "Lab notes"
+
+    video/silent/vace-join is the join smoke: 17 frames (1+8n, inside 16-24; even latents crash), MagCache off, download-wan --tier vace. strength stays 1.0. A reference_image grows the latent and trim_latent counts the frames to cut back.
+
+| Socket | Dir | Type | What it carries |
+| --- | --- | --- | --- |
+| `positive` | in | `CONDITIONING` | Wan positive cond. |
+| `negative` | in | `CONDITIONING` | Wan negative cond. |
+| `vae` | in | `VAE` | wan2.2_vae. |
+| `control_video` | in | `IMAGE` | Optional. Control clip. A short one is padded; unwired means flat gray, so nothing is controlled. |
+| `control_masks` | in | `MASK` | Optional. 1 is reactive (regenerated from the prompt), 0 is inactive (kept as authored). |
+| `reference_image` | in | `IMAGE` | Optional. Identity reference. Adds latent frames and a matching trim_latent. |
+| `positive` | out | `CONDITIONING` | Positive carrying vace_frames / vace_mask / vace_strength. |
+| `negative` | out | `CONDITIONING` | Negative carrying the same VACE pair. |
+| `latent` | out | `LATENT` | Video latent, reference frames included. |
+| `trim_latent` | out | `INT` | Latent frames to drop when reference_image is wired. Feed it to TrimVideoLatent.trim_amount. |
+
+#### `width`
+
+Type `INT`. Range / default: 832 landscape / 480 portrait, step 16.
+
+Frame width.
+
+**How it affects generation:** 832x480 is the Wan smoke size. Larger melts GB10.
+
+#### `height`
+
+Type `INT`.
+
+Frame height.
+
+**How it affects generation:** Swap for 9:16 shorts (480x832).
+
+#### `length`
+
+Type `INT`. Range / default: 1+8n; 17 for the VACE join.
+
+Frame count.
+
+**How it affects generation:** 17 is the vace-join smoke and stays inside 16-24. Even latents crash.
+
+#### `batch_size`
+
+Type `INT`. Range / default: 1.
+
+Clips per Queue.
+
+**How it affects generation:** Stay 1 on GB10.
+
+#### `strength`
+
+Type `FLOAT`. Range / default: 0.0-1000.0, step 0.01; lab 1.0.
+
+How hard the VACE control steers the denoise.
+
+**How it affects generation:** 1.0 is the authored join value. Lower it when the control clip over-determines the shot.

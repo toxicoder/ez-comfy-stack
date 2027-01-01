@@ -33,8 +33,10 @@ Opt-in Wan 2.1 VACE 1.3B Apache join smoke. Not download-models.
 Download: bazelisk run //scripts:run-utility -- download-wan run --tier vace
 Unload LTX first. MagCache is off (never on this graph).
 Frame count is 17 (1+8n, inside 16-24). Even latents crash.
-Models: diffusion_pytorch_model.safetensors (VACE 1.3B) + umt5_xxl_fp8_e4m3fn_scaled.safetensors (CLIP type wan) + wan2.2_vae.safetensors.
-Load Shot A last frame. The Shot B half needs WanVaceToVideo, which this Comfy pin does not expose yet; this graph Queues on core Wan22ImageToVideoLatent so the canvas loads without a missing-node error.
+Models: wan2.1_vace_1.3B_fp16.safetensors (VACE 1.3B) + umt5_xxl_fp8_e4m3fn_scaled.safetensors (CLIP type wan) + wan_2.1_vae.safetensors.
+WanVaceToVideo anchors on exactly one still and carries forward from it. Load Shot A last frame into reference_image; control_video and control_masks stay unlinked, which is the normal VACE wiring. The far endpoint of a join is a separate App chained through a file: save this MP4, then load its last frame into the next pass.
+The core node that does take two stills is WanFirstLastFrameToVideo (start_image and end_image). This graph does not use it.
+TrimVideoLatent drops the one reference latent frame WanVaceToVideo prepends, so the decoded clip is 17 frames.
 PRIMARY OUTPUT: VHS_VideoCombine MP4 24 fps. Prefix ez_vace_join.
 Do not coreside with TRELLIS, Fun InP, SeedVR2, or LTX.
 Prompt enhance is on by default (on-box Qwen3-4B-Instruct-2507). After Queue, the Enhance node shows the prompt CLIP used (or a passthrough reason). Turn Enhance off to use the widget text as-is. Optional style dropdown.
@@ -56,11 +58,10 @@ Do not edit raw `_lab` JSON. Save keepers under `_user/`.
 flowchart LR
   N1["Wan 2.1 VACE 1.3B"]
   N2["UMT5 CLIP (wan)"]
-  N3["Wan 2.2 VAE"]
+  N3["Wan 2.1 VAE"]
   N4["Shot A last frame"]
   N6["Motion / prompt"]
   N7["Negative"]
-  N8["Join length 17 (1+8n)"]
   N9["Shift"]
   N10["Sampler"]
   N11["VAE Decode"]
@@ -72,24 +73,27 @@ flowchart LR
   N18["Detail"]
   N19["Describe image"]
   N20["Check models"]
+  N21["VACE join length 17 (1+8n)"]
+  N22["Trim reference latent"]
   N1 --> N9
   N2 --> N6
   N2 --> N7
-  N3 --> N8
+  N3 --> N21
   N3 --> N11
-  N4 --> N8
+  N4 --> N21
   N4 --> N19
-  N6 --> N10
-  N7 --> N10
-  N8 --> N10
+  N6 --> N21
+  N7 --> N21
   N9 --> N10
-  N10 --> N11
+  N10 --> N22
   N11 --> N12
   N11 --> N13
   N15 --> N6
   N15 --> N17
   N17 --> N7
   N19 --> N15
+  N21 --> N10
+  N22 --> N11
 ```
 
 ## Nodes on this graph
@@ -98,11 +102,10 @@ flowchart LR
 | --- | --- | --- | --- |
 | 1 | Wan 2.1 VACE 1.3B | `UNETLoader` | Load models |
 | 2 | UMT5 CLIP (wan) | `CLIPLoader` | Load models |
-| 3 | Wan 2.2 VAE | `VAELoader` | Load models |
+| 3 | Wan 2.1 VAE | `VAELoader` | Load models |
 | 4 | Shot A last frame | `LoadImage` | For i2v, LoadImage enabled (byp... |
 | 6 | Motion / prompt | `CLIPTextEncode` | PROMPT |
 | 7 | Negative | `CLIPTextEncode` | PROMPT |
-| 8 | Join length 17 (1+8n) | `Wan22ImageToVideoLatent` | SETTINGS |
 | 9 | Shift | `ModelSamplingSD3` | SETTINGS |
 | 10 | Sampler | `KSampler` | SETTINGS |
 | 11 | VAE Decode | `VAEDecode` | OUTPUT |
@@ -114,6 +117,8 @@ flowchart LR
 | 18 | Detail | `EZQuality` | QUALITY |
 | 19 | Describe image | `EZImageDescribe` | INPUT |
 | 20 | Check models | `EZModelCheck` | QUALITY |
+| 21 | VACE join length 17 (1+8n) | `WanVaceToVideo` | SETTINGS |
+| 22 | Trim reference latent | `TrimVideoLatent` | SETTINGS |
 
 ## Node parameter reference
 
@@ -139,7 +144,7 @@ Checkpoint filename under MODELS_DIR diffusion_models.
 
 **How it affects generation:** Wrong family = Queue error or a melted picture. Lab pins Apache Klein 4B. Klein 9B / FLUX.2-dev are opt-in NC. MiniMax is banned.
 
-**This graph:** `diffusion_pytorch_model.safetensors`
+**This graph:** `wan2.1_vace_1.3B_fp16.safetensors`
 
 #### `weight_dtype`
 
@@ -262,7 +267,7 @@ Filename under vae/.
 
 **How it affects generation:** Wrong VAE = color trash or a shape error.
 
-**This graph:** `wan2.2_vae.safetensors`
+**This graph:** `wan_2.1_vae.safetensors`
 
 ### `LoadImage` - Load Image
 
@@ -323,60 +328,6 @@ Prompt encoded by CLIP.
 | --- | --- |
 | Motion / prompt | `Hold identity from Shot A last frame and travel toward Shot B first frame. One ...` |
 | Negative | `morphing, identity drift, warping objects, face melting, flicker, jitter, frame...` |
-
-### `Wan22ImageToVideoLatent` - Wan 2.2 Image to Video Latent
-
-Build a Wan 5B I2V latent from a start image (or empty for T2V).
-
-!!! warning "Lab notes"
-
-    Smoke 832x480 x 121 frames. Shot graphs use 120 frames for concat. GIF 49 frames. VACE join 17 frames (1+8n).
-
-| Socket | Dir | Type | What it carries |
-| --- | --- | --- | --- |
-| `vae` | in | `VAE` | wan2.2_vae. |
-| `start_image` | in | `IMAGE` | Optional. T2V graphs leave LoadImage bypassed. |
-| `LATENT` | out | `LATENT` | Video latent for KSampler. |
-
-#### `width`
-
-Type `INT`. Range / default: 832 landscape / 480 portrait.
-
-Frame width.
-
-**How it affects generation:** 832x480 is the Wan 5B smoke size. Larger melts GB10.
-
-**This graph:** `832`
-
-#### `height`
-
-Type `INT`.
-
-Frame height.
-
-**How it affects generation:** Swap for 9:16 shorts (480x832).
-
-**This graph:** `480`
-
-#### `length`
-
-Type `INT`. Range / default: 121 smoke / 120 shot / 49 GIF / 17 VACE.
-
-Frame count.
-
-**How it affects generation:** Duration = length / fps. 121 @ 24 fps is the 5 s smoke. Shot graphs use 120 so concat-shots stays 5.00 s.
-
-**This graph:** `17`
-
-#### `batch_size`
-
-Type `INT`. Range / default: 1.
-
-Clips per Queue.
-
-**How it affects generation:** Stay 1 on GB10.
-
-**This graph:** `1`
 
 ### `ModelSamplingSD3` - ModelSamplingSD3
 
@@ -738,8 +689,10 @@ Opt-in Wan 2.1 VACE 1.3B Apache join smoke. Not download-models.
 Download: bazelisk run //scripts:run-utility -- download-wan run --tier vace
 Unload LTX first. MagCache is off (never on this graph).
 Frame count is 17 (1+8n, inside 16-24). Even latents crash.
-Models: diffusion_pytorch_model.safetensors (VACE 1.3B) + umt5_xxl_fp8_e4m3fn_scaled.safetensors (CLIP type wan) + wan2.2_vae.safetensors.
-Load Shot A last frame. The Shot B half needs WanVaceToVideo, which this Comfy pin does not expose yet; this graph Queues on core Wan22ImageToVideoLatent so the canvas loads without a missing-node error.
+Models: wan2.1_vace_1.3B_fp16.safetensors (VACE 1.3B) + umt5_xxl_fp8_e4m3fn_scaled.safetensors (CLIP type wan) + wan_2.1_vae.safetensors.
+WanVaceToVideo anchors on exactly one still and carries forward from it. Load Shot A last frame into reference_image; control_video and control_masks stay unlinked, which is the normal VACE wiring. The far endpoint of a join is a separate App chained through a file: save this MP4, then load its last frame into the next pass.
+The core node that does take two stills is WanFirstLastFrameToVideo (start_image and end_image). This graph does not use it.
+TrimVideoLatent drops the one reference latent frame WanVaceToVideo prepends, so the decoded clip is 17 frames.
 PRIMARY OUTPUT: VHS_VideoCombine MP4 24 fps. Prefix ez_vace_join.
 Do not coreside with TRELLIS, Fun InP, SeedVR2, or LTX.
 Prompt enhance is on by default (on-box Qwen3-4B-Instruct-2507). After Queue, the Enhance node shows the prompt CLIP used (or a passthrough reason). Turn Enhance off to use the widget text as-is. Optional style dropdown.
@@ -1282,3 +1235,97 @@ Last check result.
 **How it affects generation:** JS overwrites after Check models. Queue ignores this node.
 
 **This graph:** `Click Check models. Queue does not run this node.`
+
+### `WanVaceToVideo` - Wan Vace To Video
+
+Build VACE control conditioning and a latent that can carry reference frames.
+
+!!! warning "Lab notes"
+
+    video/silent/vace-join is the join smoke: 17 frames (1+8n, inside 16-24; even latents crash), MagCache off, download-wan --tier vace. strength stays 1.0. A reference_image grows the latent and trim_latent counts the frames to cut back.
+
+| Socket | Dir | Type | What it carries |
+| --- | --- | --- | --- |
+| `positive` | in | `CONDITIONING` | Wan positive cond. |
+| `negative` | in | `CONDITIONING` | Wan negative cond. |
+| `vae` | in | `VAE` | wan2.2_vae. |
+| `control_video` | in | `IMAGE` | Optional. Control clip. A short one is padded; unwired means flat gray, so nothing is controlled. |
+| `control_masks` | in | `MASK` | Optional. 1 is reactive (regenerated from the prompt), 0 is inactive (kept as authored). |
+| `reference_image` | in | `IMAGE` | Optional. Identity reference. Adds latent frames and a matching trim_latent. |
+| `positive` | out | `CONDITIONING` | Positive carrying vace_frames / vace_mask / vace_strength. |
+| `negative` | out | `CONDITIONING` | Negative carrying the same VACE pair. |
+| `latent` | out | `LATENT` | Video latent, reference frames included. |
+| `trim_latent` | out | `INT` | Latent frames to drop when reference_image is wired. Feed it to TrimVideoLatent.trim_amount. |
+
+#### `width`
+
+Type `INT`. Range / default: 832 landscape / 480 portrait, step 16.
+
+Frame width.
+
+**How it affects generation:** 832x480 is the Wan smoke size. Larger melts GB10.
+
+**This graph:** `832`
+
+#### `height`
+
+Type `INT`.
+
+Frame height.
+
+**How it affects generation:** Swap for 9:16 shorts (480x832).
+
+**This graph:** `480`
+
+#### `length`
+
+Type `INT`. Range / default: 1+8n; 17 for the VACE join.
+
+Frame count.
+
+**How it affects generation:** 17 is the vace-join smoke and stays inside 16-24. Even latents crash.
+
+**This graph:** `17`
+
+#### `batch_size`
+
+Type `INT`. Range / default: 1.
+
+Clips per Queue.
+
+**How it affects generation:** Stay 1 on GB10.
+
+**This graph:** `1`
+
+#### `strength`
+
+Type `FLOAT`. Range / default: 0.0-1000.0, step 0.01; lab 1.0.
+
+How hard the VACE control steers the denoise.
+
+**How it affects generation:** 1.0 is the authored join value. Lower it when the control clip over-determines the shot.
+
+**This graph:** `1.0`
+
+### `TrimVideoLatent` - Trim Video Latent
+
+Drop the first N temporal latent frames from a video latent.
+
+!!! warning "Lab notes"
+
+    Cut the reference frames WanVaceToVideo.trim_latent counts before VAEDecode, so the MP4 is the clip and not the reference plus the clip. 0 is a passthrough.
+
+| Socket | Dir | Type | What it carries |
+| --- | --- | --- | --- |
+| `samples` | in | `LATENT` | Wan latent, typically WanVaceToVideo.latent. |
+| `LATENT` | out | `LATENT` | The same latent with the first trim_amount frames gone. |
+
+#### `trim_amount`
+
+Type `INT`. Range / default: 0-99999; default 0.
+
+Temporal latent frames to drop.
+
+**How it affects generation:** Wire it from WanVaceToVideo.trim_latent. These are latent frames, not pixel frames - the Wan VAE compresses time 4x, so one latent frame covers about four.
+
+**This graph:** `1`
