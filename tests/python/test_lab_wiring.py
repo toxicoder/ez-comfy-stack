@@ -238,6 +238,34 @@ def test_a_dangling_output_reference_is_a_finding() -> None:
     assert "node 1 output slot 0 claims link 77 that is not in the link table" in findings
 
 
+# --- malformed slots --------------------------------------------------------
+
+
+def test_a_null_output_slot_is_a_finding() -> None:
+    """Defect F1: a null slot is unreadable, so it is a finding, not a crash."""
+    graph = _chain()
+    graph["nodes"][0]["outputs"] = [None]
+    findings = wiring_findings(graph)
+    assert "link 1: node 1 output slot 0 is not a dict" in findings
+    assert "node 1 output slot 0 is not a dict" in findings
+
+
+def test_a_null_input_slot_is_a_bookkeeping_finding() -> None:
+    """The bookkeeping walker reads inputs the same way, so it guards them too."""
+    graph = _chain()
+    graph["nodes"][4]["inputs"] = [None]
+    assert "node 9 input slot 0 is not a dict" in wiring_findings(graph)
+
+
+def test_a_link_targeting_a_null_slot_is_a_finding() -> None:
+    """Link 1 aims at node 3 slot 0, so the link table reads that null slot."""
+    graph = _chain()
+    graph["nodes"][2]["inputs"] = [None]
+    findings = wiring_findings(graph)
+    assert "link 1: node 3 input slot 0 is not a dict" in findings
+    assert "node 3 input slot 0 is not a dict" in findings
+
+
 # --- type agreement ---------------------------------------------------------
 
 

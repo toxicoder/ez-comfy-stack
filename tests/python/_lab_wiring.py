@@ -165,6 +165,8 @@ def _linked_widget_names(node: Mapping[str, Any]) -> set[str]:
     """
     linked: set[str] = set()
     for slot in node.get("inputs") or []:
+        if not isinstance(slot, dict):
+            continue
         if slot.get("link") is None:
             continue
         widget = slot.get("widget") or {}
@@ -235,12 +237,18 @@ def _link_table_findings(
             )
             continue
         out_slot = outputs[origin_slot]
-        if link_id not in (out_slot.get("links") or []):
-            problems.append(f"link {link_id}: absent from node {origin_id} output slot {origin_slot} links")
         in_slot = inputs[target_slot]
-        if in_slot.get("link") != link_id:
+        if not isinstance(out_slot, dict):
+            problems.append(f"link {link_id}: node {origin_id} output slot {origin_slot} is not a dict")
+        elif link_id not in (out_slot.get("links") or []):
+            problems.append(f"link {link_id}: absent from node {origin_id} output slot {origin_slot} links")
+        if not isinstance(in_slot, dict):
+            problems.append(f"link {link_id}: node {target_id} input slot {target_slot} is not a dict")
+        elif in_slot.get("link") != link_id:
             problems.append(f"link {link_id}: absent from node {target_id} input slot {target_slot}")
         for slot, role, node_id in ((out_slot, "output", origin_id), (in_slot, "input", target_id)):
+            if not isinstance(slot, dict):
+                continue
             slot_type = slot.get("type")
             if isinstance(slot_type, str) and slot_type != link_type:
                 problems.append(
@@ -260,6 +268,9 @@ def _slot_bookkeeping_findings(
     for node in graph.get("nodes") or []:
         node_id = node.get("id")
         for slot_index, slot in enumerate(node.get("inputs") or []):
+            if not isinstance(slot, dict):
+                problems.append(f"node {node_id} input slot {slot_index} is not a dict")
+                continue
             claimed = slot.get("link")
             if claimed is not None and claimed not in table_ids:
                 problems.append(
@@ -267,6 +278,9 @@ def _slot_bookkeeping_findings(
                     "that is not in the link table"
                 )
         for slot_index, slot in enumerate(node.get("outputs") or []):
+            if not isinstance(slot, dict):
+                problems.append(f"node {node_id} output slot {slot_index} is not a dict")
+                continue
             for claimed in slot.get("links") or []:
                 if claimed not in table_ids:
                     problems.append(
@@ -296,6 +310,8 @@ def _required_input_findings(graph: Mapping[str, Any]) -> list[str]:
             continue
         slots: dict[str, list[Mapping[str, Any]]] = {}
         for slot in node.get("inputs") or []:
+            if not isinstance(slot, dict):
+                continue
             name = slot.get("name")
             if isinstance(name, str):
                 slots.setdefault(name, []).append(slot)

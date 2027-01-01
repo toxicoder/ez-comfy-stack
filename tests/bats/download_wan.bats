@@ -162,6 +162,19 @@ teardown() {
   [[ -L "${MODELS_DIR}/comfy/text_encoders/umt5_xxl_fp8_e4m3fn_scaled.safetensors" ]]
 }
 
+@test "download-wan loras path arm routes by path, not by basename" {
+  local tdir
+  tdir="$(tier_dir a14b)"
+  mkdir -p "${tdir}/split_files/loras"
+  # A distill weight whose basename never says "lora": only the split_files/loras/
+  # path arm can route it, so the *lora* basename arm cannot carry this test.
+  echo weight >"${tdir}/split_files/loras/wan2.2_distill_rank4.safetensors"
+  run link_into_comfy a14b
+  [ "${status}" -eq 0 ]
+  [[ -L "${MODELS_DIR}/comfy/loras/wan2.2_distill_rank4.safetensors" ]]
+  [[ ! -e "${MODELS_DIR}/comfy/diffusion_models/wan2.2_distill_rank4.safetensors" ]]
+}
+
 @test "download-wan cleanup keep selective" {
   local tdir extra
   tdir="$(tier_dir 5b)"
