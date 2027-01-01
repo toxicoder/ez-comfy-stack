@@ -6758,7 +6758,7 @@ Type `INT`. Range / default: 0-99999; default 0.
 
 Temporal latent frames to drop.
 
-**How it affects generation:** Wire it from WanVaceToVideo.trim_latent. These are latent frames, not pixel frames - the Wan VAE compresses time 4x, so one latent frame covers about four.
+**How it affects generation:** Convert it to an input and wire WanVaceToVideo.trim_latent into it, the way the vace-join graph does, so the count tracks the reference instead of being restated. These are latent frames, not pixel frames - the Wan VAE compresses time 4x, so one latent frame covers about four.
 
 ### `UNETLoader` - Load Diffusion Model
 
@@ -7053,6 +7053,59 @@ Clips per Queue.
 
 **How it affects generation:** Stay 1 on GB10.
 
+### `WanFirstLastFrameToVideo` - Wan First Last Frame To Video
+
+Build Wan conditioning and a latent canvas anchored on a start frame and an end frame.
+
+!!! warning "Lab notes"
+
+    The core node that takes two stills, which WanVaceToVideo cannot: start_image and end_image are separate optional sockets. No shipped lab graph uses it, because the VACE join anchors on one still and the far endpoint is a separate App chained through a file. Widget order matches WanImageToVideo.
+
+| Socket | Dir | Type | What it carries |
+| --- | --- | --- | --- |
+| `positive` | in | `CONDITIONING` | Wan positive cond. |
+| `negative` | in | `CONDITIONING` | Wan negative cond. |
+| `vae` | in | `VAE` | wan_2.1_vae pairs with the 2.1 path; wan2.2_vae is the 5B pair. |
+| `clip_vision_start_image` | in | `CLIP_VISION_OUTPUT` | Optional. CLIPVisionEncode of the start frame. |
+| `clip_vision_end_image` | in | `CLIP_VISION_OUTPUT` | Optional. Concatenated with the start state when both are wired. |
+| `start_image` | in | `IMAGE` | Optional. Pinned at the head of the clip; the first three latent frames are masked inactive. |
+| `end_image` | in | `IMAGE` | Optional. Pinned at the tail; the last frames are masked inactive. |
+| `positive` | out | `CONDITIONING` | Positive carrying concat_latent_image / concat_mask. |
+| `negative` | out | `CONDITIONING` | Negative carrying the same pair. |
+| `latent` | out | `LATENT` | Video latent for the sampler. |
+
+#### `width`
+
+Type `INT`. Range / default: 832 landscape / 480 portrait, step 16.
+
+Frame width.
+
+**How it affects generation:** 832x480 is the Wan smoke size. Larger melts GB10.
+
+#### `height`
+
+Type `INT`.
+
+Frame height.
+
+**How it affects generation:** Swap for 9:16 shorts (480x832).
+
+#### `length`
+
+Type `INT`. Range / default: 1+8n; pin default 81.
+
+Frame count.
+
+**How it affects generation:** Duration = length / fps. Stay inside 16-24 for a GB10 smoke.
+
+#### `batch_size`
+
+Type `INT`. Range / default: 1-4096; stay 1.
+
+Clips per Queue.
+
+**How it affects generation:** Stay 1 on GB10.
+
 ### `WanImageToVideo` - Wan Image to Video
 
 Encode a start-image batch into Wan I2V conditioning and its latent canvas.
@@ -7065,7 +7118,7 @@ Encode a start-image batch into Wan I2V conditioning and its latent canvas.
 | --- | --- | --- | --- |
 | `positive` | in | `CONDITIONING` | Wan positive cond (EZWanPromptEnhance / CLIPTextEncode). |
 | `negative` | in | `CONDITIONING` | Wan negative cond. |
-| `vae` | in | `VAE` | wan2.2_vae. |
+| `vae` | in | `VAE` | wan_2.1_vae pairs with the 14B experts; wan2.2_vae is the 5B pair. |
 | `clip_vision_output` | in | `CLIP_VISION_OUTPUT` | Optional. CLIPVisionEncode output on the 2.1 I2V path. |
 | `start_image` | in | `IMAGE` | Optional. Frame batch the clip starts from. T2V leaves it unwired. |
 | `ref_pad_image` | in | `IMAGE` | Optional. Fills the padding frames instead of gray, anchoring identity without pinning frames. |
@@ -7117,7 +7170,7 @@ Build VACE control conditioning and a latent that can carry reference frames.
 | --- | --- | --- | --- |
 | `positive` | in | `CONDITIONING` | Wan positive cond. |
 | `negative` | in | `CONDITIONING` | Wan negative cond. |
-| `vae` | in | `VAE` | wan2.2_vae. |
+| `vae` | in | `VAE` | wan_2.1_vae is the VAE this checkpoint family ships with. |
 | `control_video` | in | `IMAGE` | Optional. Control clip. A short one is padded; unwired means flat gray, so nothing is controlled. |
 | `control_masks` | in | `MASK` | Optional. 1 is reactive (regenerated from the prompt), 0 is inactive (kept as authored). |
 | `reference_image` | in | `IMAGE` | Optional. Identity reference. Adds latent frames and a matching trim_latent. |

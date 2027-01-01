@@ -201,7 +201,7 @@ def core_nodes() -> NodeSpecs:
             sockets=[
                 _s("positive", "CONDITIONING", "in", "Wan positive cond (EZWanPromptEnhance / CLIPTextEncode)."),
                 _s("negative", "CONDITIONING", "in", "Wan negative cond."),
-                _s("vae", "VAE", "in", "wan2.2_vae."),
+                _s("vae", "VAE", "in", "wan_2.1_vae pairs with the 14B experts; wan2.2_vae is the 5B pair."),
                 _s("clip_vision_output", "CLIP_VISION_OUTPUT", "in", "Optional. CLIPVisionEncode output on the 2.1 I2V path."),
                 _s("start_image", "IMAGE", "in", "Optional. Frame batch the clip starts from. T2V leaves it unwired."),
                 _s("ref_pad_image", "IMAGE", "in", "Optional. Fills the padding frames instead of gray, anchoring identity without pinning frames."),
@@ -223,7 +223,7 @@ def core_nodes() -> NodeSpecs:
             sockets=[
                 _s("positive", "CONDITIONING", "in", "Wan positive cond."),
                 _s("negative", "CONDITIONING", "in", "Wan negative cond."),
-                _s("vae", "VAE", "in", "wan2.2_vae."),
+                _s("vae", "VAE", "in", "wan_2.1_vae is the VAE this checkpoint family ships with."),
                 _s("control_video", "IMAGE", "in", "Optional. Control clip. A short one is padded; unwired means flat gray, so nothing is controlled."),
                 _s("control_masks", "MASK", "in", "Optional. 1 is reactive (regenerated from the prompt), 0 is inactive (kept as authored)."),
                 _s("reference_image", "IMAGE", "in", "Optional. Identity reference. Adds latent frames and a matching trim_latent."),
@@ -240,6 +240,29 @@ def core_nodes() -> NodeSpecs:
                 _w("strength", index=4, typ="FLOAT", rng="0.0-1000.0, step 0.01; lab 1.0", desc="How hard the VACE control steers the denoise.", gen="1.0 is the authored join value. Lower it when the control clip over-determines the shot."),
             ],
         ),
+        "WanFirstLastFrameToVideo": _n(
+            "Wan First Last Frame To Video",
+            "Build Wan conditioning and a latent canvas anchored on a start frame and an end frame.",
+            lab="The core node that takes two stills, which WanVaceToVideo cannot: start_image and end_image are separate optional sockets. No shipped lab graph uses it, because the VACE join anchors on one still and the far endpoint is a separate App chained through a file. Widget order matches WanImageToVideo.",
+            sockets=[
+                _s("positive", "CONDITIONING", "in", "Wan positive cond."),
+                _s("negative", "CONDITIONING", "in", "Wan negative cond."),
+                _s("vae", "VAE", "in", "wan_2.1_vae pairs with the 2.1 path; wan2.2_vae is the 5B pair."),
+                _s("clip_vision_start_image", "CLIP_VISION_OUTPUT", "in", "Optional. CLIPVisionEncode of the start frame."),
+                _s("clip_vision_end_image", "CLIP_VISION_OUTPUT", "in", "Optional. Concatenated with the start state when both are wired."),
+                _s("start_image", "IMAGE", "in", "Optional. Pinned at the head of the clip; the first three latent frames are masked inactive."),
+                _s("end_image", "IMAGE", "in", "Optional. Pinned at the tail; the last frames are masked inactive."),
+                _s("positive", "CONDITIONING", "out", "Positive carrying concat_latent_image / concat_mask."),
+                _s("negative", "CONDITIONING", "out", "Negative carrying the same pair."),
+                _s("latent", "LATENT", "out", "Video latent for the sampler."),
+            ],
+            widgets=[
+                _w("width", index=0, typ="INT", rng="832 landscape / 480 portrait, step 16", desc="Frame width.", gen="832x480 is the Wan smoke size. Larger melts GB10."),
+                _w("height", index=1, typ="INT", desc="Frame height.", gen="Swap for 9:16 shorts (480x832)."),
+                _w("length", index=2, typ="INT", rng="1+8n; pin default 81", desc="Frame count.", gen="Duration = length / fps. Stay inside 16-24 for a GB10 smoke."),
+                _w("batch_size", index=3, typ="INT", rng="1-4096; stay 1", desc="Clips per Queue.", gen="Stay 1 on GB10."),
+            ],
+        ),
         "TrimVideoLatent": _n(
             "Trim Video Latent",
             "Drop the first N temporal latent frames from a video latent.",
@@ -249,7 +272,7 @@ def core_nodes() -> NodeSpecs:
                 _s("LATENT", "LATENT", "out", "The same latent with the first trim_amount frames gone."),
             ],
             widgets=[
-                _w("trim_amount", index=0, typ="INT", rng="0-99999; default 0", desc="Temporal latent frames to drop.", gen="Wire it from WanVaceToVideo.trim_latent. These are latent frames, not pixel frames - the Wan VAE compresses time 4x, so one latent frame covers about four."),
+                _w("trim_amount", index=0, typ="INT", rng="0-99999; default 0", desc="Temporal latent frames to drop.", gen="Convert it to an input and wire WanVaceToVideo.trim_latent into it, the way the vace-join graph does, so the count tracks the reference instead of being restated. These are latent frames, not pixel frames - the Wan VAE compresses time 4x, so one latent frame covers about four."),
             ],
         ),
         "EmptyAceStep1.5LatentAudio": _n(

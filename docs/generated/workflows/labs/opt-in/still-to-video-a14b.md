@@ -346,7 +346,7 @@ Encode a start-image batch into Wan I2V conditioning and its latent canvas.
 | --- | --- | --- | --- |
 | `positive` | in | `CONDITIONING` | Wan positive cond (EZWanPromptEnhance / CLIPTextEncode). |
 | `negative` | in | `CONDITIONING` | Wan negative cond. |
-| `vae` | in | `VAE` | wan2.2_vae. |
+| `vae` | in | `VAE` | wan_2.1_vae pairs with the 14B experts; wan2.2_vae is the 5B pair. |
 | `clip_vision_output` | in | `CLIP_VISION_OUTPUT` | Optional. CLIPVisionEncode output on the 2.1 I2V path. |
 | `start_image` | in | `IMAGE` | Optional. Frame batch the clip starts from. T2V leaves it unwired. |
 | `ref_pad_image` | in | `IMAGE` | Optional. Fills the padding frames instead of gray, anchoring identity without pinning frames. |

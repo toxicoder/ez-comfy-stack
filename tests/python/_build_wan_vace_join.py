@@ -34,12 +34,12 @@ TRIM_ID = 22
 STALE_ID = 8
 """Node id of the Wan22ImageToVideoLatent stand-in the rebuild deletes."""
 
-NEW_LINK_IDS = (22, 23, 24)
-"""Link ids the three added rows take.
+NEW_LINK_IDS = (22, 23, 24, 25)
+"""Link ids the four added rows take.
 
-Absolute, never derived from ``last_link_id``: a derived id grows by three on
-every run, so the second write would differ from the first and the builder
-would stop being idempotent.
+Absolute, never derived from ``last_link_id``: a derived id grows on every run,
+so the second write would differ from the first and the builder would stop
+being idempotent.
 """
 
 
@@ -121,8 +121,11 @@ def _vace_node() -> dict[str, Any]:
 def _trim_node() -> dict[str, Any]:
     """The TrimVideoLatent row that drops the reference latent frame.
 
-    ``trim_amount`` is the literal 1, not the ``trim_latent`` output converted
-    to an input: nodes_wan.py:364-368 sets ``trim_latent`` to
+    ``trim_amount`` is a converted widget: the input carries the ``widget``
+    marker the pin writes when an operator converts a widget to an input, and
+    ``widgets_values`` keeps the literal as the fallback. The link arrives from
+    ``WanVaceToVideo.trim_latent``, so the count tracks the reference instead of
+    restating it here. nodes_wan.py:364-368 sets ``trim_latent`` to
     ``reference_image.shape[2]``, which is 1 whenever ``reference_image`` is
     supplied, and this graph always supplies it.
     """
@@ -134,7 +137,10 @@ def _trim_node() -> dict[str, Any]:
         "flags": {},
         "order": 10,
         "mode": 0,
-        "inputs": [{"name": "samples", "type": "LATENT", "link": None}],
+        "inputs": [
+            {"name": "samples", "type": "LATENT", "link": None},
+            {"name": "trim_amount", "type": "INT", "link": None, "widget": {"name": "trim_amount"}},
+        ],
         "outputs": [{"name": "LATENT", "type": "LATENT", "links": [], "slot_index": 0}],
         "properties": {"Node name for S&R": "TrimVideoLatent", "cnr_id": "comfy-core"},
         "widgets_values": [1],
@@ -147,13 +153,13 @@ def build_note() -> str:
     return """## video/silent/vace-join
 
 Opt-in Wan 2.1 VACE 1.3B Apache join smoke. Not download-models.
-Download: bazelisk run //scripts:run-utility -- download-wan run --tier vace
+Download: bazelisk run //scripts:run-utility -- download-wan run --tier vace. That tier fetches the VACE weight and the Wan 2.1 VAE only; the CLIPLoader below also needs umt5_xxl_fp8_e4m3fn_scaled.safetensors, which the default 5b pack already linked, so run --tier 5b as well when it is missing.
 Unload LTX first. MagCache is off (never on this graph).
 Frame count is 17 (1+8n, inside 16-24). Even latents crash.
 Models: wan2.1_vace_1.3B_fp16.safetensors (VACE 1.3B) + umt5_xxl_fp8_e4m3fn_scaled.safetensors (CLIP type wan) + wan_2.1_vae.safetensors.
 WanVaceToVideo anchors on exactly one still and carries forward from it. Load Shot A last frame into reference_image; control_video and control_masks stay unlinked, which is the normal VACE wiring. The far endpoint of a join is a separate App chained through a file: save this MP4, then load its last frame into the next pass.
 The core node that does take two stills is WanFirstLastFrameToVideo (start_image and end_image). This graph does not use it.
-TrimVideoLatent drops the one reference latent frame WanVaceToVideo prepends, so the decoded clip is 17 frames.
+TrimVideoLatent.trim_amount is wired from WanVaceToVideo.trim_latent, so it drops the one reference latent frame WanVaceToVideo prepends and the decoded clip is 17 frames.
 PRIMARY OUTPUT: VHS_VideoCombine MP4 24 fps. Prefix ez_vace_join.
 Do not coreside with TRELLIS, Fun InP, SeedVR2, or LTX.
 Prompt enhance is on by default (on-box Qwen3-4B-Instruct-2507). After Queue, the Enhance node shows the prompt CLIP used (or a passthrough reason). Turn Enhance off to use the widget text as-is. Optional style dropdown.
@@ -233,9 +239,11 @@ def rebuild(graph: dict[str, Any]) -> dict[str, Any]:
             [10, VACE_ID, 2, int(sampler["id"]), 3, "LATENT"],
             [NEW_LINK_IDS[0], VACE_ID, 0, int(sampler["id"]), 1, "CONDITIONING"],
             [NEW_LINK_IDS[1], VACE_ID, 1, int(sampler["id"]), 2, "CONDITIONING"],
-            # TrimVideoLatent sits between the sampler and the decode.
+            # TrimVideoLatent sits between the sampler and the decode, and its
+            # trim count comes from the reference the VACE node actually added.
             [12, int(sampler["id"]), 0, TRIM_ID, 0, "LATENT"],
             [NEW_LINK_IDS[2], TRIM_ID, 0, int(decode["id"]), 0, "LATENT"],
+            [NEW_LINK_IDS[3], VACE_ID, 3, TRIM_ID, 1, "INT"],
         ],
     )
     _sync_ports(graph)

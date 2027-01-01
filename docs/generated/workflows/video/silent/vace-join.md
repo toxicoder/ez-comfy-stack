@@ -30,13 +30,13 @@ Occupancy **wan**. Outputs under `${COMFY_OUTPUT_DIR}`. Unload the previous fami
 ## video/silent/vace-join
 
 Opt-in Wan 2.1 VACE 1.3B Apache join smoke. Not download-models.
-Download: bazelisk run //scripts:run-utility -- download-wan run --tier vace
+Download: bazelisk run //scripts:run-utility -- download-wan run --tier vace. That tier fetches the VACE weight and the Wan 2.1 VAE only; the CLIPLoader below also needs umt5_xxl_fp8_e4m3fn_scaled.safetensors, which the default 5b pack already linked, so run --tier 5b as well when it is missing.
 Unload LTX first. MagCache is off (never on this graph).
 Frame count is 17 (1+8n, inside 16-24). Even latents crash.
 Models: wan2.1_vace_1.3B_fp16.safetensors (VACE 1.3B) + umt5_xxl_fp8_e4m3fn_scaled.safetensors (CLIP type wan) + wan_2.1_vae.safetensors.
 WanVaceToVideo anchors on exactly one still and carries forward from it. Load Shot A last frame into reference_image; control_video and control_masks stay unlinked, which is the normal VACE wiring. The far endpoint of a join is a separate App chained through a file: save this MP4, then load its last frame into the next pass.
 The core node that does take two stills is WanFirstLastFrameToVideo (start_image and end_image). This graph does not use it.
-TrimVideoLatent drops the one reference latent frame WanVaceToVideo prepends, so the decoded clip is 17 frames.
+TrimVideoLatent.trim_amount is wired from WanVaceToVideo.trim_latent, so it drops the one reference latent frame WanVaceToVideo prepends and the decoded clip is 17 frames.
 PRIMARY OUTPUT: VHS_VideoCombine MP4 24 fps. Prefix ez_vace_join.
 Do not coreside with TRELLIS, Fun InP, SeedVR2, or LTX.
 Prompt enhance is on by default (on-box Qwen3-4B-Instruct-2507). After Queue, the Enhance node shows the prompt CLIP used (or a passthrough reason). Turn Enhance off to use the widget text as-is. Optional style dropdown.
@@ -93,6 +93,7 @@ flowchart LR
   N17 --> N7
   N19 --> N15
   N21 --> N10
+  N21 --> N22
   N22 --> N11
 ```
 
@@ -680,19 +681,19 @@ Markdown-ish operator note.
 
 **How it affects generation:** Does not affect pixels. Read it before Queue.
 
-**This graph:** `## video/silent/vace-join Opt-in Wan 2.1 VACE 1.3B Apache join smoke. Not download-models. Download: bazelisk run //scripts:run-utility -- download-wan run --tier vace Unload LTX first. MagCache is o...`
+**This graph:** `## video/silent/vace-join Opt-in Wan 2.1 VACE 1.3B Apache join smoke. Not download-models. Download: bazelisk run //scripts:run-utility -- download-wan run --tier vace. That tier fetches the VACE wei...`
 
 ```text
 ## video/silent/vace-join
 
 Opt-in Wan 2.1 VACE 1.3B Apache join smoke. Not download-models.
-Download: bazelisk run //scripts:run-utility -- download-wan run --tier vace
+Download: bazelisk run //scripts:run-utility -- download-wan run --tier vace. That tier fetches the VACE weight and the Wan 2.1 VAE only; the CLIPLoader below also needs umt5_xxl_fp8_e4m3fn_scaled.safetensors, which the default 5b pack already linked, so run --tier 5b as well when it is missing.
 Unload LTX first. MagCache is off (never on this graph).
 Frame count is 17 (1+8n, inside 16-24). Even latents crash.
 Models: wan2.1_vace_1.3B_fp16.safetensors (VACE 1.3B) + umt5_xxl_fp8_e4m3fn_scaled.safetensors (CLIP type wan) + wan_2.1_vae.safetensors.
 WanVaceToVideo anchors on exactly one still and carries forward from it. Load Shot A last frame into reference_image; control_video and control_masks stay unlinked, which is the normal VACE wiring. The far endpoint of a join is a separate App chained through a file: save this MP4, then load its last frame into the next pass.
 The core node that does take two stills is WanFirstLastFrameToVideo (start_image and end_image). This graph does not use it.
-TrimVideoLatent drops the one reference latent frame WanVaceToVideo prepends, so the decoded clip is 17 frames.
+TrimVideoLatent.trim_amount is wired from WanVaceToVideo.trim_latent, so it drops the one reference latent frame WanVaceToVideo prepends and the decoded clip is 17 frames.
 PRIMARY OUTPUT: VHS_VideoCombine MP4 24 fps. Prefix ez_vace_join.
 Do not coreside with TRELLIS, Fun InP, SeedVR2, or LTX.
 Prompt enhance is on by default (on-box Qwen3-4B-Instruct-2507). After Queue, the Enhance node shows the prompt CLIP used (or a passthrough reason). Turn Enhance off to use the widget text as-is. Optional style dropdown.
@@ -1248,7 +1249,7 @@ Build VACE control conditioning and a latent that can carry reference frames.
 | --- | --- | --- | --- |
 | `positive` | in | `CONDITIONING` | Wan positive cond. |
 | `negative` | in | `CONDITIONING` | Wan negative cond. |
-| `vae` | in | `VAE` | wan2.2_vae. |
+| `vae` | in | `VAE` | wan_2.1_vae is the VAE this checkpoint family ships with. |
 | `control_video` | in | `IMAGE` | Optional. Control clip. A short one is padded; unwired means flat gray, so nothing is controlled. |
 | `control_masks` | in | `MASK` | Optional. 1 is reactive (regenerated from the prompt), 0 is inactive (kept as authored). |
 | `reference_image` | in | `IMAGE` | Optional. Identity reference. Adds latent frames and a matching trim_latent. |
@@ -1326,6 +1327,6 @@ Type `INT`. Range / default: 0-99999; default 0.
 
 Temporal latent frames to drop.
 
-**How it affects generation:** Wire it from WanVaceToVideo.trim_latent. These are latent frames, not pixel frames - the Wan VAE compresses time 4x, so one latent frame covers about four.
+**How it affects generation:** Convert it to an input and wire WanVaceToVideo.trim_latent into it, the way the vace-join graph does, so the count tracks the reference instead of being restated. These are latent frames, not pixel frames - the Wan VAE compresses time 4x, so one latent frame covers about four.
 
 **This graph:** `1`
