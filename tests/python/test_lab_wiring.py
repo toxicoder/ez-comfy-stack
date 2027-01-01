@@ -16,6 +16,7 @@ from typing import Any
 import pytest
 
 from _lab_paths import cached_lab_graph_rows
+from _lab_wiring import _expert_loader_findings
 from _lab_wiring import custom_output_node_types
 from _lab_wiring import wiring_findings
 
@@ -716,7 +717,7 @@ def test_a_wan_latent_with_no_wan_vae_is_a_finding() -> None:
     """wan_2.1_vae is not the decoder this latent node was built for."""
     graph = _video()
     graph["nodes"][2]["widgets_values"] = ["wan_2.1_vae.safetensors"]
-    assert "node 6 (Wan22ImageToVideoLatent): the graph loads no wan2.2_vae" in wiring_findings(graph)
+    assert "node 6 (Wan22ImageToVideoLatent): no wired loader pins wan2.2_vae" in wiring_findings(graph)
 
 
 def test_a_5b_expert_with_the_wan_vae_is_clean() -> None:
@@ -731,6 +732,44 @@ def test_an_unwired_expert_loader_is_a_finding() -> None:
         "node 13 (UNETLoader): output slot 0 is unwired; the expert never reaches a sampler"
         in findings
     )
+
+
+def test_a_foreign_transformer_beside_the_5b_latent_is_a_finding() -> None:
+    """Defect HIGH #2: the allowed pin is named, not inferred from the lack of 14B."""
+    for name in ("flux1-dev.safetensors", "diffusion_pytorch_model.safetensors"):
+        findings = wiring_findings(_video(unet=name))
+        assert (
+            f"node 13 (UNETLoader): {name} is not the Wan 5B transformer, but node "
+            "6 (Wan22ImageToVideoLatent) builds the 5B latent"
+        ) in findings
+
+
+def test_a_lowercase_14b_pin_beside_the_5b_latent_is_a_finding() -> None:
+    """Defect HIGH #2: the 14B expert name is matched case-insensitively."""
+    findings = wiring_findings(_video(unet="wan2.2_i2v_low_noise_14b_fp8_scaled.safetensors"))
+    assert (
+        "node 13 (UNETLoader): wan2.2_i2v_low_noise_14b_fp8_scaled.safetensors is a 14B expert, "
+        "but node 6 (Wan22ImageToVideoLatent) builds the 5B latent"
+    ) in findings
+
+
+def test_an_unwired_wan_vae_loader_does_not_satisfy_the_vae_clause() -> None:
+    """Defect MED #3: a wan2.2_vae loader nothing feeds is not the decoder."""
+    graph = _video(unet=_WAN_5B_UNET)
+    graph["nodes"][2]["outputs"][0]["links"] = []
+    findings = wiring_findings(graph)
+    assert "node 6 (Wan22ImageToVideoLatent): no wired loader pins wan2.2_vae" in findings
+
+
+def test_a_malformed_expert_loader_output_slot_is_a_finding() -> None:
+    """Defect LOW #7: a null slot or a null link id is unreadable, not wired."""
+    graph = _video(unet=_WAN_5B_UNET)
+    loader = next(node for node in graph["nodes"] if node.get("id") == 13)
+    unwired = "node 13 (UNETLoader): output slot 0 is unwired; the expert never reaches a sampler"
+    loader["outputs"] = [None]
+    assert unwired in _expert_loader_findings(graph)
+    loader["outputs"] = [{"name": "MODEL", "type": "MODEL", "links": [None]}]
+    assert unwired in _expert_loader_findings(graph)
 
 
 def test_a_wired_expert_loader_is_clean() -> None:
