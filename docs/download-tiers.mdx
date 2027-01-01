@@ -103,7 +103,7 @@ anything you publish for money. Read [Model licenses](licenses.md).
 | `5b` | Wan 2.2 TI2V-5B silent shots. Already in the default pack | ~12 GB | `bazelisk run //scripts:run-utility -- download-wan run --tier 5b` |
 | `a14b` | Wan 2.2 I2V 14B FP8 silent hero. Unload 5B first | ~20 GB | `bazelisk run //scripts:run-utility -- download-wan run --tier a14b` |
 | `fun-inp` | Wan 2.2 Fun InP first-last-frame. Unload LTX first | ~26.63 GiB | `bazelisk run //scripts:run-utility -- download-wan run --tier fun-inp` |
-| `vace` | Wan 2.1 VACE join. Not in Wan `--tier all`. Unload LTX first | ~4.25 GiB | `bazelisk run //scripts:run-utility -- download-wan run --tier vace` |
+| `vace` | Wan 2.1 VACE join. Not in Wan `--tier all`. Unload LTX first. Fetches the VACE weight and the Wan 2.1 VAE only; the join graph also needs `umt5_xxl_fp8_e4m3fn_scaled.safetensors`, which the default `5b` pack already links, so run `--tier 5b` as well when it is missing | ~4.25 GiB | `bazelisk run //scripts:run-utility -- download-wan run --tier vace` |
 | `s2v` | Wan S2V talking-head. Not in Wan `--tier all`. Unload LTX first | ~15.86 GiB | `bazelisk run //scripts:run-utility -- download-wan run --tier s2v` |
 | Wan `all` | `5b` + `a14b` + `fun-inp`. Does not include `vace` or `s2v` | sum of those three | `bazelisk run //scripts:run-utility -- download-wan run --tier all` |
 | `2.5` | LTX-2.5 distilled AV (Gemma 4). Gated. Already in the default pack | ~30 GB | `bazelisk run //scripts:run-utility -- download-ltx run --tier 2.5` |

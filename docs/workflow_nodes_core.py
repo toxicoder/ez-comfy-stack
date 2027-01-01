@@ -219,7 +219,7 @@ def core_nodes() -> NodeSpecs:
         "WanVaceToVideo": _n(
             "Wan Vace To Video",
             "Build VACE control conditioning and a latent that can carry reference frames.",
-            lab="video/silent/vace-join is the join smoke: 17 frames (1+8n, inside 16-24; even latents crash), MagCache off, download-wan --tier vace. strength stays 1.0. A reference_image grows the latent and trim_latent counts the frames to cut back.",
+            lab="video/silent/vace-join is the join smoke: 17 frames (1+8n, inside 16-24; even latents crash), MagCache off, download-wan --tier vace. That tier fetches the VACE weight and the Wan 2.1 VAE only; the graph also needs umt5_xxl_fp8_e4m3fn_scaled.safetensors, which the default 5b pack already links, so run --tier 5b as well when it is missing. strength stays 1.0. A reference_image grows the latent and trim_latent counts the frames to cut back.",
             sockets=[
                 _s("positive", "CONDITIONING", "in", "Wan positive cond."),
                 _s("negative", "CONDITIONING", "in", "Wan negative cond."),
