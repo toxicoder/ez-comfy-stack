@@ -23,9 +23,9 @@ VisionModel: TypeAlias = "llama_cpp.Llama"
 ChatContentPart: TypeAlias = dict[str, "str | dict[str, str]"]
 """One llama.cpp chat content part: a ``text`` string or an ``image_url`` map."""
 
-# Opt-in Qwen2.5-VL 3B (Apache). Not part of download-models.
-DESCRIBE_GGUF = "Qwen2.5-VL-3B-Instruct-Q4_K_M.gguf"
-DESCRIBE_MMPROJ = "mmproj-Qwen2.5-VL-3B-Instruct-Q8_0.gguf"
+# Opt-in Qwen3-VL 4B (Apache). Not part of download-models.
+DESCRIBE_GGUF = "Qwen3VL-4B-Instruct-Q4_K_M.gguf"
+DESCRIBE_MMPROJ = "mmproj-Qwen3VL-4B-Instruct-Q8_0.gguf"
 DEFAULT_DESCRIBE_DIR = "/models/comfy/llm"
 REASON_DISABLED = "describe off"
 REASON_NO_IMAGE = "no image"

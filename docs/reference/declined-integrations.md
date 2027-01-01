@@ -242,8 +242,9 @@ Re-test either one the day the owner puts a license on the checkpoint.
   model lane runs GGUF on CPU so a writer never competes with a GPU tenant, and
   Arete-27B has no official GGUF at all. **Use instead** the pinned Qwen3-4B
   GGUF for Prompt Enhance, the opt-in 35B pack for the desk writer, and
-  Qwen2.5-VL for captioning - all three arrive with
-  `bazelisk run //:manage -- download-models`.
+  Qwen3-VL for captioning. Prompt Enhance arrives with
+  `bazelisk run //:manage -- download-models`; the 35B and caption packs are
+  opt-in `download-llm --tier` fetches.
 
 ## Dead ends
 
@@ -379,8 +380,9 @@ rewrite a prompt sentence also breaks the one-heavy-GPU-job occupancy rule that
 keeps the stack stable.
 
 **Use instead.** Prompt Enhance uses the pinned Qwen3-4B GGUF on CPU, the
-opt-in 35B pack covers the desk writer, and Qwen2.5-VL covers captioning. All
-three arrive with `bazelisk run //:manage -- download-models`. See
+opt-in 35B pack covers the desk writer, and Qwen3-VL covers captioning. Only
+Prompt Enhance arrives with `bazelisk run //:manage -- download-models`; the
+other two are opt-in `download-llm --tier` fetches. See
 [Prompting](../prompting.md) and [GGUF models](../models-and-cache.md).
 
 ### ComfyUI\_Nvidia\_VFX\_Nodes
@@ -506,8 +508,8 @@ images and video in one network.
 readable permissive weight license. Both halves have to land: the footprint and
 the terms.
 
-**Use instead.** Klein, Wan 2.2, and LTX-2.5 generate; Qwen2.5-VL captions. All
-of it arrives with `bazelisk run //:manage -- download-models`. See
+**Use instead.** Klein, Wan 2.2, and LTX-2.5 generate and arrive with
+`bazelisk run //:manage -- download-models`; the opt-in Qwen3-VL pack captions. See
 [Prompting](../prompting.md) and [Models and cache](../models-and-cache.md).
 
 ### Cosmos Drive Dreams

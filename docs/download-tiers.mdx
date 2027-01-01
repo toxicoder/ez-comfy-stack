@@ -130,7 +130,7 @@ anything you publish for money. Read [Model licenses](licenses.md).
 | `seedvr2-3b` | SeedVR2-3B still polish or post-concat restore. Stop Comfy first if it runs on GPU | ~15 GB | `bazelisk run //:manage -- download-restore run --tier seedvr2-3b` |
 | `enhance` | Qwen3-4B prompt-enhance GGUF. Already in `download-models` | ~3 GB | `bazelisk run //:manage -- download-llm --tier enhance` |
 | `qwen36-35b-a3b` | Occupancy `llm-desk` GGUF. Not part of `download-models` | ~23 GB | `bazelisk run //:manage -- download-llm --tier qwen36-35b-a3b` |
-| `describe` | Qwen2.5-VL-3B caption GGUF + mmproj for Describe image | ~4 GB | `bazelisk run //:manage -- download-llm --tier describe` |
+| `describe` | Qwen3-VL-4B caption GGUF + mmproj for Describe image | ~3 GB | `bazelisk run //:manage -- download-llm --tier describe` |
 | LLM `all` | `enhance` + `qwen36-35b-a3b` + `describe` | sum | `bazelisk run //:manage -- download-llm --tier all` |
 
 Scroll sideways on a narrow window. The header stays pinned.

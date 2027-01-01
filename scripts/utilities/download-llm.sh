@@ -8,7 +8,7 @@
 #   Selective Hugging Face pull. Apache 2.0. File-level include - not the
 #   full Unsloth GGUF tree. Default enhance pack is part of download-models.
 #   Opt-in qwen36-35b-a3b is occupancy llm-desk only (not download-models).
-#   Opt-in describe is Qwen2.5-VL-3B + mmproj for EZImageDescribe.
+#   Opt-in describe is Qwen3-VL-4B + mmproj for EZImageDescribe.
 #
 # Audience:
 #   Operators on the Spark host. Prefer manage.sh download-llm / download-models.
@@ -51,9 +51,9 @@ readonly LLM35_REPO="unsloth/Qwen3.6-35B-A3B-MTP-GGUF"
 readonly LLM35_FILE="Qwen3.6-35B-A3B-UD-Q4_K_XL.gguf"
 readonly LLM35_MIN_GB=23
 readonly LLM35_TIER="llm-35b"
-readonly LLM_DESCRIBE_REPO="ggml-org/Qwen2.5-VL-3B-Instruct-GGUF"
-readonly LLM_DESCRIBE_FILE="Qwen2.5-VL-3B-Instruct-Q4_K_M.gguf"
-readonly LLM_DESCRIBE_MMPROJ="mmproj-Qwen2.5-VL-3B-Instruct-Q8_0.gguf"
+readonly LLM_DESCRIBE_REPO="Qwen/Qwen3-VL-4B-Instruct-GGUF"
+readonly LLM_DESCRIBE_FILE="Qwen3VL-4B-Instruct-Q4_K_M.gguf"
+readonly LLM_DESCRIBE_MMPROJ="mmproj-Qwen3VL-4B-Instruct-Q8_0.gguf"
 readonly LLM_DESCRIBE_MIN_GB=4
 readonly LLM_DESCRIBE_TIER="llm-describe"
 
@@ -545,7 +545,7 @@ parse_args() {
         echo "Usage: $0 status|run|cleanup|link [--tier enhance|qwen36-35b-a3b|describe|all] [--json] [--yes]" >&2
         echo "  Default enhance = ${LLM_FILE} from ${LLM_REPO} (Apache 2.0, download-models)" >&2
         echo "  qwen36-35b-a3b = ${LLM35_FILE} (~23 GB, occupancy llm-desk, not download-models)" >&2
-        echo "  describe = ${LLM_DESCRIBE_FILE} + mmproj (~4 GB, opt-in image caption GGUF)" >&2
+        echo "  describe = ${LLM_DESCRIBE_FILE} + mmproj (~3 GB, opt-in image caption GGUF)" >&2
         echo "  cleanup options: --dry-run (default) | --yes" >&2
         exit 0
         ;;

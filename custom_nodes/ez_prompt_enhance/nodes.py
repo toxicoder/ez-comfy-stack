@@ -2000,7 +2000,7 @@ class EZImageDescribe:
     OUTPUT_NODE = True
     DESCRIPTION = (
         "Caption a source still so Prompt Enhance can name inventory and "
-        "lettering. The 3B vision GGUF invents details, so the caption is "
+        "lettering. The 4B vision GGUF invents details, so the caption is "
         "gated before anything reads it: a person sentence survives only "
         "when the person mask finds someone in the same still, and hedged or "
         "atmosphere prose is dropped. Off (default) returns empty and does "
