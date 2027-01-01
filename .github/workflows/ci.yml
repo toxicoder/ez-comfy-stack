@@ -3,8 +3,10 @@ name: ci
 on:
   push:
     branches: [development, main]
+  # No branches filter here. A stacked pull request targets another feature
+  # branch, and filtering on main or development would leave it with no CI
+  # run at all. The push filter above still scopes direct trunk pushes.
   pull_request:
-    branches: [development, main]
 
 permissions:
   contents: read

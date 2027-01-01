@@ -364,7 +364,9 @@ Path-filtered jobs in `.github/workflows/ci.yml`:
 | **docs-and-render** | docs/**, docs-site/**, or CI graph | Node 22 + the pinned `tests/requirements.txt` Python lane (the docs-site python gates measure coverage with pytest-cov) + `//docs:test_docs_site_render` + `//docs-site:suite` with `--test_tag_filters=-visual` (no CI job renders a screenshot: the host twin `//docs-site:visual-test` is `manual` and the container capture `//docs-site:visual-linux` is an `sh_binary`, so neither is reachable from that invocation, while the tagless guard `//docs-site:visual_tooling_test` is in the suite and does run here), then `bazelisk shutdown` and the static export outside Bazel. Export is `next build --webpack` in-process, one static-generation worker, `NODE_OPTIONS=--max-old-space-size=5120` (same as deploy-docs). MDX is compiled on demand (`dynamic: true` in `docs-site/source.config.ts`) so webpack does not ingest ~850 pages. Turbopack or a 6 GB heap plus Bazel SIGKILL the 7 GB runner. `docs-site/.next/cache` is cached between runs |
 | **validate-gate** | always | `bash scripts/ci_check_only.sh` (CI-only script; no Bazel target - see the note below) |
 
-Topic-branch CI runs on **pull_request** only (push is `development`/`main`). Disk cache keys
+Topic-branch CI runs on **pull_request** for any base branch, so a PR stacked on another
+feature branch is checked as well; a `branches:` filter there would leave such a PR with no
+run at all (push is `development`/`main`). Disk cache keys
 include `github.job` plus `MODULE.bazel.lock` + `.bazelversion`.
 
 `scripts/ci_check_only.sh` is the one CI step with no Bazel label: it decides which jobs should

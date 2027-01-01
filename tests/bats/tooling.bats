@@ -116,6 +116,17 @@ teardown() {
   [[ ${output} == *"make docs"* ]]
 }
 
+@test "GitHub CI runs on stacked pull requests" {
+  local gh="${REPO_ROOT}/.github/workflows/ci.yml"
+  # A stacked pull request targets a feature branch, so a branches filter on
+  # pull_request would silently give it no CI run. The push filter stays.
+  grep -qE '^[[:space:]]+pull_request:' "${gh}"
+  grep -qE '^[[:space:]]+push:' "${gh}"
+  local block
+  block=$(awk '/^[[:space:]]+pull_request:/{f=1;next} /^[^[:space:]]/{f=0} f' "${gh}")
+  [[ ${block} != *"branches:"* ]]
+}
+
 @test "GitHub CI has path-filtered bazel jobs" {
   local gh="${REPO_ROOT}/.github/workflows/ci.yml"
   [ -f "${gh}" ]
