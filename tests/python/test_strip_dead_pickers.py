@@ -12,7 +12,7 @@ import json
 from pathlib import Path
 from typing import Any
 
-from _lab_paths import lab_graph_paths
+from _lab_paths import lab_graph_paths, lab_rel_of
 from _strip_dead_pickers import (
     NOTE_FIXES,
     PICKER_TYPES,
@@ -164,6 +164,25 @@ def test_note_copy_that_promised_a_dead_control_is_rewritten() -> None:
     assert fix_dead_picker_notes(graph, lab_rel) == 1
     assert graph["nodes"][0]["widgets_values"][0] == f"Intro. {replacement} Trailing."
     assert graph["nodes"][1]["widgets_values"] == [{"text": "not a string"}]
+
+
+def test_every_copy_rule_names_a_shipped_graph_and_still_matches() -> None:
+    """A NOTE_FIXES entry whose text no graph carries is a rule that does nothing.
+
+    The vace-join entry once claimed the Comfy pin does not expose
+    WanVaceToVideo. The pin does expose it, the graph was rebuilt off that
+    sentence, and the entry survived as dead data carrying a false claim. Two
+    checks close that hole: the key must name a graph that ships, and every
+    ``found`` string must still occur somewhere in that graph, so a rule can
+    still fire. The check reads the whole file because the copy lives in
+    ``extra.lab_note`` as well as in a Note widget.
+    """
+    paths = {lab_rel_of(path): path for path in lab_graph_paths()}
+    for lab_rel, edits in NOTE_FIXES.items():
+        assert lab_rel in paths, f"NOTE_FIXES names {lab_rel}, which does not ship"
+        text = paths[lab_rel].read_text(encoding="utf-8")
+        for needle, _replacement in edits:
+            assert needle in text, f"{lab_rel}: dead rule, the graph carries no {needle[:40]!r}"
 
 
 def test_note_copy_for_an_unknown_graph_is_untouched() -> None:
