@@ -17,7 +17,7 @@ tags: [splat, supersplat, sidecar, occupancy]
 
 - **Inspecting a splat** on the Spark without baking a viewer into the Comfy image
 - **Keeping** `docker/Dockerfile` free of the viewer, Blender, and nvdiffrast
-- **Keeping** Pixal3D / Inria 3DGS **out** of the default pack
+- **Keeping** Pixal3D-as-default and Inria 3DGS **out** of the default pack - native ComfyUI Pixal3D stays opt-in
 
 **Question this page answers:** how do I look at a splat without turning the Comfy image into a 3D viewer? SuperSplat (`playcanvas/supersplat`, MIT) is a static viewer you run on the host. It is **not** cloned into this MIT tree, **not** a Compose service, and **not** a `manage.sh` verb.
 
@@ -41,7 +41,7 @@ If the viewer loads and the orbit is smooth, the file is fine and the sidecar di
 
 TripoSR / TripoSplat weights remain an opt-in manifest pack (`triposplat`) and are **not** a default. `--drop-pack triposplat` cannot eat `flux2-vae`. TRELLIS.2 output is a mesh: the graph's `SaveGLB` writes the `.glb` under its own output prefix on the output disk and mints no [Asset Bible](asset-bible.md) row.
 
-Banned as defaults: Inria 3DGS, Pixal3D-as-default, nvdiffrast TRELLIS. See [Model licenses](licenses.md).
+Refused: Inria 3DGS, Pixal3D-as-default, and the nvdiffrast path - nvdiffrast is refused outright, not only as a default. Native ComfyUI Pixal3D (`Comfy-Org/Pixal3D`, MIT weights) is allowed as an opt-in pack and is never a default download. Its download tier is not wired yet, so `download-3d --tier pixal3d` is still refused. See [Model licenses](licenses.md).
 
 ---
 

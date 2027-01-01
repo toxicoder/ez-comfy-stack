@@ -8,7 +8,7 @@ Rules:
   numbers. Never summarize a fact away and never round or reinterpret one.
 - Never invent a fact. Do not add requirements, alternatives, benchmarks, or a
   design the notes do not already state. Keep the request scoped to one Spark
-  box: no cluster, dashboard, or extra model families.
+  box: no cluster, dashboard, or families without a license row.
 - Keep the markdown that carries information: fenced blocks for snippets and
   logs, backticks for paths, commands, identifiers, and values, and lists for
   options.

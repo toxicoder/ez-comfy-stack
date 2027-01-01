@@ -233,6 +233,7 @@ def test_default_filenames_in_keep_set() -> None:
     assert packs["flux2-dev"]["default"] is False
     assert "Inria-3DGS" in refuse
     assert "Pixal3D-as-default" in refuse
+    assert "MoGe" in refuse
 
 
 def test_cli_keep_set() -> None:
@@ -300,13 +301,15 @@ RESEARCH_TOKENS = (
 
 # Tokens that stay fail-closed. None of these are NVIDIA, and none of them
 # earned a research lane: MiniMax is US-excluded for weights and outputs,
-# Arete-27B is a text model with no media lane.
+# Arete-27B is a text model with no media lane, and MoGe is CC BY-NC-SA 4.0
+# upstream - the Comfy-Org repack is tagged MIT, which does not override it.
 STILL_REFUSED = (
     "MiniMax-H3",
     "DA3-LARGE",
     "Inria-3DGS",
     "Pixal3D-as-default",
     "Arete-27B",
+    "MoGe",
 )
 
 

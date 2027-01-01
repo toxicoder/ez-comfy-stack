@@ -36,6 +36,10 @@ BANNED_LOADER = (
     "flux2-dev",
     "klein-9b",
     "flux-2-klein-9b",
+    # MoGe: CC BY-NC-SA 4.0 upstream (microsoft/moge-2-vitl-normal); the
+    # Comfy-Org/MoGe repack MIT tag does not override it.
+    "moge_",
+    "MoGe",
 )
 LOADER_TYPES = ("UNETLoader", "CLIPLoader", "VAELoader")
 
