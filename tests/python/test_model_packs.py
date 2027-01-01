@@ -23,6 +23,9 @@ from model_packs import (  # noqa: E402
 LOCK = REPO_ROOT / "config" / "model-packs.json"
 
 
+MANIFEST = REPO_ROOT / "config" / "model-manifest.yaml"
+
+
 def test_lock_exists_and_parses() -> None:
     packs = load_packs()
     assert len(packs) == 49
@@ -337,6 +340,69 @@ def test_cli_reports_a_bad_lock(
     monkeypatch.setattr(mp, "DEFAULT_PATH", broken)
     assert _main(["list"]) == 2
     assert "not valid JSON" in capsys.readouterr().err
+
+
+def test_every_pack_is_mirrored_into_the_manifest() -> None:
+    """reap-models and disk-wizard read the manifest, so every pack needs a row."""
+    sys.path.insert(0, str(REPO_ROOT / "scripts" / "lib"))
+    import model_manifest as mm
+
+    packs = load_packs()
+    man = mm.load_manifest(MANIFEST)
+    missing = sorted(set(packs) - set(man["packs"]))
+    assert not missing, f"packs absent from {MANIFEST.name}: {missing}"
+
+
+def test_manifest_rows_name_every_locked_basename() -> None:
+    """A pack row must list each file the lock fetches, or reap cannot see it."""
+    sys.path.insert(0, str(REPO_ROOT / "scripts" / "lib"))
+    import model_manifest as mm
+
+    packs = load_packs()
+    man = mm.load_manifest(MANIFEST)
+    for pack_id, pack in sorted(packs.items()):
+        row = man["packs"][pack_id]
+        want = sorted({f["dest"].split("/")[-1] for f in pack["files"]})
+        assert sorted(row["files"]) == want, pack_id
+        assert row["cmd"] == f"download-pack --pack {pack_id}", pack_id
+
+
+def test_no_pack_row_joins_the_default_keep_set() -> None:
+    """Ground rule 3: the default download-models pack does not change."""
+    sys.path.insert(0, str(REPO_ROOT / "scripts" / "lib"))
+    import model_manifest as mm
+
+    packs = load_packs()
+    man = mm.load_manifest(MANIFEST)
+    for pack_id in sorted(packs):
+        assert packs[pack_id]["default"] is False, pack_id
+        assert man["packs"][pack_id]["default"] is False, pack_id
+    locked = {f["dest"].split("/")[-1] for p in packs.values() for f in p["files"]}
+    assert not (locked & mm.default_keep_set(man))
+
+
+def test_locked_basenames_are_unique_across_packs() -> None:
+    """The manifest keep-set is basename-keyed, so a clash would blur two packs."""
+    packs = load_packs()
+    seen: dict[str, str] = {}
+    for pack_id, pack in sorted(packs.items()):
+        for row in pack["files"]:
+            name = row["dest"].split("/")[-1]
+            assert name not in seen, f"{name} is in both {seen[name]} and {pack_id}"
+            seen[name] = pack_id
+
+
+def test_deferred_packs_are_mirrored_but_never_default() -> None:
+    """A deferred pack still gets a row so a stale copy on disk can be reaped."""
+    packs = load_packs()
+    deferred = sorted(pid for pid, p in packs.items() if p["cls"] == "deferred")
+    assert deferred == ["minimax-music3", "stable-audio-3"]
+    sys.path.insert(0, str(REPO_ROOT / "scripts" / "lib"))
+    import model_manifest as mm
+
+    man = mm.load_manifest(MANIFEST)
+    for pack_id in deferred:
+        assert man["packs"][pack_id]["default"] is False
 
 
 def test_pack_shape_is_typed() -> None:

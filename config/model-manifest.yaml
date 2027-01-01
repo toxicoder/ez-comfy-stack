@@ -422,3 +422,397 @@ packs:
     shares:
       - flux2-vae
     cmd: download-splat --tier triposplat
+
+# download-pack rows: config/model-packs.json is the lock for these. Every row is
+# default: false, so no pack here joins the default download-models keep-set. Blobs
+# live under ${MODELS_DIR}/packs/<repo> and are linked into ${MODELS_DIR}/comfy/<dest>.
+  ace-xl:
+    default: false
+    min_gb: 9
+    tier_dir: packs
+    files:
+      - qwen_4b_ace15.safetensors
+    cmd: download-pack --pack ace-xl
+  bernini:
+    default: false
+    min_gb: 30
+    tier_dir: packs
+    files:
+      - Wan21_T2V_14B_lightx2v_cfg_step_distill_lora_rank64.safetensors
+      - wan2.2_bernini_r_high_noise_int8_convrot.safetensors
+      - wan2.2_bernini_r_low_noise_int8_convrot.safetensors
+    cmd: download-pack --pack bernini
+  birefnet-native:
+    default: false
+    min_gb: 1
+    tier_dir: packs
+    files:
+      - birefnet.safetensors
+    cmd: download-pack --pack birefnet-native
+  birefnet-v2:
+    default: false
+    min_gb: 1
+    tier_dir: packs
+    files:
+      - birefnet_v2_dis5k_bf16.safetensors
+    cmd: download-pack --pack birefnet-v2
+  da3-base:
+    default: false
+    min_gb: 1
+    tier_dir: packs
+    files:
+      - depth_anything_3_base.safetensors
+    cmd: download-pack --pack da3-base
+  da3-mono:
+    default: false
+    min_gb: 2
+    tier_dir: packs
+    files:
+      - depth_anything_3_mono_large.safetensors
+    cmd: download-pack --pack da3-mono
+  describe-qwen3vl:
+    default: false
+    min_gb: 3
+    tier_dir: packs
+    files:
+      - Qwen3VL-4B-Instruct-Q4_K_M.gguf
+      - mmproj-Qwen3VL-4B-Instruct-Q8_0.gguf
+    cmd: download-pack --pack describe-qwen3vl
+  dino-vith:
+    default: false
+    min_gb: 2
+    tier_dir: packs
+    files:
+      - dino_v3_vit_h_bf16.safetensors
+    cmd: download-pack --pack dino-vith
+  direct3d-v3:
+    default: false
+    min_gb: 10
+    tier_dir: packs
+    files:
+      - direct3d_v3_1.1_1024_bf16.safetensors
+      - direct3d_v3_1.1_1536_bf16.safetensors
+      - direct3d_v3_1.1_512_bf16.safetensors
+    cmd: download-pack --pack direct3d-v3
+  gameasset-tex:
+    default: false
+    min_gb: 10
+    tier_dir: packs
+    files:
+      - empty_pos_4b.pt
+      - flux-2-klein-base-4b.safetensors
+      - gameasset_tex_4b_decoder.pt
+      - gameasset_tex_4b_lora_comfy.safetensors
+    cmd: download-pack --pack gameasset-tex
+  idol:
+    default: false
+    min_gb: 2
+    tier_dir: packs
+    files:
+      - idol_decoder_fp16.safetensors
+      - idol_fp16.safetensors
+    cmd: download-pack --pack idol
+  kandinsky-imagesr:
+    default: false
+    min_gb: 5
+    tier_dir: packs
+    files:
+      - Kandinsky-ImageSR-2.0-INT8-ConvRot.safetensors
+      - ae.safetensors
+    cmd: download-pack --pack kandinsky-imagesr
+  ltx-alpha:
+    default: false
+    min_gb: 2
+    tier_dir: packs
+    files:
+      - ltx-2.5-22b-ic-lora-alpha-gen-0.9.safetensors
+    cmd: download-pack --pack ltx-alpha
+  ltx-cleanplate:
+    default: false
+    min_gb: 1
+    tier_dir: packs
+    files:
+      - ltx-2.5-22b-ic-lora-clean-plate-1.0.safetensors
+    cmd: download-pack --pack ltx-cleanplate
+  ltx-layout:
+    default: false
+    min_gb: 2
+    tier_dir: packs
+    files:
+      - ltx-2.5-22b-ic-lora-layout-to-render-1.0.safetensors
+    cmd: download-pack --pack ltx-layout
+  ltx-pixel-upscale:
+    default: false
+    min_gb: 1
+    tier_dir: packs
+    files:
+      - ltx-2.5-22b-ic-lora-pixel-spatial-upscaler-x2-1.0.safetensors
+    cmd: download-pack --pack ltx-pixel-upscale
+  ltx-upscaler:
+    default: false
+    min_gb: 1
+    tier_dir: packs
+    files:
+      - ltx-2.5-latent-spatial-upscaler-x2-bf16-1.0.safetensors
+    cmd: download-pack --pack ltx-upscaler
+  marigold-base:
+    default: false
+    min_gb: 21
+    tier_dir: packs
+    files:
+      - marigold_v2_normals_conditioning.safetensors
+      - marigold_v2_normals_vae.safetensors
+      - qwen_image_edit_2509_int8_convrot.safetensors
+    cmd: download-pack --pack marigold-base
+  marigold-normals:
+    default: false
+    min_gb: 2
+    tier_dir: packs
+    files:
+      - marigold_v2_normals.safetensors
+    cmd: download-pack --pack marigold-normals
+  ming-image:
+    default: false
+    min_gb: 26
+    tier_dir: packs
+    files:
+      - ming_image_0.2_design_int8_convrot.safetensors
+      - ming_image_0.2_ling_mini_2.0_int8_convrot.safetensors
+      - ming_image_vae_bf16.safetensors
+    cmd: download-pack --pack ming-image
+  ming-prompt:
+    default: false
+    min_gb: 18
+    tier_dir: packs
+    files:
+      - qwen3.8_27b_w4a8.safetensors
+    cmd: download-pack --pack ming-prompt
+  ming-tts-0.5b:
+    default: false
+    min_gb: 2
+    tier_dir: packs
+    files:
+      - ming-3.0-tts-0.5b_bf16.safetensors
+    cmd: download-pack --pack ming-tts-0.5b
+  ming-tts-tiny:
+    default: false
+    min_gb: 9
+    tier_dir: packs
+    files:
+      - ming-3.0-tts-tiny_int8_convrot.safetensors
+    cmd: download-pack --pack ming-tts-tiny
+  ming-tts-vae:
+    default: false
+    min_gb: 2
+    tier_dir: packs
+    files:
+      - ming-3.0_audio_vae.safetensors
+    cmd: download-pack --pack ming-tts-vae
+  minimax-music3:
+    default: false
+    min_gb: 15
+    tier_dir: packs
+    files:
+      - minimax_music3_dav.safetensors
+      - minimax_music3_dit_fp16.safetensors
+      - minimax_music3_text_encoder_pruned_int8_convrot.safetensors
+    cmd: download-pack --pack minimax-music3
+  pixal3d:
+    default: false
+    min_gb: 13
+    tier_dir: packs
+    files:
+      - dino_v3_L_naf_fp32.safetensors
+      - pixal3d_int8_convrot.safetensors
+      - pixal3d_multiview_int8_convrot.safetensors
+    cmd: download-pack --pack pixal3d
+  qwen-edit-2511:
+    default: false
+    min_gb: 31
+    tier_dir: packs
+    files:
+      - Qwen-Image-Edit-2511-Lightning-4steps-V1.0-bf16.safetensors
+      - qwen_2.5_vl_7b_fp8_scaled.safetensors
+      - qwen_image_edit_2511_int8_convrot.safetensors
+      - qwen_image_vae.safetensors
+    cmd: download-pack --pack qwen-edit-2511
+  qwen-edit-angles:
+    default: false
+    min_gb: 1
+    tier_dir: packs
+    files:
+      - qwen-image-edit-2511-multiple-angles-lora.safetensors
+    cmd: download-pack --pack qwen-edit-angles
+  relayvsr:
+    default: false
+    min_gb: 6
+    tier_dir: packs
+    files:
+      - relayvsr_flash_vae_x2_fp32.safetensors
+      - relayvsr_x2_lightx2v_int8_convrot.safetensors
+    cmd: download-pack --pack relayvsr
+  rife:
+    default: false
+    min_gb: 1
+    tier_dir: packs
+    files:
+      - rife_v4.26.safetensors
+    cmd: download-pack --pack rife
+  sam31:
+    default: false
+    min_gb: 2
+    tier_dir: packs
+    files:
+      - sam3.1_multiplex_fp16.safetensors
+    cmd: download-pack --pack sam31
+  seedvr2-3b:
+    default: false
+    min_gb: 4
+    tier_dir: packs
+    files:
+      - seedvr2_3b_int8_convrot.safetensors
+    cmd: download-pack --pack seedvr2-3b
+  seedvr2-7b:
+    default: false
+    min_gb: 9
+    tier_dir: packs
+    files:
+      - seedvr2_7b_int8_convrot.safetensors
+    cmd: download-pack --pack seedvr2-7b
+  seedvr2-vae:
+    default: false
+    min_gb: 1
+    tier_dir: packs
+    files:
+      - seedvr2_ema_vae_fp16.safetensors
+    cmd: download-pack --pack seedvr2-vae
+  skintokens:
+    default: false
+    min_gb: 2
+    tier_dir: packs
+    files:
+      - skintokens_bf16.safetensors
+    cmd: download-pack --pack skintokens
+  stable-audio-3:
+    default: false
+    min_gb: 15
+    tier_dir: packs
+    files:
+      - qwen3.5_2b_bf16.safetensors
+      - stable_audio_3_medium.safetensors
+      - t5gemma_b_b_ul2.safetensors
+    cmd: download-pack --pack stable-audio-3
+  tatami:
+    default: false
+    min_gb: 10
+    tier_dir: packs
+    files:
+      - comfy_tatami_ao.safetensors
+      - comfy_tatami_basecolor.safetensors
+      - comfy_tatami_height.safetensors
+      - comfy_tatami_normal.safetensors
+      - comfy_tatami_roughness.safetensors
+      - marigold_v2_albedo_conditioning.safetensors
+      - marigold_v2_albedo_vae.safetensors
+      - marigold_v2_depth_conditioning.safetensors
+      - marigold_v2_depth_log_stage2_vae.safetensors
+    cmd: download-pack --pack tatami
+  triposplat:
+    default: false
+    min_gb: 3
+    tier_dir: packs
+    files:
+      - dino_v3_vit_h.safetensors
+      - triposplat_fp16.safetensors
+      - triposplat_vae_decoder_fp16.safetensors
+    cmd: download-pack --pack triposplat
+  void:
+    default: false
+    min_gb: 33
+    tier_dir: packs
+    files:
+      - cogvideox_vae.safetensors
+      - raft_large_C_T_SKHT_V2-ff5fadd5.safetensors
+      - t5xxl_fp16.safetensors
+      - void_pass1.safetensors
+      - void_pass2.safetensors
+    cmd: download-pack --pack void
+  wan-animate2:
+    default: false
+    min_gb: 17
+    tier_dir: packs
+    files:
+      - wan_animate_2_distill_int8_convrot.safetensors
+    cmd: download-pack --pack wan-animate2
+  wan-fun-control:
+    default: false
+    min_gb: 29
+    tier_dir: packs
+    files:
+      - wan2.2_fun_control_high_noise_14B_fp8_scaled.safetensors
+      - wan2.2_fun_control_low_noise_14B_fp8_scaled.safetensors
+    cmd: download-pack --pack wan-fun-control
+  wan-fun-inp:
+    default: false
+    min_gb: 29
+    tier_dir: packs
+    files:
+      - wan2.2_fun_inpaint_high_noise_14B_fp8_scaled.safetensors
+      - wan2.2_fun_inpaint_low_noise_14B_fp8_scaled.safetensors
+    cmd: download-pack --pack wan-fun-inp
+  wan-fun-vace:
+    default: false
+    min_gb: 38
+    tier_dir: packs
+    files:
+      - wan2.2_fun_vace_high_noise_14B_fp8_scaled.safetensors
+      - wan2.2_fun_vace_low_noise_14B_fp8_scaled.safetensors
+      - wan2.2_t2v_lightx2v_4steps_lora_v1.1_high_noise.safetensors
+      - wan2.2_t2v_lightx2v_4steps_lora_v1.1_low_noise.safetensors
+    cmd: download-pack --pack wan-fun-vace
+  wan-i2v-a14b:
+    default: false
+    min_gb: 29
+    tier_dir: packs
+    files:
+      - wan2.2_i2v_high_noise_14B_fp8_scaled.safetensors
+      - wan2.2_i2v_low_noise_14B_fp8_scaled.safetensors
+    cmd: download-pack --pack wan-i2v-a14b
+  wan-i2v-fast:
+    default: false
+    min_gb: 3
+    tier_dir: packs
+    files:
+      - wan2.2_i2v_lightx2v_4steps_lora_v1_high_noise.safetensors
+      - wan2.2_i2v_lightx2v_4steps_lora_v1_low_noise.safetensors
+    cmd: download-pack --pack wan-i2v-fast
+  wan-s2v:
+    default: false
+    min_gb: 18
+    tier_dir: packs
+    files:
+      - wan2.2_s2v_14B_fp8_scaled.safetensors
+      - wav2vec2_large_english_fp16.safetensors
+    cmd: download-pack --pack wan-s2v
+  wan-shared:
+    default: false
+    min_gb: 2
+    tier_dir: packs
+    files:
+      - clip_vision_h.safetensors
+      - wan_2.1_vae.safetensors
+    cmd: download-pack --pack wan-shared
+  wan-vace-1.3b:
+    default: false
+    min_gb: 5
+    tier_dir: packs
+    files:
+      - wan2.1_vace_1.3B_fp16.safetensors
+    cmd: download-pack --pack wan-vace-1.3b
+  wevisone:
+    default: false
+    min_gb: 6
+    tier_dir: packs
+    files:
+      - wevisone_vl_4b_int8_convrot.safetensors
+    cmd: download-pack --pack wevisone
