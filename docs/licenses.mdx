@@ -130,15 +130,15 @@ Columns: model | HF repo | license name | US self-host OK? | monetized YouTube O
 | Z-Image Turbo | Comfy-Org/z_image_turbo | Apache 2.0 | Yes | Yes | none | Apache NOTICE if you redistribute weights | No extra ban beyond Apache | No |
 | Wan 2.2 TI2V-5B | Comfy-Org/Wan_2.2_ComfyUI_Repackaged | Apache 2.0 | Yes | Yes | none | Apache NOTICE if you redistribute weights | No extra ban beyond Apache | Yes |
 | Wan 2.2 A14B T2V/I2V | Comfy-Org/Wan_2.2_ComfyUI_Repackaged | Apache 2.0 | Yes | Yes | none | Apache NOTICE if you redistribute weights | No extra ban beyond Apache | No |
-| Wan 2.2 Fun InP A14B | alibaba-pai/Wan2.2-Fun-A14B-InP | Apache 2.0 | Yes | Yes | none | Apache NOTICE if you redistribute weights | No extra ban beyond Apache | No |
+| Wan 2.2 Fun InP A14B | Comfy-Org/Wan-2.2 | Apache 2.0 | Yes | Yes | none | Apache NOTICE if you redistribute weights | No extra ban beyond Apache | No |
 | SeedVR2-3B | ByteDance-Seed/SeedVR2-3B | Apache 2.0 | Yes | Yes | none | Apache NOTICE if you redistribute weights | No extra ban beyond Apache | No |
 | TRELLIS.2 native | Comfy-Org/TRELLIS.2 | MIT | Yes | Yes | none | MIT NOTICE | No extra ban beyond MIT. No nvdiffrast/nvdiffrec | No |
 | DINOv3 ViT-L (TRELLIS companion) | Comfy-Org/TRELLIS.2 (clip_vision) | DINOv3 License | Yes | Yes if you comply with the DINOv3 license | none | DINOv3 LICENSE with the pack | card | No |
 | DA3-BASE | depth-anything/DA3-BASE | Apache 2.0 | Yes | Yes | none | Apache NOTICE if you redistribute weights | No extra ban beyond Apache | No |
 | DeepLabV3 ResNet50 person mask | pytorch/vision (deeplabv3_resnet50 COCO-with-VOC) | BSD-3 | Yes | Yes | none | BSD NOTICE if you redistribute weights | No extra ban beyond BSD | No |
 | BiRefNet matte (EZCutout input prep) | ZhengPeng7/BiRefNet | MIT | Yes | Yes | none | MIT NOTICE if you redistribute weights | No extra ban beyond MIT | No |
-| Wan 2.1 VACE 1.3B | Wan-AI/Wan2.1-VACE-1.3B | Apache 2.0 | Yes | Yes | none | Apache NOTICE if you redistribute weights | No extra ban beyond Apache | No |
-| Wan 2.2 S2V 14B | Wan-AI/Wan2.2-S2V-14B | Apache 2.0 | Yes | Yes | none | Apache NOTICE if you redistribute weights | No extra ban beyond Apache | No |
+| Wan 2.1 VACE 1.3B | Comfy-Org/Wan-2.1 | Apache 2.0 | Yes | Yes | none | Apache NOTICE if you redistribute weights | No extra ban beyond Apache | No |
+| Wan 2.2 S2V 14B | Comfy-Org/Wan-2.2 | Apache 2.0 | Yes | Yes | none | Apache NOTICE if you redistribute weights | No extra ban beyond Apache | No |
 | SuperSplat | playcanvas/supersplat | MIT | Yes | Yes | none | MIT | Host static viewer. Not in Dockerfile | No |
 | Vlo video editor | PxTicks/vlo (GitHub) | AGPL-3.0 | Yes | Yes | none | AGPL-3.0 covers the app you build and run; upstream host checkout, never vendored into this MIT tree or the image | n/a - not a model, no weights | No - host `./install.sh`, never `download-models` |
 | Qwen3.8-Flash-Next FP4 (editing agent checkpoint) | nvidia/Qwen3.8-Flash-Next-FP4-Local | NVIDIA Open Model License / Qwen Community License 1.0 | Yes | Yes per the model card (commercial use OK - read the card) | none stated on the card | keep the model card license text with the weights you redistribute | card | No - opt-in host sidecar: `bazelisk run //:manage -- agent-model run`, never `download-models` |
@@ -217,6 +217,8 @@ NVIDIA research-lane footnote: `3DGRUT` (`nv-tlabs/3dgrut`) ships no checkpoint 
 TRELLIS.2 footnote: download `Comfy-Org/TRELLIS.2` (`trellis_2_int8_convrot` + shape/texture VAEs + `dino_v3_vit_l`). Original research weights: microsoft/TRELLIS.2. Companion encoder DINOv3 (Meta custom license, commercial-friendly) is not a default download - it ships inside opt-in `download-3d --tier trellis2`. Native TRELLIS Comfy basenames such as `trellis_2_int8_convrot` are opt-in via `download-3d` only - do not treat them as `download-models`.
 
 The same table is in repo-root `LICENSE-MODELS.md` so tests can grep either file.
+
+Wan source footnote: `download-wan` fetches VACE from `Comfy-Org/Wan-2.1` and Fun InP plus S2V from `Comfy-Org/Wan-2.2`, Comfy-Org `split_files/` repacks. Earlier revisions of this table named the upstream repos `alibaba-pai/Wan2.2-Fun-A14B-InP`, `Wan-AI/Wan2.1-VACE-1.3B`, and `Wan-AI/Wan2.2-S2V-14B`; the stack no longer fetches those trees. Only the source moved - all three weights are Apache 2.0, and every license class and restriction in the table above is unchanged.
 
 Editing-agent footnote: the Qwen3.8-Flash-Next checkpoint and the TensorFold engine are an
 **opt-in host sidecar**, not a lab model. `bazelisk run //:manage -- agent-model` clones the upstream
