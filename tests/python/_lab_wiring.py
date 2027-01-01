@@ -107,6 +107,15 @@ _FRAME_SOURCES: dict[str, int] = {
     "LTXVImgToVideo": 2,
     "Wan22ImageToVideoLatent": 2,
 }
+
+# Wan22ImageToVideoLatent builds the Wan 2.2 5B latent, whose stack is one VAE:
+# docs/licenses.mdx:313 pairs wan2.2_ti2v_5B_fp16.safetensors with
+# wan2.2_vae.safetensors. Pairing this node with a 14B expert pin, or with any
+# other VAE, is the defect _expert_loader_findings exists to refuse.
+_WAN_5B_LATENT = "Wan22ImageToVideoLatent"
+_WAN_5B_VAE = "wan2.2_vae"
+_WAN_14B_TOKEN = "14B"
+
 _LTX_LATENT_TYPES = frozenset({"EmptyLTXVLatentVideo", "LTXVImgToVideo"})
 _DURATION_CHOICES = (5, 8, 10, 12)
 _DEFAULT_FPS = 24.0
@@ -496,6 +505,52 @@ def _ltx_grid_findings(graph: Mapping[str, Any]) -> list[str]:
     return problems
 
 
+def _expert_loader_findings(graph: Mapping[str, Any]) -> list[str]:
+    """Wan 5B latent pairing, plus every expert loader's live output.
+
+    ``Wan22ImageToVideoLatent`` builds the 5B latent, so a graph holding it must
+    pin the 5B transformer - never a 14B expert - and must decode with
+    ``wan2.2_vae``. Every ``UNETLoader`` output also has to feed something: an
+    unwired expert never reaches a sampler and only fills the App.
+
+    Args:
+        graph: A parsed lab graph dict.
+
+    Returns:
+        One line per violation, naming the offending node id and class.
+    """
+    problems: list[str] = []
+    latents: list[Mapping[str, Any]] = []
+    vaes: list[Mapping[str, Any]] = []
+    loaders: list[Mapping[str, Any]] = []
+    for node in graph.get("nodes") or []:
+        ntype = str(node.get("type") or "")
+        if ntype == "UNETLoader":
+            loaders.append(node)
+        elif ntype == _WAN_5B_LATENT:
+            latents.append(node)
+        elif ntype.endswith("VAELoader"):
+            vaes.append(node)
+    for node in loaders:
+        node_id = node.get("id")
+        values = node.get("widgets_values")
+        name = values[0] if isinstance(values, list) and values else None
+        outputs = node.get("outputs") or []
+        links = outputs[0].get("links") if outputs else None
+        if not (isinstance(links, list) and links):
+            problems.append(
+                f"node {node_id} (UNETLoader): output slot 0 is unwired; the expert never reaches a sampler"
+            )
+        if latents and isinstance(name, str) and _WAN_14B_TOKEN in name:
+            problems.append(
+                f"node {node_id} (UNETLoader): {name} is a 14B expert, but node "
+                f"{latents[0].get('id')} ({_WAN_5B_LATENT}) builds the 5B latent"
+            )
+    if latents and not any(_WAN_5B_VAE in str(v.get("widgets_values")) for v in vaes):
+        problems.append(f"node {latents[0].get('id')} ({_WAN_5B_LATENT}): the graph loads no {_WAN_5B_VAE}")
+    return problems
+
+
 def _vhs_findings(graph: Mapping[str, Any]) -> list[str]:
     """Combine-node playback widgets must be usable values."""
     problems: list[str] = []
@@ -548,6 +603,7 @@ def wiring_findings(graph: Mapping[str, Any]) -> list[str]:
         problems.extend(_widget_findings(node))
     problems.extend(_batch_findings(graph, nodes))
     problems.extend(_ltx_grid_findings(graph))
+    problems.extend(_expert_loader_findings(graph))
     problems.extend(_format_findings(graph))
     problems.extend(_vhs_findings(graph))
     if not any(str(node.get("type") or "") in _terminal_types() for node in graph.get("nodes") or []):
