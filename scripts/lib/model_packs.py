@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import re
 import sys
 from pathlib import Path
 from typing import TypedDict
@@ -21,6 +22,9 @@ DEFAULT_PATH = REPO_ROOT / "config" / "model-packs.json"
 
 PACK_CLASSES = ("open", "capped", "deferred")
 """Every license class a pack may carry."""
+
+SHA256_RE = re.compile(r"^[0-9a-f]{64}$")
+"""Shape of the lowercase hex digest the lock pins for every file."""
 
 
 class PackFile(TypedDict):
@@ -41,8 +45,8 @@ class PackFile(TypedDict):
     bytes: int
     """Blob size in bytes."""
 
-    sha256: int | str | None
-    """Blob sha256, or None when the repo exposes none."""
+    sha256: str
+    """Blob sha256 as 64 lowercase hex characters, never empty."""
 
     gated: bool
     """Whether the repo needs a token to fetch the blob."""
@@ -74,6 +78,29 @@ class Pack(TypedDict):
 
     files: list[PackFile]
     """The locked files."""
+
+
+def _safe_relative(field: str, pack_id: str, value: str) -> str:
+    """Reject a lock path that escapes the tree it is joined onto.
+
+    The lock is data, but `dest` reaches `ln -s` and `path` reaches a repo
+    snapshot directory, so a `..` segment or a leading `/` would write outside
+    `${MODELS_DIR}`. Refusing it here keeps every consumer from re-checking.
+
+    Args:
+        field: Name of the field, for the error message.
+        pack_id: Pack the offending row belongs to.
+        value: The value read from the lock.
+
+    Returns:
+        The value unchanged when it is a safe relative path.
+
+    Raises:
+        ValueError: The value is absolute or carries a `..` segment.
+    """
+    if value.startswith("/") or ".." in Path(value).parts:
+        raise ValueError(f"pack {pack_id!r} has {field} {value!r} outside the models tree")
+    return value
 
 
 def load_packs(path: Path | str = DEFAULT_PATH) -> dict[str, Pack]:
@@ -118,14 +145,20 @@ def load_packs(path: Path | str = DEFAULT_PATH) -> dict[str, Pack]:
         for row in files_raw:
             if not isinstance(row, dict):
                 raise ValueError(f"pack {pack_id!r} has a file row that is not an object")
+            digest = str(row.get("sha256") or "")
+            if not SHA256_RE.fullmatch(digest):
+                raise ValueError(
+                    f"pack {pack_id!r} file {row.get('path')!r} has sha256 "
+                    f"{digest!r}, expected 64 lowercase hex characters"
+                )
             files.append(
                 PackFile(
                     repo=str(row["repo"]),
                     revision=str(row["revision"]),
-                    path=str(row["path"]),
-                    dest=str(row["dest"]),
+                    path=_safe_relative("path", pack_id, str(row["path"])),
+                    dest=_safe_relative("dest", pack_id, str(row["dest"])),
                     bytes=int(row["bytes"]),
-                    sha256=row.get("sha256"),
+                    sha256=digest,
                     gated=bool(row.get("gated", False)),
                     license=str(row.get("license", "")),
                 )
@@ -188,7 +221,12 @@ def resolve_order(pack_id: str, packs: dict[str, Pack]) -> list[str]:
 
 
 def gate(pack_id: str, packs: dict[str, Pack], accepted: frozenset[str]) -> str:
-    """Decide whether a pack may be fetched.
+    """Decide whether a pack may be fetched, dependencies included.
+
+    A dependency ships bytes under its own license, so accepting the root pack
+    does not accept `ltx-upscaler` on its behalf. Every id the fetch would touch
+    is checked, root first, so the operator is told about the pack they named
+    before the one they did not.
 
     Args:
         pack_id: Pack the operator asked for.
@@ -200,11 +238,13 @@ def gate(pack_id: str, packs: dict[str, Pack], accepted: frozenset[str]) -> str:
     """
     if pack_id not in packs:
         return f"unknown pack: {pack_id}"
-    cls = packs[pack_id]["cls"]
-    if cls == "deferred":
-        return f"pack {pack_id!r} is deferred and cannot be fetched"
-    if cls == "capped" and pack_id not in accepted:
-        return f"pack {pack_id!r} is capped; pass --accept-license {pack_id}"
+    order = [pack_id, *resolve_order(pack_id, packs)]
+    for member in order:
+        cls = packs[member]["cls"]
+        if cls == "deferred":
+            return f"pack {member!r} is deferred and cannot be fetched"
+        if cls == "capped" and member not in accepted:
+            return f"pack {member!r} is capped; pass --accept-license {member}"
     return ""
 
 

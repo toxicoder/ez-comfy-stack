@@ -95,7 +95,14 @@ def test_wan_14b_packs_need_wan_shared() -> None:
 
 def test_resolve_order_puts_the_root_last_and_deps_first(tmp_path: Path) -> None:
     """C depends on B depends on A: fetch A, then B, never the pack asked for."""
-    row = {"repo": "a/b", "revision": "0" * 40, "path": "x", "dest": "x", "bytes": 1}
+    row = {
+        "repo": "a/b",
+        "revision": "0" * 40,
+        "path": "x",
+        "dest": "x",
+        "bytes": 1,
+        "sha256": "a" * 64,
+    }
     lock = tmp_path / "chain.json"
     lock.write_text(
         json.dumps({"packs": {
@@ -122,9 +129,17 @@ def test_gate_refuses_deferred_and_unaccepted_capped() -> None:
     capped = "ltx-layout"
     assert "deferred" not in gate(capped, packs, frozenset())
     assert "--accept-license" in gate(capped, packs, frozenset())
-    assert gate(capped, packs, frozenset({capped})) == ""
     for deferred in ("minimax-music3", "stable-audio-3"):
         assert "deferred" in gate(deferred, packs, frozenset({deferred}))
+
+
+def test_gate_accepts_a_capped_dependency_too() -> None:
+    """ltx-upscaler ships its own capped license, so ltx-layout alone is not enough."""
+    packs = load_packs()
+    capped = "ltx-layout"
+    reason = gate(capped, packs, frozenset({capped}))
+    assert "ltx-upscaler" in reason
+    assert gate(capped, packs, frozenset({capped, "ltx-upscaler"})) == ""
 
 
 def test_gate_rejects_an_unknown_pack() -> None:
@@ -187,7 +202,14 @@ def test_unknown_class_raises(tmp_path: Path) -> None:
 
 def test_unknown_dependency_raises(tmp_path: Path) -> None:
     bad = tmp_path / "bad.json"
-    row = {"repo": "a/b", "revision": "0" * 40, "path": "x", "dest": "x", "bytes": 1}
+    row = {
+        "repo": "a/b",
+        "revision": "0" * 40,
+        "path": "x",
+        "dest": "x",
+        "bytes": 1,
+        "sha256": "a" * 64,
+    }
     bad.write_text(
         json.dumps({"packs": {"p": {"class": "open", "depends": ["ghost"], "files": [row]}}}),
         encoding="utf-8",
@@ -197,7 +219,14 @@ def test_unknown_dependency_raises(tmp_path: Path) -> None:
 
 
 def test_dependency_cycle_raises(tmp_path: Path) -> None:
-    row = {"repo": "a/b", "revision": "0" * 40, "path": "x", "dest": "x", "bytes": 1}
+    row = {
+        "repo": "a/b",
+        "revision": "0" * 40,
+        "path": "x",
+        "dest": "x",
+        "bytes": 1,
+        "sha256": "a" * 64,
+    }
     bad = tmp_path / "bad.json"
     bad.write_text(
         json.dumps({"packs": {
@@ -209,6 +238,98 @@ def test_dependency_cycle_raises(tmp_path: Path) -> None:
     packs = load_packs(bad)
     with pytest.raises(ValueError, match="cycle"):
         resolve_order("a", packs)
+
+
+def test_traversal_in_dest_or_path_raises(tmp_path: Path) -> None:
+    """A locked dest reaches `ln -s`, so `..` must be refused at load time."""
+    for field in ("dest", "path"):
+        bad = tmp_path / f"evil-{field}.json"
+        row = {
+            "repo": "a/b",
+            "revision": "0" * 40,
+            "path": "x",
+            "dest": "x",
+            "bytes": 1,
+            "sha256": "a" * 64,
+        }
+        row[field] = "../../../pwn"
+        bad.write_text(
+            json.dumps({"packs": {"p": {"class": "open", "files": [row]}}}),
+            encoding="utf-8",
+        )
+        with pytest.raises(ValueError, match="outside the models tree"):
+            load_packs(bad)
+
+
+def test_absolute_dest_or_path_raises(tmp_path: Path) -> None:
+    for field in ("dest", "path"):
+        bad = tmp_path / f"abs-{field}.json"
+        row = {
+            "repo": "a/b",
+            "revision": "0" * 40,
+            "path": "x",
+            "dest": "x",
+            "bytes": 1,
+            "sha256": "a" * 64,
+        }
+        row[field] = "/etc/pwn"
+        bad.write_text(
+            json.dumps({"packs": {"p": {"class": "open", "files": [row]}}}),
+            encoding="utf-8",
+        )
+        with pytest.raises(ValueError, match="outside the models tree"):
+            load_packs(bad)
+
+
+def test_missing_or_malformed_sha256_raises(tmp_path: Path) -> None:
+    """An absent digest would let pack_verify_sha256 skip the blob silently."""
+    for digest in (None, "", "abc123", "A" * 64, "g" * 64):
+        bad = tmp_path / f"digest-{digest!r}.json"
+        row = {
+            "repo": "a/b",
+            "revision": "0" * 40,
+            "path": "x",
+            "dest": "x",
+            "bytes": 1,
+        }
+        if digest is not None:
+            row["sha256"] = digest
+        bad.write_text(
+            json.dumps({"packs": {"p": {"class": "open", "files": [row]}}}),
+            encoding="utf-8",
+        )
+        with pytest.raises(ValueError, match="expected 64 lowercase hex characters"):
+            load_packs(bad)
+
+
+def test_every_locked_path_names_a_weight_extension() -> None:
+    """CI has no network, so the shape of the path is the hermetic check.
+
+    A path with no weight extension makes `hf download --include` match nothing
+    and the run fetch zero files, which is how 92 of the 96 locked paths first
+    shipped. The upstream existence check lives in the Spark smoke run.
+    """
+    lock = json.loads(LOCK.read_text(encoding="utf-8"))
+    for pack_id, pack in lock["packs"].items():
+        for row in pack["files"]:
+            assert Path(row["path"]).suffix, (pack_id, row["path"])
+            assert row["dest"].endswith(Path(row["path"]).suffix), (pack_id, row["dest"])
+
+
+def test_dest_is_the_path_with_split_files_removed() -> None:
+    """The brief's rule: dest equals path minus any leading split_files/."""
+    lock = json.loads(LOCK.read_text(encoding="utf-8"))
+    for pack_id, pack in lock["packs"].items():
+        for row in pack["files"]:
+            stripped = row["path"].removeprefix("split_files/")
+            if row["path"].startswith("split_files/"):
+                assert row["dest"] == stripped, (pack_id, row["path"], row["dest"])
+            else:
+                assert Path(row["dest"]).name == Path(row["path"]).name, (
+                    pack_id,
+                    row["path"],
+                    row["dest"],
+                )
 
 
 def test_non_object_document_raises(tmp_path: Path) -> None:
@@ -250,7 +371,14 @@ def test_file_row_must_be_an_object(tmp_path: Path) -> None:
 
 def test_shared_dependency_is_fetched_once(tmp_path: Path) -> None:
     """Two dependents of one pack name it a single time in the order."""
-    row = {"repo": "a/b", "revision": "0" * 40, "path": "x", "dest": "x", "bytes": 1}
+    row = {
+        "repo": "a/b",
+        "revision": "0" * 40,
+        "path": "x",
+        "dest": "x",
+        "bytes": 1,
+        "sha256": "a" * 64,
+    }
     lock = tmp_path / "diamond.json"
     lock.write_text(
         json.dumps({"packs": {
@@ -316,7 +444,22 @@ def test_cli_emits_fetch_rows(capsys: pytest.CaptureFixture[str]) -> None:
 def test_cli_rows_respect_the_license_gate(capsys: pytest.CaptureFixture[str]) -> None:
     assert _main(["rows", "--pack", "ltx-layout"]) == 2
     assert "--accept-license" in capsys.readouterr().err
-    assert _main(["rows", "--pack", "ltx-layout", "--accept-license", "ltx-layout"]) == 0
+    assert _main(["rows", "--pack", "ltx-layout", "--accept-license", "ltx-layout"]) == 2
+    assert "ltx-upscaler" in capsys.readouterr().err
+    assert (
+        _main(
+            [
+                "rows",
+                "--pack",
+                "ltx-layout",
+                "--accept-license",
+                "ltx-layout",
+                "--accept-license",
+                "ltx-upscaler",
+            ]
+        )
+        == 0
+    )
     owners = [row.split("\t")[0] for row in capsys.readouterr().out.splitlines()]
     assert owners == ["ltx-upscaler", "ltx-layout"]
 
