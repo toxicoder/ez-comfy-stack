@@ -14,7 +14,10 @@ from pathlib import Path
 from typing import TypedDict
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
+"""Checkout root; the pack lock lives under it."""
+
 DEFAULT_PATH = REPO_ROOT / "config" / "model-packs.json"
+"""Pack lock every caller reads unless it names another path."""
 
 PACK_CLASSES = ("open", "capped", "deferred")
 """Every license class a pack may carry."""
@@ -163,6 +166,12 @@ def resolve_order(pack_id: str, packs: dict[str, Pack]) -> list[str]:
     seen: set[str] = set()
 
     def visit(current: str, stack: tuple[str, ...]) -> None:
+        """Depth-first append of one pack after every pack it depends on.
+
+        Args:
+            current: Pack id to visit.
+            stack: Ids on the current path, for the cycle message.
+        """
         if current in seen:
             return
         if current in stack:
@@ -288,8 +297,9 @@ def _main(argv: list[str] | None = None) -> int:
 
     accepted = accepted_packs(args.accept_license)
     try:
+        payload: Pack | list[str] | dict[str, str]
         if args.command == "show":
-            payload: object = packs[args.pack]
+            payload = packs[args.pack]
         elif args.command == "order":
             payload = resolve_order(args.pack, packs)
         elif args.command == "rows":
