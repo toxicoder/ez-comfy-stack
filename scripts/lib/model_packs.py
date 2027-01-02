@@ -307,8 +307,8 @@ def _main(argv: list[str] | None = None) -> int:
             if gate_reason:
                 print(f"error: {gate_reason}", file=sys.stderr)
                 return 2
-            rows = _rows(args.pack, packs)
-            print("\n".join(rows))
+            file_rows = _rows(args.pack, packs)
+            print("\n".join(file_rows))
             return 0
         elif args.command == "requires":
             requires = packs[args.pack]["requires"]
