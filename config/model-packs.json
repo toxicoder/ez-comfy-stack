@@ -12,7 +12,7 @@
      "dest": "text_encoders/qwen_4b_ace15.safetensors",
      "gated": false,
      "license": "MIT upstream",
-     "path": "split_files/text_encoders/qwen_4b_ace15",
+     "path": "split_files/text_encoders/qwen_4b_ace15.safetensors",
      "repo": "Comfy-Org/ACE-Step-1.5",
      "revision": "371bb1680f8c88d8c1083f6ffb6330d3d55bff76",
      "sha256": "ffe5ffb855086c2ab55e467e9859fb01894781020a0376484dd19de166b79873"
@@ -34,7 +34,7 @@
      "dest": "diffusion_models/wan2.2_bernini_r_high_noise_int8_convrot.safetensors",
      "gated": false,
      "license": "Apache-2.0",
-     "path": "diffusion_models/wan2.2_bernini_r_high_noise_int8_convrot",
+     "path": "diffusion_models/wan2.2_bernini_r_high_noise_int8_convrot.safetensors",
      "repo": "Comfy-Org/Bernini-R",
      "revision": "f7fd9812e54095d0c511d5e7429e6d8f6acc381a",
      "sha256": "9d9a84f6e70032bd8f1dab40f5b0270fefd259ac5111a52b4acb752773c119b3"
@@ -44,7 +44,7 @@
      "dest": "diffusion_models/wan2.2_bernini_r_low_noise_int8_convrot.safetensors",
      "gated": false,
      "license": "Apache-2.0",
-     "path": "diffusion_models/wan2.2_bernini_r_low_noise_int8_convrot",
+     "path": "diffusion_models/wan2.2_bernini_r_low_noise_int8_convrot.safetensors",
      "repo": "Comfy-Org/Bernini-R",
      "revision": "f7fd9812e54095d0c511d5e7429e6d8f6acc381a",
      "sha256": "98fe00c6e38a745929cd7770a84ae3814c834d2ed7bef6b8a0a526c896fe8e5c"
@@ -54,7 +54,7 @@
      "dest": "loras/Wan21_T2V_14B_lightx2v_cfg_step_distill_lora_rank64.safetensors",
      "gated": false,
      "license": "Apache-2.0",
-     "path": "loras/Wan21_T2V_14B_lightx2v_cfg_step_distill_lora_rank64",
+     "path": "loras/Wan21_T2V_14B_lightx2v_cfg_step_distill_lora_rank64.safetensors",
      "repo": "lightx2v/Wan2.1-T2V-14B-StepDistill-CfgDistill-Lightx2v",
      "revision": "f683105866bf9afe574cb2dea6069c7f3d003e54",
      "sha256": "1c918df9eaa102766d8f99104209ce55fe7a892278a667a63d721c5d1c18efb1"
@@ -74,7 +74,7 @@
      "dest": "background_removal/birefnet.safetensors",
      "gated": false,
      "license": "MIT",
-     "path": "background_removal/birefnet",
+     "path": "background_removal/birefnet.safetensors",
      "repo": "Comfy-Org/BiRefNet",
      "revision": "884af709e9b795d89dafbf97f29c8d6a2386f5c6",
      "sha256": "9ab37426bf4de0567af6b5d21b16151357149139362e6e8992021b8ce356a154"
@@ -94,7 +94,7 @@
      "dest": "background_removal/birefnet_v2_dis5k_bf16.safetensors",
      "gated": false,
      "license": "MIT + DINOv3",
-     "path": "background_removal/birefnet_v2_dis5k_bf16",
+     "path": "background_removal/birefnet_v2_dis5k_bf16.safetensors",
      "repo": "Comfy-Org/BiRefNet-v2",
      "revision": "cdde562a53680d340ea4ce19dd645c9b4d5079ea",
      "sha256": "173c6334faa6e6622a08fbc7ecc69187ccf797323006be9cd51aae31d85a18e1"
@@ -114,7 +114,7 @@
      "dest": "geometry_estimation/depth_anything_3_base.safetensors",
      "gated": false,
      "license": "Apache-2.0",
-     "path": "geometry_estimation/depth_anything_3_base",
+     "path": "geometry_estimation/depth_anything_3_base.safetensors",
      "repo": "Comfy-Org/Depth-Anything-3",
      "revision": "8265be070134dc7459217308cdc03109bde199b0",
      "sha256": "418c0d2ea857e2d1215fa51baa46833f499a62eb2400ec63d337aa20d326414f"
@@ -134,7 +134,7 @@
      "dest": "geometry_estimation/depth_anything_3_mono_large.safetensors",
      "gated": false,
      "license": "Apache-2.0",
-     "path": "geometry_estimation/depth_anything_3_mono_large",
+     "path": "geometry_estimation/depth_anything_3_mono_large.safetensors",
      "repo": "Comfy-Org/Depth-Anything-3",
      "revision": "8265be070134dc7459217308cdc03109bde199b0",
      "sha256": "9b44eda5bedba5b4e125686fdb79d1db309c1b9785277576eb930f885b008f96"
@@ -184,7 +184,7 @@
      "dest": "clip_vision/dino_v3_vit_h_bf16.safetensors",
      "gated": false,
      "license": "DINOv3",
-     "path": "clip_vision/dino_v3_vit_h_bf16",
+     "path": "clip_vision/dino_v3_vit_h_bf16.safetensors",
      "repo": "Comfy-Org/Idol",
      "revision": "e907d8dca6c465735eaf4ce9b3a3c2c6401d5705",
      "sha256": "a29ef35101a16966972a0d50732a6f3a608ff7cfffb2afa9bbe9007cb842cc53"
@@ -207,7 +207,7 @@
      "dest": "diffusion_models/direct3d_v3_1.1_512_bf16.safetensors",
      "gated": false,
      "license": "MIT",
-     "path": "diffusion_models/direct3d_v3_1.1_512_bf16",
+     "path": "diffusion_models/direct3d_v3_1.1_512_bf16.safetensors",
      "repo": "Comfy-Org/Direct3D-v3",
      "revision": "b50da7ca022f19be7bd6897941ec52e333deebc9",
      "sha256": "3a68b77e940f4a682e91f7ae588cfd82e51d9fcd9311c81bac0a5dffe4f185d4"
@@ -217,7 +217,7 @@
      "dest": "diffusion_models/direct3d_v3_1.1_1024_bf16.safetensors",
      "gated": false,
      "license": "MIT",
-     "path": "diffusion_models/direct3d_v3_1.1_1024_bf16",
+     "path": "diffusion_models/direct3d_v3_1.1_1024_bf16.safetensors",
      "repo": "Comfy-Org/Direct3D-v3",
      "revision": "b50da7ca022f19be7bd6897941ec52e333deebc9",
      "sha256": "be7c985be1f7634f482ed81cc832bc8cba8efd734e5c450b5804cbfe835c142f"
@@ -227,7 +227,7 @@
      "dest": "diffusion_models/direct3d_v3_1.1_1536_bf16.safetensors",
      "gated": false,
      "license": "MIT",
-     "path": "diffusion_models/direct3d_v3_1.1_1536_bf16",
+     "path": "diffusion_models/direct3d_v3_1.1_1536_bf16.safetensors",
      "repo": "Comfy-Org/Direct3D-v3",
      "revision": "b50da7ca022f19be7bd6897941ec52e333deebc9",
      "sha256": "5219c9d9f03b9212246c7683da1ea77cb679d340fc9f152329c42b698baae094"
@@ -247,7 +247,7 @@
      "dest": "diffusion_models/flux-2-klein-base-4b.safetensors",
      "gated": false,
      "license": "Apache-2.0",
-     "path": "split_files/diffusion_models/flux-2-klein-base-4b",
+     "path": "split_files/diffusion_models/flux-2-klein-base-4b.safetensors",
      "repo": "Comfy-Org/Flux-2-Klein-4B",
      "revision": "5b3abca5c0dc1ecd4eaf3340868d09063fc1c965",
      "sha256": "9c5fed22b76baea749d88fc2abe3ad53245e7b21a0d353a762665eea00043b92"
@@ -257,7 +257,7 @@
      "dest": "loras/gameasset_tex_4b_lora_comfy.safetensors",
      "gated": false,
      "license": "Apache-2.0",
-     "path": "comfyui/gameasset_tex_4b_lora_comfy",
+     "path": "comfyui/gameasset_tex_4b_lora_comfy.safetensors",
      "repo": "GameAsset-dev/GameAsset-Tex-4B",
      "revision": "9aee3611cb70d55a79745618b7d938d7bd2a9a87",
      "sha256": "8c1f6c7017d176176474f680b180451754117dcbaea8964bc1516441357c8772"
@@ -300,7 +300,7 @@
      "dest": "diffusion_models/idol_fp16.safetensors",
      "gated": false,
      "license": "Apache-2.0",
-     "path": "diffusion_models/idol_fp16",
+     "path": "diffusion_models/idol_fp16.safetensors",
      "repo": "Comfy-Org/Idol",
      "revision": "e907d8dca6c465735eaf4ce9b3a3c2c6401d5705",
      "sha256": "9abf6a99fc6bdad701901b12de8fe1b256f02cae4948f7489d25d86b11b52a93"
@@ -310,7 +310,7 @@
      "dest": "vae/idol_decoder_fp16.safetensors",
      "gated": false,
      "license": "Apache-2.0",
-     "path": "vae/idol_decoder_fp16",
+     "path": "vae/idol_decoder_fp16.safetensors",
      "repo": "Comfy-Org/Idol",
      "revision": "e907d8dca6c465735eaf4ce9b3a3c2c6401d5705",
      "sha256": "6a146a1e6b2653f74422f7ea835eb8715c547c7de8fc4545051f15c247ae54a9"
@@ -330,7 +330,7 @@
      "dest": "diffusion_models/Kandinsky-ImageSR-2.0-INT8-ConvRot.safetensors",
      "gated": false,
      "license": "MIT",
-     "path": "Kandinsky-ImageSR-2.0-INT8-ConvRot",
+     "path": "Kandinsky-ImageSR-2.0-INT8-ConvRot.safetensors",
      "repo": "kandinskylab/Kandinsky-ImageSR-2.0-INT8-ConvRot",
      "revision": "5e70a96166b13154cad9f773d1fc3d66a27f3946",
      "sha256": "0235bdb16fa3c6c1169975b247f70f52127ceecae76b58399955a2172ddaf084"
@@ -340,7 +340,7 @@
      "dest": "vae/ae.safetensors",
      "gated": false,
      "license": "Apache-2.0",
-     "path": "split_files/vae/ae",
+     "path": "split_files/vae/ae.safetensors",
      "repo": "Comfy-Org/Z-Image-Turbo",
      "revision": "6fc90a3b1b653e935a0d175e260736de25b84df5",
      "sha256": "afc8e28272cd15db3919bacdb6918ce9c1ed22e96cb12c4d5ed0fba823529e38"
@@ -360,7 +360,7 @@
      "dest": "loras/ltx-2.5-22b-ic-lora-alpha-gen-0.9.safetensors",
      "gated": true,
      "license": "LTX-2.x (<$10M)",
-     "path": "ltx-2.5-22b-ic-lora-alpha-gen-0.9",
+     "path": "ltx-2.5-22b-ic-lora-alpha-gen-0.9.safetensors",
      "repo": "Lightricks/LTX-2.5-22b-IC-LoRA-Alpha-Gen",
      "revision": "022929cacae064bc9c16f35e975110d707721499",
      "sha256": "d9e143f979e0756f0c83d772e6a8890f4c6b933db1f7d93fc06e25c179f3fd36"
@@ -380,7 +380,7 @@
      "dest": "loras/ltx-2.5-22b-ic-lora-clean-plate-1.0.safetensors",
      "gated": true,
      "license": "LTX-2.x (<$10M)",
-     "path": "ltx-2.5-22b-ic-lora-clean-plate-1.0",
+     "path": "ltx-2.5-22b-ic-lora-clean-plate-1.0.safetensors",
      "repo": "Lightricks/LTX-2.5-22b-IC-LoRA-Clean-Plate",
      "revision": "87056fa96550168c92f69a4df911a83d8b2e003a",
      "sha256": "27f4f7ba552d3bf7273dd817291123a5934f17e7698ca9cd8945b079a5358393"
@@ -402,7 +402,7 @@
      "dest": "loras/ltx-2.5-22b-ic-lora-layout-to-render-1.0.safetensors",
      "gated": true,
      "license": "LTX-2.x (<$10M)",
-     "path": "ltx-2.5-22b-ic-lora-layout-to-render-1.0",
+     "path": "ltx-2.5-22b-ic-lora-layout-to-render-1.0.safetensors",
      "repo": "Lightricks/LTX-2.5-22b-IC-LoRA-Layout-To-Render",
      "revision": "892901ee494ccc0b19b0928c68c12c230fa3a06b",
      "sha256": "77567d81d71b4df558d622dffc0ec218ba1e22c69b2932f6fa12f34772697eae"
@@ -422,7 +422,7 @@
      "dest": "loras/ltx-2.5-22b-ic-lora-pixel-spatial-upscaler-x2-1.0.safetensors",
      "gated": true,
      "license": "LTX-2.x (<$10M)",
-     "path": "ltx-2.5-22b-ic-lora-pixel-spatial-upscaler-x2-1.0",
+     "path": "ltx-2.5-22b-ic-lora-pixel-spatial-upscaler-x2-1.0.safetensors",
      "repo": "Lightricks/LTX-2.5-22b-IC-LoRA-Pixel-Spatial-Upscaler",
      "revision": "0d85601add8298d431507144d370c9aa00ac7863",
      "sha256": "984851b769ea2bcb4c9e0a239a7676239e42c6a6001ddc69943b41ff0b283c1d"
@@ -442,7 +442,7 @@
      "dest": "latent_upscale_models/ltx-2.5-latent-spatial-upscaler-x2-bf16-1.0.safetensors",
      "gated": true,
      "license": "LTX-2.x (<$10M)",
-     "path": "latent_upscale_models/ltx-2.5-latent-spatial-upscaler-x2-bf16-1.0",
+     "path": "latent_upscale_models/ltx-2.5-latent-spatial-upscaler-x2-bf16-1.0.safetensors",
      "repo": "Lightricks/LTX-2.5",
      "revision": "69ecadd4932572caf956135d41cbcdbd697aa442",
      "sha256": "eb5a71fe4068ee87ccdb1c3aa635e547ca76bd2d30ae20ae889f2c325c0677e8"
@@ -462,7 +462,7 @@
      "dest": "diffusion_models/qwen_image_edit_2509_int8_convrot.safetensors",
      "gated": false,
      "license": "Apache-2.0",
-     "path": "diffusion_models/qwen_image_edit_2509_int8_convrot",
+     "path": "diffusion_models/qwen_image_edit_2509_int8_convrot.safetensors",
      "repo": "Comfy-Org/Comfy-Tatami",
      "revision": "a32e5585734d3a035c158358dc3cf526247edd4b",
      "sha256": "638402843782296122f42f2ff557a63a9535c4fbc3f6978308042c8d0f4012b4"
@@ -472,7 +472,7 @@
      "dest": "embeddings/marigold_v2_normals_conditioning.safetensors",
      "gated": false,
      "license": "Apache-2.0",
-     "path": "embeddings/marigold_v2_normals_conditioning",
+     "path": "embeddings/marigold_v2_normals_conditioning.safetensors",
      "repo": "Comfy-Org/Comfy-Tatami",
      "revision": "a32e5585734d3a035c158358dc3cf526247edd4b",
      "sha256": "a0f82526b471482dfb2c2403aa63582f7732241d706f1f5b0daeda88762eeb5f"
@@ -482,7 +482,7 @@
      "dest": "vae/marigold_v2_normals_vae.safetensors",
      "gated": false,
      "license": "Apache-2.0",
-     "path": "vae/marigold_v2_normals_vae",
+     "path": "vae/marigold_v2_normals_vae.safetensors",
      "repo": "Comfy-Org/Comfy-Tatami",
      "revision": "a32e5585734d3a035c158358dc3cf526247edd4b",
      "sha256": "66db6213a47b53e8835df48c9977f06cd74c9a973c6f0ac4d65a725de03add71"
@@ -504,7 +504,7 @@
      "dest": "loras/marigold_v2_normals.safetensors",
      "gated": false,
      "license": "Apache-2.0",
-     "path": "loras/marigold_v2_normals",
+     "path": "loras/marigold_v2_normals.safetensors",
      "repo": "Comfy-Org/marigold-v2-0",
      "revision": "c72066eab6d5d3b8d862a29a67b6d8cdc4d63941",
      "sha256": "94a96e203f47797b23a21c6fe0bf169db178342698871f6a95d944537a680135"
@@ -524,7 +524,7 @@
      "dest": "diffusion_models/ming_image_0.2_design_int8_convrot.safetensors",
      "gated": false,
      "license": "MIT",
-     "path": "diffusion_models/ming_image_0.2_design_int8_convrot",
+     "path": "diffusion_models/ming_image_0.2_design_int8_convrot.safetensors",
      "repo": "Comfy-Org/Ming-Image",
      "revision": "6d403d8d73dcad7de33d60c856ceeb1e6a90e591",
      "sha256": "40732a86d99e47df8decc99acdee45ee42fd5d7ea6d3c70d5b6d40ec999a55a1"
@@ -534,7 +534,7 @@
      "dest": "text_encoders/ming_image_0.2_ling_mini_2.0_int8_convrot.safetensors",
      "gated": false,
      "license": "MIT",
-     "path": "text_encoders/ming_image_0.2_ling_mini_2.0_int8_convrot",
+     "path": "text_encoders/ming_image_0.2_ling_mini_2.0_int8_convrot.safetensors",
      "repo": "Comfy-Org/Ming-Image",
      "revision": "6d403d8d73dcad7de33d60c856ceeb1e6a90e591",
      "sha256": "ea4403f8b20a46585273e277ea3ce505e0b96469e0b6ff3e9884654691fd9310"
@@ -544,7 +544,7 @@
      "dest": "vae/ming_image_vae_bf16.safetensors",
      "gated": false,
      "license": "MIT",
-     "path": "vae/ming_image_vae_bf16",
+     "path": "vae/ming_image_vae_bf16.safetensors",
      "repo": "Comfy-Org/Ming-Image",
      "revision": "6d403d8d73dcad7de33d60c856ceeb1e6a90e591",
      "sha256": "7f5bed402dc8c77dc2e0ab1929a85d4df433b7cf7b599dfa8c353da98db0b90a"
@@ -564,7 +564,7 @@
      "dest": "text_encoders/qwen3.8_27b_w4a8.safetensors",
      "gated": false,
      "license": "Apache-2.0",
-     "path": "text_encoders/qwen3.8_27b_w4a8",
+     "path": "text_encoders/qwen3.8_27b_w4a8.safetensors",
      "repo": "Comfy-Org/Qwen3.8-27B",
      "revision": "a5cd28c6adbf5e84d2367db27ce7ca8ba136b003",
      "sha256": "9b992a8f6142e6bad602ecc7bab1a56580483c2651824dd0ae64c346e08f60a5"
@@ -586,7 +586,7 @@
      "dest": "diffusion_models/ming-3.0-tts-0.5b_bf16.safetensors",
      "gated": false,
      "license": "MIT",
-     "path": "diffusion_models/ming-3.0-tts-0.5b_bf16",
+     "path": "diffusion_models/ming-3.0-tts-0.5b_bf16.safetensors",
      "repo": "nynxz/Ming-3.0",
      "revision": "133833533bda5d5ed5c41edfaac3d0cc0b5d1602",
      "sha256": "2d2f505f4c8832ccdef159613fc2c209b867d480ccbdf05bcbdb98de05d0ab4d"
@@ -608,7 +608,7 @@
      "dest": "diffusion_models/ming-3.0-tts-tiny_int8_convrot.safetensors",
      "gated": false,
      "license": "MIT",
-     "path": "diffusion_models/ming-3.0-tts-tiny_int8_convrot",
+     "path": "diffusion_models/ming-3.0-tts-tiny_int8_convrot.safetensors",
      "repo": "nynxz/Ming-3.0",
      "revision": "133833533bda5d5ed5c41edfaac3d0cc0b5d1602",
      "sha256": "421ead46aa8014a46217c05651c5b0869b1a91aa42e3d3bf1fe52dbf74088ace"
@@ -628,7 +628,7 @@
      "dest": "vae/ming-3.0_audio_vae.safetensors",
      "gated": false,
      "license": "MIT",
-     "path": "vae/ming-3.0_audio_vae",
+     "path": "vae/ming-3.0_audio_vae.safetensors",
      "repo": "nynxz/Ming-3.0",
      "revision": "133833533bda5d5ed5c41edfaac3d0cc0b5d1602",
      "sha256": "519b5d61055ad9453373fa89e12c20ed959d6c1df2d549c25c31b39ff4653e78"
@@ -648,7 +648,7 @@
      "dest": "diffusion_models/minimax_music3_dit_fp16.safetensors",
      "gated": false,
      "license": "MiniMax-Music3 Community (<=$20M)",
-     "path": "diffusion_models/minimax_music3_dit_fp16",
+     "path": "diffusion_models/minimax_music3_dit_fp16.safetensors",
      "repo": "Comfy-Org/MiniMax-Music-3",
      "revision": "9e364ccd290a401561091fb441ed19cd7de92550",
      "sha256": "45494a2b6b69af115902ff28eaf54118d19067aa54da01000f3e3efce7ba0e34"
@@ -658,7 +658,7 @@
      "dest": "text_encoders/minimax_music3_text_encoder_pruned_int8_convrot.safetensors",
      "gated": false,
      "license": "MiniMax-Music3 Community (<=$20M)",
-     "path": "text_encoders/minimax_music3_text_encoder_pruned_int8_convrot",
+     "path": "text_encoders/minimax_music3_text_encoder_pruned_int8_convrot.safetensors",
      "repo": "Comfy-Org/MiniMax-Music-3",
      "revision": "9e364ccd290a401561091fb441ed19cd7de92550",
      "sha256": "010b7416d2336a08c711bc22ee65849c9623069ddb7d89bec011a75699e52014"
@@ -668,7 +668,7 @@
      "dest": "vae/minimax_music3_dav.safetensors",
      "gated": false,
      "license": "MiniMax-Music3 Community (<=$20M)",
-     "path": "vae/minimax_music3_dav",
+     "path": "vae/minimax_music3_dav.safetensors",
      "repo": "Comfy-Org/MiniMax-Music-3",
      "revision": "9e364ccd290a401561091fb441ed19cd7de92550",
      "sha256": "2a32155b769be01445fcc2a8663b910fc9e1751e18dc1c3ec528064512d9ef0c"
@@ -688,7 +688,7 @@
      "dest": "diffusion_models/pixal3d_int8_convrot.safetensors",
      "gated": false,
      "license": "MIT",
-     "path": "diffusion_models/pixal3d_int8_convrot",
+     "path": "diffusion_models/pixal3d_int8_convrot.safetensors",
      "repo": "Comfy-Org/Pixal3D",
      "revision": "18e1dedea2294d98e81a74897e6e760fb268ac07",
      "sha256": "4621eac3b715484f79303c7152af641fe0b2b14f4d0e3d394fd6922d00f955ec"
@@ -698,7 +698,7 @@
      "dest": "diffusion_models/pixal3d_multiview_int8_convrot.safetensors",
      "gated": false,
      "license": "MIT",
-     "path": "diffusion_models/pixal3d_multiview_int8_convrot",
+     "path": "diffusion_models/pixal3d_multiview_int8_convrot.safetensors",
      "repo": "Comfy-Org/Pixal3D",
      "revision": "18e1dedea2294d98e81a74897e6e760fb268ac07",
      "sha256": "6b1eb3328930d921d3b57508d9c46cceec1c174dcedeebc14f176ab67d49f477"
@@ -708,7 +708,7 @@
      "dest": "clip_vision/dino_v3_L_naf_fp32.safetensors",
      "gated": false,
      "license": "DINOv3 + Apache-2.0",
-     "path": "clip_vision/dino_v3_L_naf_fp32",
+     "path": "clip_vision/dino_v3_L_naf_fp32.safetensors",
      "repo": "Comfy-Org/Pixal3D",
      "revision": "18e1dedea2294d98e81a74897e6e760fb268ac07",
      "sha256": "4ad2ec4e0879a5b5b04cd97325cc37da954a7b6edca5170b86510f17f2b2290f"
@@ -730,7 +730,7 @@
      "dest": "diffusion_models/qwen_image_edit_2511_int8_convrot.safetensors",
      "gated": false,
      "license": "Apache-2.0",
-     "path": "split_files/diffusion_models/qwen_image_edit_2511_int8_convrot",
+     "path": "split_files/diffusion_models/qwen_image_edit_2511_int8_convrot.safetensors",
      "repo": "Comfy-Org/Qwen-Image-Edit",
      "revision": "f68ace85e60b4a02a323e394253731947657b7d2",
      "sha256": "11b5af5ac601821d73930c84846c9a158e67177356daf927ce1c8d10f3963829"
@@ -740,7 +740,7 @@
      "dest": "text_encoders/qwen_2.5_vl_7b_fp8_scaled.safetensors",
      "gated": false,
      "license": "Apache-2.0",
-     "path": "split_files/text_encoders/qwen_2.5_vl_7b_fp8_scaled",
+     "path": "split_files/text_encoders/qwen_2.5_vl_7b_fp8_scaled.safetensors",
      "repo": "Comfy-Org/Qwen-Image",
      "revision": "1f12b17be14c89b026c51a91d67c32f84bb047bc",
      "sha256": "cb5636d852a0ea6a9075ab1bef496c0db7aef13c02350571e388aea959c5c0b4"
@@ -750,7 +750,7 @@
      "dest": "vae/qwen_image_vae.safetensors",
      "gated": false,
      "license": "Apache-2.0",
-     "path": "split_files/vae/qwen_image_vae",
+     "path": "split_files/vae/qwen_image_vae.safetensors",
      "repo": "Comfy-Org/Qwen-Image",
      "revision": "1f12b17be14c89b026c51a91d67c32f84bb047bc",
      "sha256": "a70580f0213e67967ee9c95f05bb400e8fb08307e017a924bf3441223e023d1f"
@@ -760,7 +760,7 @@
      "dest": "loras/Qwen-Image-Edit-2511-Lightning-4steps-V1.0-bf16.safetensors",
      "gated": false,
      "license": "Apache-2.0",
-     "path": "Qwen-Image-Edit-2511-Lightning-4steps-V1.0-bf16",
+     "path": "Qwen-Image-Edit-2511-Lightning-4steps-V1.0-bf16.safetensors",
      "repo": "lightx2v/Qwen-Image-Edit-2511-Lightning",
      "revision": "107d238d68b8387e32843d0b4a2e24ceb0d3ad86",
      "sha256": "22226e8d05d354bb356627d428809f5afd7819399b077238a2b70a82883a904f"
@@ -782,7 +782,7 @@
      "dest": "loras/qwen-image-edit-2511-multiple-angles-lora.safetensors",
      "gated": false,
      "license": "Apache-2.0",
-     "path": "qwen-image-edit-2511-multiple-angles-lora",
+     "path": "qwen-image-edit-2511-multiple-angles-lora.safetensors",
      "repo": "fal/Qwen-Image-Edit-2511-Multiple-Angles-LoRA",
      "revision": "e3066224ab74263f4a5b6179cd1a3b0a15577e44",
      "sha256": "42426ded4e25fd22879d9e198b857556445ef4ca56e8da3246d0345155bb6765"
@@ -802,7 +802,7 @@
      "dest": "diffusion_models/relayvsr_x2_lightx2v_int8_convrot.safetensors",
      "gated": false,
      "license": "Apache-2.0",
-     "path": "diffusion_models/relayvsr_x2_lightx2v_int8_convrot",
+     "path": "diffusion_models/relayvsr_x2_lightx2v_int8_convrot.safetensors",
      "repo": "Comfy-Org/RelayVSR",
      "revision": "202c35eb0a5bb64b7017d5a09ea9acea87b7a081",
      "sha256": "240e75e0c17cf2845d559b25254a230ff7458f81449d7a8c5e7e3fb8275c7b3c"
@@ -812,7 +812,7 @@
      "dest": "vae/relayvsr_flash_vae_x2_fp32.safetensors",
      "gated": false,
      "license": "Apache-2.0",
-     "path": "vae/relayvsr_flash_vae_x2_fp32",
+     "path": "vae/relayvsr_flash_vae_x2_fp32.safetensors",
      "repo": "Comfy-Org/RelayVSR",
      "revision": "202c35eb0a5bb64b7017d5a09ea9acea87b7a081",
      "sha256": "b5bb0339acb5b52545911ea29a51b4c5b805776a779222b5a14591571f42e21c"
@@ -832,7 +832,7 @@
      "dest": "frame_interpolation/rife_v4.26.safetensors",
      "gated": false,
      "license": "MIT",
-     "path": "frame_interpolation/rife_v4.26",
+     "path": "frame_interpolation/rife_v4.26.safetensors",
      "repo": "Comfy-Org/Frame-Interpolation",
      "revision": "aa7009be4d1471ea0bac91d6fe4d7e4b637cbbfc",
      "sha256": "151874592c877740e5db11522f4514df569eeafb0a0fcb2696f16e9e8d317c94"
@@ -852,7 +852,7 @@
      "dest": "checkpoints/sam3.1_multiplex_fp16.safetensors",
      "gated": false,
      "license": "SAM License",
-     "path": "checkpoints/sam3.1_multiplex_fp16",
+     "path": "checkpoints/sam3.1_multiplex_fp16.safetensors",
      "repo": "Comfy-Org/sam3.1",
      "revision": "7bb8374780a725b4353ed31f3a9395c9742b5621",
      "sha256": "9ba99c92703c2e8b4f47de2d34a539bb8e18923049e238b780d70dbe6368eb03"
@@ -874,7 +874,7 @@
      "dest": "diffusion_models/seedvr2_3b_int8_convrot.safetensors",
      "gated": false,
      "license": "Apache-2.0",
-     "path": "diffusion_models/seedvr2_3b_int8_convrot",
+     "path": "diffusion_models/seedvr2_3b_int8_convrot.safetensors",
      "repo": "Comfy-Org/SeedVR2",
      "revision": "a31b4bb015e3c4c5e0f518cfbe071c808e3929ce",
      "sha256": "c3dec8bcc5916843a8a858572970597462e1f2dc598d6dfd818f6cd40f53a157"
@@ -896,7 +896,7 @@
      "dest": "diffusion_models/seedvr2_7b_int8_convrot.safetensors",
      "gated": false,
      "license": "Apache-2.0",
-     "path": "diffusion_models/seedvr2_7b_int8_convrot",
+     "path": "diffusion_models/seedvr2_7b_int8_convrot.safetensors",
      "repo": "Comfy-Org/SeedVR2",
      "revision": "a31b4bb015e3c4c5e0f518cfbe071c808e3929ce",
      "sha256": "5aa0d25fc9d35e449b659d0c9a5dcb22e2a4fa04032101b95a39da42b32c1be6"
@@ -916,7 +916,7 @@
      "dest": "vae/seedvr2_ema_vae_fp16.safetensors",
      "gated": false,
      "license": "Apache-2.0",
-     "path": "vae/seedvr2_ema_vae_fp16",
+     "path": "vae/seedvr2_ema_vae_fp16.safetensors",
      "repo": "Comfy-Org/SeedVR2",
      "revision": "a31b4bb015e3c4c5e0f518cfbe071c808e3929ce",
      "sha256": "20678548f420d98d26f11442d3528f8b8c94e57ee046ef93dbb7633da8612ca1"
@@ -936,7 +936,7 @@
      "dest": "checkpoints/skintokens_bf16.safetensors",
      "gated": false,
      "license": "MIT",
-     "path": "checkpoints/skintokens_bf16",
+     "path": "checkpoints/skintokens_bf16.safetensors",
      "repo": "Aero-Ex/ComfyUI-SkinToken",
      "revision": "7dc9fa35c5255f485b3681e837d8dac827709cda",
      "sha256": "64b3b657bc690dfa5677a035ad730519e553b2eb0e631dbe93f69dac547686ee"
@@ -956,7 +956,7 @@
      "dest": "checkpoints/stable_audio_3_medium.safetensors",
      "gated": false,
      "license": "Stability Community (<$1M)",
-     "path": "checkpoints/stable_audio_3_medium",
+     "path": "checkpoints/stable_audio_3_medium.safetensors",
      "repo": "Comfy-Org/stable-audio-3",
      "revision": "75aad8836271cb5a5123fb58304fae5d3bb4b0f9",
      "sha256": "48d9c65e290e7bcd5194e0633bfc2424a59ee9683f5c2d58762d997b7d8ce0b5"
@@ -966,7 +966,7 @@
      "dest": "text_encoders/t5gemma_b_b_ul2.safetensors",
      "gated": false,
      "license": "Gemma Terms",
-     "path": "text_encoders/t5gemma_b_b_ul2",
+     "path": "text_encoders/t5gemma_b_b_ul2.safetensors",
      "repo": "Comfy-Org/stable-audio-3",
      "revision": "75aad8836271cb5a5123fb58304fae5d3bb4b0f9",
      "sha256": "1e1eba25be8872edb0d3c6335c6658fd6388e7b14b60da6e454e404cfcd8150e"
@@ -976,7 +976,7 @@
      "dest": "text_encoders/qwen3.5_2b_bf16.safetensors",
      "gated": false,
      "license": "Apache-2.0",
-     "path": "text_encoders/qwen3.5_2b_bf16",
+     "path": "text_encoders/qwen3.5_2b_bf16.safetensors",
      "repo": "Comfy-Org/Qwen3.5",
      "revision": "a3f61d217d07c6936174625ce5d06e6079e9393e",
      "sha256": "aa33250c4fc64891ddfaba3a314fd9542ea371843c387178b425fbcc5ed680b1"
@@ -998,7 +998,7 @@
      "dest": "loras/comfy_tatami_basecolor.safetensors",
      "gated": false,
      "license": "Apache-2.0",
-     "path": "loras/comfy_tatami_basecolor",
+     "path": "loras/comfy_tatami_basecolor.safetensors",
      "repo": "Comfy-Org/Comfy-Tatami",
      "revision": "a32e5585734d3a035c158358dc3cf526247edd4b",
      "sha256": "fb97e312b490a2e073da00caaa06e5d188870d07ca9525c8b793ffd75b84696b"
@@ -1008,7 +1008,7 @@
      "dest": "loras/comfy_tatami_normal.safetensors",
      "gated": false,
      "license": "Apache-2.0",
-     "path": "loras/comfy_tatami_normal",
+     "path": "loras/comfy_tatami_normal.safetensors",
      "repo": "Comfy-Org/Comfy-Tatami",
      "revision": "a32e5585734d3a035c158358dc3cf526247edd4b",
      "sha256": "abf70eb210157341aa0fb68da64f84e589fa51c8a7b2e23bab519998f5e60a67"
@@ -1018,7 +1018,7 @@
      "dest": "loras/comfy_tatami_height.safetensors",
      "gated": false,
      "license": "Apache-2.0",
-     "path": "loras/comfy_tatami_height",
+     "path": "loras/comfy_tatami_height.safetensors",
      "repo": "Comfy-Org/Comfy-Tatami",
      "revision": "a32e5585734d3a035c158358dc3cf526247edd4b",
      "sha256": "f609663cd0172cd1a3afdaa8298edde8880d8eaad81603a9cf468bc917a3005d"
@@ -1028,7 +1028,7 @@
      "dest": "loras/comfy_tatami_roughness.safetensors",
      "gated": false,
      "license": "Apache-2.0",
-     "path": "loras/comfy_tatami_roughness",
+     "path": "loras/comfy_tatami_roughness.safetensors",
      "repo": "Comfy-Org/Comfy-Tatami",
      "revision": "a32e5585734d3a035c158358dc3cf526247edd4b",
      "sha256": "f77284ce4e47e8c75f8514667d76ff1974cde3435673188e3930834587c0beaa"
@@ -1038,7 +1038,7 @@
      "dest": "loras/comfy_tatami_ao.safetensors",
      "gated": false,
      "license": "Apache-2.0",
-     "path": "loras/comfy_tatami_ao",
+     "path": "loras/comfy_tatami_ao.safetensors",
      "repo": "Comfy-Org/Comfy-Tatami",
      "revision": "a32e5585734d3a035c158358dc3cf526247edd4b",
      "sha256": "42da1fdc5b1a8532a60c9558a0e2276f78362e2576257588ea64e30f27b98b5c"
@@ -1048,7 +1048,7 @@
      "dest": "embeddings/marigold_v2_albedo_conditioning.safetensors",
      "gated": false,
      "license": "Apache-2.0",
-     "path": "embeddings/marigold_v2_albedo_conditioning",
+     "path": "embeddings/marigold_v2_albedo_conditioning.safetensors",
      "repo": "Comfy-Org/Comfy-Tatami",
      "revision": "a32e5585734d3a035c158358dc3cf526247edd4b",
      "sha256": "f3d70cc7d4d37743e3f4da197b97a2d2847a8a172a50f86112642ecfa99834fd"
@@ -1058,7 +1058,7 @@
      "dest": "embeddings/marigold_v2_depth_conditioning.safetensors",
      "gated": false,
      "license": "Apache-2.0",
-     "path": "embeddings/marigold_v2_depth_conditioning",
+     "path": "embeddings/marigold_v2_depth_conditioning.safetensors",
      "repo": "Comfy-Org/Comfy-Tatami",
      "revision": "a32e5585734d3a035c158358dc3cf526247edd4b",
      "sha256": "9f5c00a2df993136c541cdbc37bcfb81ab1ba81adaec25bfb9cbfff81edd7c9c"
@@ -1068,7 +1068,7 @@
      "dest": "vae/marigold_v2_albedo_vae.safetensors",
      "gated": false,
      "license": "Apache-2.0",
-     "path": "vae/marigold_v2_albedo_vae",
+     "path": "vae/marigold_v2_albedo_vae.safetensors",
      "repo": "Comfy-Org/Comfy-Tatami",
      "revision": "a32e5585734d3a035c158358dc3cf526247edd4b",
      "sha256": "91524d3ecafcbb25ceea3d7a76b09581eb27664fb1ba09996db3da2b1f91563f"
@@ -1078,7 +1078,7 @@
      "dest": "vae/marigold_v2_depth_log_stage2_vae.safetensors",
      "gated": false,
      "license": "Apache-2.0",
-     "path": "vae/marigold_v2_depth_log_stage2_vae",
+     "path": "vae/marigold_v2_depth_log_stage2_vae.safetensors",
      "repo": "Comfy-Org/Comfy-Tatami",
      "revision": "a32e5585734d3a035c158358dc3cf526247edd4b",
      "sha256": "0c1a95f7410678a93b59ba42b3a069f50b54ff9f6e35525699eb8fcd63ce332c"
@@ -1098,7 +1098,7 @@
      "dest": "diffusion_models/triposplat_fp16.safetensors",
      "gated": false,
      "license": "MIT",
-     "path": "diffusion_models/triposplat_fp16",
+     "path": "diffusion_models/triposplat_fp16.safetensors",
      "repo": "VAST-AI/TripoSplat",
      "revision": "56a96e603204ec410c4da60c13ea4fa09a2169a9",
      "sha256": "c870b97ac1d6bc9177608a5ec625e19ef9f3c5019aa68f64b0fb7803abcd6d20"
@@ -1108,7 +1108,7 @@
      "dest": "vae/triposplat_vae_decoder_fp16.safetensors",
      "gated": false,
      "license": "MIT",
-     "path": "vae/triposplat_vae_decoder_fp16",
+     "path": "vae/triposplat_vae_decoder_fp16.safetensors",
      "repo": "VAST-AI/TripoSplat",
      "revision": "56a96e603204ec410c4da60c13ea4fa09a2169a9",
      "sha256": "ed0d0c3d43b599e326845d0ec70f3cf77be9a55e2d97627ac3b34d2830763cc8"
@@ -1118,7 +1118,7 @@
      "dest": "clip_vision/dino_v3_vit_h.safetensors",
      "gated": false,
      "license": "DINOv3",
-     "path": "clip_vision/dino_v3_vit_h",
+     "path": "clip_vision/dino_v3_vit_h.safetensors",
      "repo": "VAST-AI/TripoSplat",
      "revision": "56a96e603204ec410c4da60c13ea4fa09a2169a9",
      "sha256": "a29ef35101a16966972a0d50732a6f3a608ff7cfffb2afa9bbe9007cb842cc53"
@@ -1140,7 +1140,7 @@
      "dest": "diffusion_models/void_pass1.safetensors",
      "gated": false,
      "license": "Apache-2.0",
-     "path": "diffusion_models/void_pass1",
+     "path": "diffusion_models/void_pass1.safetensors",
      "repo": "Comfy-Org/void-model",
      "revision": "f9c9e565920002478ab9477f4c99c29c52d16db3",
      "sha256": "f3fff936d57008c39054e37ae0db6a3fd3f48ccaf1291a186e28d8760d68e6f3"
@@ -1150,7 +1150,7 @@
      "dest": "diffusion_models/void_pass2.safetensors",
      "gated": false,
      "license": "Apache-2.0",
-     "path": "diffusion_models/void_pass2",
+     "path": "diffusion_models/void_pass2.safetensors",
      "repo": "Comfy-Org/void-model",
      "revision": "f9c9e565920002478ab9477f4c99c29c52d16db3",
      "sha256": "884d96ae3be9e2c899f15446aee69260f56e21496c1005400fc6676701e67704"
@@ -1160,7 +1160,7 @@
      "dest": "vae/cogvideox_vae.safetensors",
      "gated": false,
      "license": "Apache-2.0",
-     "path": "vae/cogvideox_vae",
+     "path": "vae/cogvideox_vae.safetensors",
      "repo": "Comfy-Org/void-model",
      "revision": "f9c9e565920002478ab9477f4c99c29c52d16db3",
      "sha256": "bd47d57ad948ff80da0af0cb2e4dcdef65073aba59bccfd383ada9a7d1c02024"
@@ -1170,7 +1170,7 @@
      "dest": "optical_flow/raft_large_C_T_SKHT_V2-ff5fadd5.safetensors",
      "gated": false,
      "license": "BSD-3-Clause",
-     "path": "optical_flow/raft_large_C_T_SKHT_V2-ff5fadd5",
+     "path": "optical_flow/raft_large_C_T_SKHT_V2-ff5fadd5.safetensors",
      "repo": "Comfy-Org/void-model",
      "revision": "f9c9e565920002478ab9477f4c99c29c52d16db3",
      "sha256": "aac3561dbbb49a30853bc7d9bb1bf39ce59cc260f670911d43c900ba27a4a8bb"
@@ -1180,7 +1180,7 @@
      "dest": "text_encoders/t5xxl_fp16.safetensors",
      "gated": false,
      "license": "Apache-2.0",
-     "path": "t5xxl_fp16",
+     "path": "t5xxl_fp16.safetensors",
      "repo": "comfyanonymous/flux_text_encoders",
      "revision": "6af2a98e3f615bdfa612fbd85da93d1ed5f69ef5",
      "sha256": "6e480b09fae049a72d2a8c5fbccb8d3e92febeb233bbe9dfe7256958a9167635"
@@ -1200,7 +1200,7 @@
      "dest": "diffusion_models/wan_animate_2_distill_int8_convrot.safetensors",
      "gated": false,
      "license": "Apache-2.0",
-     "path": "diffusion_models/wan_animate_2_distill_int8_convrot",
+     "path": "diffusion_models/wan_animate_2_distill_int8_convrot.safetensors",
      "repo": "Comfy-Org/Wan-Animate-2",
      "revision": "e7181fe1896b7f2ce34120d1a3663413548240d7",
      "sha256": "d2e566ecac3f164cb1a6b63dc7d868d6678c9affa49fbceb3abe4f9458f89c8a"
@@ -1222,7 +1222,7 @@
      "dest": "diffusion_models/wan2.2_fun_control_high_noise_14B_fp8_scaled.safetensors",
      "gated": false,
      "license": "Apache-2.0",
-     "path": "split_files/diffusion_models/wan2.2_fun_control_high_noise_14B_fp8_scaled",
+     "path": "split_files/diffusion_models/wan2.2_fun_control_high_noise_14B_fp8_scaled.safetensors",
      "repo": "Comfy-Org/Wan-2.2",
      "revision": "5df3a4a3ed0628002308022198249dbbbd045d09",
      "sha256": "aa2f6b6f4cfc8a75a273a075db31730530f93320a996b153b8825205c3a3c498"
@@ -1232,7 +1232,7 @@
      "dest": "diffusion_models/wan2.2_fun_control_low_noise_14B_fp8_scaled.safetensors",
      "gated": false,
      "license": "Apache-2.0",
-     "path": "split_files/diffusion_models/wan2.2_fun_control_low_noise_14B_fp8_scaled",
+     "path": "split_files/diffusion_models/wan2.2_fun_control_low_noise_14B_fp8_scaled.safetensors",
      "repo": "Comfy-Org/Wan-2.2",
      "revision": "5df3a4a3ed0628002308022198249dbbbd045d09",
      "sha256": "0f83c7b1cd6d509ff3504a8f604ca9d9876a8b1ed04f6e05095c4a7ccb9009cd"
@@ -1256,7 +1256,7 @@
      "dest": "diffusion_models/wan2.2_fun_inpaint_high_noise_14B_fp8_scaled.safetensors",
      "gated": false,
      "license": "Apache-2.0",
-     "path": "split_files/diffusion_models/wan2.2_fun_inpaint_high_noise_14B_fp8_scaled",
+     "path": "split_files/diffusion_models/wan2.2_fun_inpaint_high_noise_14B_fp8_scaled.safetensors",
      "repo": "Comfy-Org/Wan-2.2",
      "revision": "5df3a4a3ed0628002308022198249dbbbd045d09",
      "sha256": "6106c137d8a921bc17d579c3e9deaa4fc4fadbc77fbe733f43ff19bb33ec3995"
@@ -1266,7 +1266,7 @@
      "dest": "diffusion_models/wan2.2_fun_inpaint_low_noise_14B_fp8_scaled.safetensors",
      "gated": false,
      "license": "Apache-2.0",
-     "path": "split_files/diffusion_models/wan2.2_fun_inpaint_low_noise_14B_fp8_scaled",
+     "path": "split_files/diffusion_models/wan2.2_fun_inpaint_low_noise_14B_fp8_scaled.safetensors",
      "repo": "Comfy-Org/Wan-2.2",
      "revision": "5df3a4a3ed0628002308022198249dbbbd045d09",
      "sha256": "a3981f3e0f79c59fb3cffe1240ee34656bbc57e599101fac2b7140461037ab9c"
@@ -1290,7 +1290,7 @@
      "dest": "diffusion_models/wan2.2_fun_vace_high_noise_14B_fp8_scaled.safetensors",
      "gated": false,
      "license": "Apache-2.0",
-     "path": "split_files/diffusion_models/wan2.2_fun_vace_high_noise_14B_fp8_scaled",
+     "path": "split_files/diffusion_models/wan2.2_fun_vace_high_noise_14B_fp8_scaled.safetensors",
      "repo": "Comfy-Org/Wan-2.2",
      "revision": "5df3a4a3ed0628002308022198249dbbbd045d09",
      "sha256": "23130f30207f6c8697a5bead113ddc9904cfbb5e8fa51a550df3cee4d21fb54c"
@@ -1300,7 +1300,7 @@
      "dest": "diffusion_models/wan2.2_fun_vace_low_noise_14B_fp8_scaled.safetensors",
      "gated": false,
      "license": "Apache-2.0",
-     "path": "split_files/diffusion_models/wan2.2_fun_vace_low_noise_14B_fp8_scaled",
+     "path": "split_files/diffusion_models/wan2.2_fun_vace_low_noise_14B_fp8_scaled.safetensors",
      "repo": "Comfy-Org/Wan-2.2",
      "revision": "5df3a4a3ed0628002308022198249dbbbd045d09",
      "sha256": "ca55a5cc543e28576edbd2079f8c1de05f71cd9e85bf96fab635f55663dbcb69"
@@ -1310,7 +1310,7 @@
      "dest": "loras/wan2.2_t2v_lightx2v_4steps_lora_v1.1_high_noise.safetensors",
      "gated": false,
      "license": "Apache-2.0",
-     "path": "split_files/loras/wan2.2_t2v_lightx2v_4steps_lora_v1.1_high_noise",
+     "path": "split_files/loras/wan2.2_t2v_lightx2v_4steps_lora_v1.1_high_noise.safetensors",
      "repo": "Comfy-Org/Wan-2.2",
      "revision": "5df3a4a3ed0628002308022198249dbbbd045d09",
      "sha256": "698321cb86bd30c4af06c9b84e656a1048c8cb54e06d50694536fb5de37fde41"
@@ -1320,7 +1320,7 @@
      "dest": "loras/wan2.2_t2v_lightx2v_4steps_lora_v1.1_low_noise.safetensors",
      "gated": false,
      "license": "Apache-2.0",
-     "path": "split_files/loras/wan2.2_t2v_lightx2v_4steps_lora_v1.1_low_noise",
+     "path": "split_files/loras/wan2.2_t2v_lightx2v_4steps_lora_v1.1_low_noise.safetensors",
      "repo": "Comfy-Org/Wan-2.2",
      "revision": "5df3a4a3ed0628002308022198249dbbbd045d09",
      "sha256": "ec95216e614b3c132c11bfb387b11feedf62163150ccc9068bca8a189771e75a"
@@ -1344,7 +1344,7 @@
      "dest": "diffusion_models/wan2.2_i2v_high_noise_14B_fp8_scaled.safetensors",
      "gated": false,
      "license": "Apache-2.0",
-     "path": "split_files/diffusion_models/wan2.2_i2v_high_noise_14B_fp8_scaled",
+     "path": "split_files/diffusion_models/wan2.2_i2v_high_noise_14B_fp8_scaled.safetensors",
      "repo": "Comfy-Org/Wan-2.2",
      "revision": "5df3a4a3ed0628002308022198249dbbbd045d09",
      "sha256": "6122e79d55e0f235698d11d657f3b196c5273c830da00b2b013c5a048d5e6a42"
@@ -1354,7 +1354,7 @@
      "dest": "diffusion_models/wan2.2_i2v_low_noise_14B_fp8_scaled.safetensors",
      "gated": false,
      "license": "Apache-2.0",
-     "path": "split_files/diffusion_models/wan2.2_i2v_low_noise_14B_fp8_scaled",
+     "path": "split_files/diffusion_models/wan2.2_i2v_low_noise_14B_fp8_scaled.safetensors",
      "repo": "Comfy-Org/Wan-2.2",
      "revision": "5df3a4a3ed0628002308022198249dbbbd045d09",
      "sha256": "5471a457b6ac404202a5fbe6c11595a3d5641fc766b00f38763f72303fffc21e"
@@ -1378,7 +1378,7 @@
      "dest": "loras/wan2.2_i2v_lightx2v_4steps_lora_v1_high_noise.safetensors",
      "gated": false,
      "license": "Apache-2.0",
-     "path": "split_files/loras/wan2.2_i2v_lightx2v_4steps_lora_v1_high_noise",
+     "path": "split_files/loras/wan2.2_i2v_lightx2v_4steps_lora_v1_high_noise.safetensors",
      "repo": "Comfy-Org/Wan-2.2",
      "revision": "5df3a4a3ed0628002308022198249dbbbd045d09",
      "sha256": "d176c808d6fc461999b68e321efcb7501b20b8c3797523ed0df14f7d1deff11e"
@@ -1388,7 +1388,7 @@
      "dest": "loras/wan2.2_i2v_lightx2v_4steps_lora_v1_low_noise.safetensors",
      "gated": false,
      "license": "Apache-2.0",
-     "path": "split_files/loras/wan2.2_i2v_lightx2v_4steps_lora_v1_low_noise",
+     "path": "split_files/loras/wan2.2_i2v_lightx2v_4steps_lora_v1_low_noise.safetensors",
      "repo": "Comfy-Org/Wan-2.2",
      "revision": "5df3a4a3ed0628002308022198249dbbbd045d09",
      "sha256": "024f21de095bc8fad9809ded3e9e49a2e170dcf27075da8145ba7d60d8aab7f9"
@@ -1412,7 +1412,7 @@
      "dest": "diffusion_models/wan2.2_s2v_14B_fp8_scaled.safetensors",
      "gated": false,
      "license": "Apache-2.0",
-     "path": "split_files/diffusion_models/wan2.2_s2v_14B_fp8_scaled",
+     "path": "split_files/diffusion_models/wan2.2_s2v_14B_fp8_scaled.safetensors",
      "repo": "Comfy-Org/Wan-2.2",
      "revision": "5df3a4a3ed0628002308022198249dbbbd045d09",
      "sha256": "140e75af5534ac3d91e710d9df756f7032addd64b341ba2c1c70e3e6da9aa216"
@@ -1422,7 +1422,7 @@
      "dest": "audio_encoders/wav2vec2_large_english_fp16.safetensors",
      "gated": false,
      "license": "Apache-2.0",
-     "path": "split_files/audio_encoders/wav2vec2_large_english_fp16",
+     "path": "split_files/audio_encoders/wav2vec2_large_english_fp16.safetensors",
      "repo": "Comfy-Org/Wan-2.2",
      "revision": "5df3a4a3ed0628002308022198249dbbbd045d09",
      "sha256": "f0017a43ea57ef6b3d4866be607844bbd8cada6d30966f7d70044ed0d63d3f9e"
@@ -1444,7 +1444,7 @@
      "dest": "vae/wan_2.1_vae.safetensors",
      "gated": false,
      "license": "Apache-2.0",
-     "path": "split_files/vae/wan_2.1_vae",
+     "path": "split_files/vae/wan_2.1_vae.safetensors",
      "repo": "Comfy-Org/Wan-2.1",
      "revision": "ddc3310a3aea914622253a6ef0f14b114ef62f3d",
      "sha256": "2fc39d31359a4b0a64f55876d8ff7fa8d780956ae2cb13463b0223e15148976b"
@@ -1454,7 +1454,7 @@
      "dest": "clip_vision/clip_vision_h.safetensors",
      "gated": false,
      "license": "Apache-2.0",
-     "path": "split_files/clip_vision/clip_vision_h",
+     "path": "split_files/clip_vision/clip_vision_h.safetensors",
      "repo": "Comfy-Org/Wan-2.1",
      "revision": "ddc3310a3aea914622253a6ef0f14b114ef62f3d",
      "sha256": "64a7ef761bfccbadbaa3da77366aac4185a6c58fa5de5f589b42a65bcc21f161"
@@ -1476,7 +1476,7 @@
      "dest": "diffusion_models/wan2.1_vace_1.3B_fp16.safetensors",
      "gated": false,
      "license": "Apache-2.0",
-     "path": "split_files/diffusion_models/wan2.1_vace_1.3B_fp16",
+     "path": "split_files/diffusion_models/wan2.1_vace_1.3B_fp16.safetensors",
      "repo": "Comfy-Org/Wan-2.1",
      "revision": "ddc3310a3aea914622253a6ef0f14b114ef62f3d",
      "sha256": "640ccc0577e6a5d4bb15cd91b11b699ef914fc55f126c5a1c544e152130784f2"
@@ -1498,7 +1498,7 @@
      "dest": "text_encoders/wevisone_vl_4b_int8_convrot.safetensors",
      "gated": false,
      "license": "Apache-2.0",
-     "path": "text_encoders/wevisone_vl_4b_int8_convrot",
+     "path": "text_encoders/wevisone_vl_4b_int8_convrot.safetensors",
      "repo": "Comfy-Org/WeVisOne-VL",
      "revision": "135355350443103e34089dd39264fe0651691929",
      "sha256": "4acfe262119243f5cf1bf56e8f3035b2acd6857aef7c00053cc8c5146e8721d9"
