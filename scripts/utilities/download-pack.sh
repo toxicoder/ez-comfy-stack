@@ -194,9 +194,11 @@ pack_link_dest() {
     err "download-pack: missing blob ${src}"
     return 1
   fi
-  if ln_sfn_relative "${src}" "${dest}"; then
-    log "linked ${3}"
+  if ! ln_sfn_relative "${src}" "${dest}"; then
+    err "download-pack: could not link ${3}"
+    return 1
   fi
+  log "linked ${3}"
   return 0
 }
 
@@ -277,8 +279,11 @@ pack_readiness() {
   local missing=0
   rows=("${PACK_ROWS[@]+"${PACK_ROWS[@]}"}")
   for line in "${rows[@]}"; do
-    IFS=$'\t' read -r _pk repo _rev path dest _bytes _sha _gated _lic <<<"${line}"
-    if ! pack_file_present "$(pack_file_path "${repo}" "${path}")"; then
+    IFS=$'\t' read -r _pk repo _rev path dest _bytes sha _gated _lic <<<"${line}"
+    local src
+    src="$(pack_file_path "${repo}" "${path}")"
+    # Presence alone would call a truncated blob ready while run rejects it.
+    if ! pack_file_present "${src}" || ! pack_verify_sha256 "${src}" "${sha}"; then
       missing=$((missing + 1))
     fi
   done
@@ -410,8 +415,16 @@ cmd_pack_cleanup() {
       removed=$((removed + 1))
     fi
     if [[ -f ${src} ]]; then
-      rm -f "${src}"
-      log "removed ${src#"${MODELS_DIR}/"}"
+      # Two packs can name the same repo and path. Drop the blob only once no
+      # surviving link still resolves to it, or the other pack dangles.
+      local survivors
+      survivors="$(find -L "${MODELS_DIR}/comfy" -samefile "${src}" 2>/dev/null | wc -l)"
+      if [[ ${survivors} -gt 0 ]]; then
+        log "kept ${src#"${MODELS_DIR}/"}: ${survivors} link(s) still resolve to it"
+      else
+        rm -f "${src}"
+        log "removed ${src#"${MODELS_DIR}/"}"
+      fi
     fi
   done
   rmdir --parents --ignore-fail-on-non-empty \

@@ -128,7 +128,8 @@ anything you publish for money. Read [Model licenses](licenses.md).
 | LongCat `all` | `video` + `avatar` | opt-in | `bazelisk run //:manage -- download-longcat run --tier all` |
 | `creator` | DreamX-Creator selective payload. Not DreamX-World. Unload LTX first. The full hub repo is ~54 GB - this command does not pull that | ~8 GB selective | `bazelisk run //:manage -- download-dreamx run --tier creator` |
 | `seedvr2-3b` | SeedVR2-3B still polish or post-concat restore. Stop Comfy first if it runs on GPU | ~15 GB | `bazelisk run //:manage -- download-restore run --tier seedvr2-3b` |
-| `seedvr2-3b` (pack) | The same restorer as `download-pack --pack seedvr2-7b`, which is the Comfy-Org INT8 build the lab graphs load | ~8 GB | `bazelisk run //:manage -- download-pack run --pack seedvr2-7b` |
+| `seedvr2-7b` (pack) | The Comfy-Org INT8 restorer the lab graphs load, 7B build. Pulls `seedvr2-vae` with it | ~8 GB | `bazelisk run //:manage -- download-pack run --pack seedvr2-7b` |
+| `seedvr2-3b` (pack) | The same restorer at 3B, the smaller of the two INT8 builds. Also pulls `seedvr2-vae` | ~4 GB | `bazelisk run //:manage -- download-pack run --pack seedvr2-3b` |
 | `enhance` | Qwen3-4B prompt-enhance GGUF. Already in `download-models` | ~3 GB | `bazelisk run //:manage -- download-llm --tier enhance` |
 | `qwen36-35b-a3b` | Occupancy `llm-desk` GGUF. Not part of `download-models` | ~23 GB | `bazelisk run //:manage -- download-llm --tier qwen36-35b-a3b` |
 | `describe` | Qwen2.5-VL-3B caption GGUF + mmproj for Describe image | ~4 GB | `bazelisk run //:manage -- download-llm --tier describe` |

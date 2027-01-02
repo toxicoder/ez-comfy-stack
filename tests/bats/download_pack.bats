@@ -47,11 +47,11 @@ teardown() {
   [[ "${output}" == *"/packs/Comfy-Org__Wan-2.1"* ]]
   run pack_file_path "Comfy-Org/Wan-2.1" "split_files/vae/wan_2.1_vae"
   [[ "${output}" == *"split_files/vae/wan_2.1_vae"* ]]
-  run pack_rows_for --pack wan-shared
-  [ "${status}" -eq 0 ]
-  # dest strips split_files/ and gains the extension the lock records
-  [[ "${output}" == *"vae/wan_2.1_vae.safetensors"* ]]
-  [[ "${output}" != *"split_files/vae/wan_2.1_vae.safetensors"* ]]
+  # dest strips split_files/ and gains the extension the lock records. Check the
+  # dest column alone: the path column legitimately still names split_files/.
+  dests="$(pack_rows_for --pack wan-shared | cut -f5)"
+  [[ "${dests}" == *"vae/wan_2.1_vae.safetensors"* ]]
+  [[ "${dests}" != *"split_files/"* ]]
 }
 
 @test "download-pack fetches dependencies before the pack" {
@@ -70,7 +70,11 @@ teardown() {
   [ "${status}" -ne 0 ]
   [[ "${output}" == *"capped"* ]]
   [[ "${output}" == *"--accept-license"* ]]
+  # ltx-upscaler is capped too, so accepting the root alone is not enough.
   run pack_rows_for --pack ltx-layout --accept-license ltx-layout
+  [ "${status}" -ne 0 ]
+  [[ "${output}" == *"ltx-upscaler"* ]]
+  run pack_rows_for --pack ltx-layout --accept-license ltx-layout --accept-license ltx-upscaler
   [ "${status}" -eq 0 ]
   run pack_rows_for --pack minimax-music3
   [ "${status}" -ne 0 ]

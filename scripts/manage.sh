@@ -1530,8 +1530,17 @@ cmd_download_pack() {
   local limit="${DOWNLOAD_LIMIT:-auto}"
   local verb=""
   local arg
+  local skip=0
+  # Read the subcommand position only. A value such as `--pack run` is not a
+  # subcommand, and wrapping it would put the bandwidth limit on a read.
   for arg in "$@"; do
+    if [[ ${skip} -eq 1 ]]; then
+      skip=0
+      continue
+    fi
     case "${arg}" in
+      --pack | --accept-license) skip=1 ;;
+      --pack=* | --accept-license=*) ;;
       list | status | run | cleanup)
         verb="${arg}"
         break

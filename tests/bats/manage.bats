@@ -504,13 +504,19 @@ FROZEN_MANAGE_VERBS=(
   run cmd_download_pack list
   [ "${status}" -eq 0 ]
   [[ "${output}" == *"rife"* ]]
-  # A read-only subcommand must not pay for the bandwidth wrap.
+  # A read-only subcommand must not pay for the bandwidth wrap. The wrap logs
+  # every line it emits under [download-limit], so its absence is the proof.
   export DOWNLOAD_LIMIT=50
   run cmd_download_pack status --pack rife
   [ "${status}" -eq 0 ]
   [[ "${output}" == *"rife"* ]]
+  [[ "${output}" != *"[download-limit]"* ]]
+  # A value that happens to spell a subcommand is not one, so the wrap stays off.
+  run cmd_download_pack --pack run
+  [[ "${output}" != *"[download-limit]"* ]]
   run cmd_download_pack run --pack rife
   [ "${status}" -eq 0 ]
+  [[ "${output}" == *"[download-limit]"* ]]
   [[ -e "${MODELS_DIR}/comfy/frame_interpolation/rife_v4.26.safetensors" ]]
   tgt="$(readlink "${MODELS_DIR}/comfy/frame_interpolation/rife_v4.26.safetensors" || true)"
   [[ -n ${tgt} && ${tgt} != /* ]]
