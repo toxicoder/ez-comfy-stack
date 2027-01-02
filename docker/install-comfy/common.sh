@@ -333,7 +333,9 @@ link_models() {
 link_all_models() {
   local sub
   for sub in checkpoints diffusion_models text_encoders vae loras clip clip_vision \
-    unet controlnet embeddings upscale_models audio_encoders llm; do
+    unet controlnet embeddings upscale_models audio_encoders llm \
+    latent_upscale_models background_removal geometry_estimation frame_interpolation \
+    optical_flow model_patches ultratex; do
     link_models "${sub}"
   done
   log "model links done"

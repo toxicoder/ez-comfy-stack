@@ -14,6 +14,7 @@ from typing import TYPE_CHECKING, Mapping, Sequence, cast
 if TYPE_CHECKING:
     from ez_common import Json, JsonArray, JsonObject
 
+from .pack_index import pack_command
 from .presets import (
     CLIP_4B,
     KLEIN_DISTILLED,
@@ -466,6 +467,9 @@ def command_for_filename(name: str) -> str:
     blob = name.lower().replace(".", "-")
     if name in _DEFAULT_FILES:
         return CMD_DOWNLOAD_MODELS
+    locked = pack_command(name)
+    if locked:
+        return locked
     if "iclora" in blob or "ic-lora" in blob:
         return CMD_LTX_ICLORA
     if "fun" in blob and "inp" in blob:

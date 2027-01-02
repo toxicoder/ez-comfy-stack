@@ -859,6 +859,13 @@ embeddings
 upscale_models
 audio_encoders
 llm
+latent_upscale_models
+background_removal
+geometry_estimation
+frame_interpolation
+optical_flow
+model_patches
+ultratex
 onnx
 tts
 whisper

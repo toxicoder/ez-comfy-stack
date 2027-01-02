@@ -1268,3 +1268,27 @@ exit 0
   run film_master_name tide-table --act 2
   [ "${output}" = "ez_tidetable_act2_90s.mp4" ]
 }
+
+@test "common: lab_comfy_layout_subdirs covers the container link_all_models set" {
+  local docker_common="${REPO_ROOT}/docker/install-comfy/common.sh"
+  local layout link pack_sub sub
+  run lab_comfy_layout_subdirs
+  [ "${status}" -eq 0 ]
+  layout="${output}"
+  # The container list lives in the install script, so read its for-loop as
+  # text: keeps this hermetic (no COMFY_HOME, no symlink side effects).
+  link="$(sed -n -e '/^link_all_models()/,/^}/p' "${docker_common}" |
+    sed -n -e '/for sub in /,/; do/p' |
+    sed -e 's/.*for sub in //' -e 's/; do.*//' -e 's/\\//g' |
+    tr -s '[:space:]' '\n')"
+  [ -n "${link}" ]
+  while IFS= read -r sub; do
+    grep -Fxq -- "${sub}" <<<"${layout}"
+  done <<<"${link}"
+  # Every subfolder the locked model packs write into must be in both lists.
+  for pack_sub in latent_upscale_models background_removal geometry_estimation \
+    frame_interpolation optical_flow model_patches ultratex; do
+    grep -Fxq -- "${pack_sub}" <<<"${layout}"
+    grep -Fxq -- "${pack_sub}" <<<"${link}"
+  done
+}

@@ -1181,6 +1181,81 @@ _ACTIONS: tuple[ActionSpec, ...] = (
         keywords=("seedvr", "upscale", "restore"),
     ),
     _verb(
+        "models.download_pack_list",
+        "List the locked model packs",
+        Group.MODELS,
+        "Print every pack in config/model-packs.json with its license class and size. "
+        "Reads the lock only; pulls nothing.",
+        "download-pack",
+        ("list",),
+        keywords=("pack", "locked", "catalog", "opt-in"),
+    ),
+    _verb(
+        "models.download_pack_status",
+        "Check one locked model pack",
+        Group.MODELS,
+        "Report whether every file the lock names for one pack is already on disk.",
+        "download-pack",
+        ("status",),
+        params=(
+            _text(
+                "pack",
+                "Pack id",
+                "--pack",
+                help_text="pack id from config/model-packs.json.",
+            ),
+            _flag("as_json", "JSON", "--json", help_text=_JSON_HELP),
+        ),
+        keywords=("pack", "ready", "locked"),
+    ),
+    _verb(
+        "models.download_pack_run",
+        "Fetch one locked model pack",
+        Group.MODELS,
+        "Fetch one pack at its pinned revision, dependencies first, each blob checked "
+        "against its sha256. capped packs need --accept-license; deferred is refused.",
+        "download-pack",
+        ("run",),
+        params=(
+            _text(
+                "pack",
+                "Pack id",
+                "--pack",
+                help_text="pack id from config/model-packs.json.",
+            ),
+            _flag(
+                "accept_license",
+                "Accept the capped license",
+                "--accept-license",
+                help_text="required for a capped pack such as ltx-layout.",
+            ),
+        ),
+        tier=RiskTier.HEAVY,
+        confirm=ConfirmKind.YES,
+        keywords=("pack", "locked", "revision", "sha256", "opt-in"),
+    ),
+    _verb(
+        "models.download_pack_cleanup",
+        "Remove one locked model pack",
+        Group.MODELS,
+        "Delete one pack's symlinks and blobs from MODELS_DIR. Never touches the "
+        "default download-models keep-set.",
+        "download-pack",
+        ("cleanup",),
+        params=(
+            _text(
+                "pack",
+                "Pack id",
+                "--pack",
+                help_text="pack id from config/model-packs.json.",
+            ),
+            _flag("as_json", "JSON", "--json", help_text=_JSON_HELP),
+        ),
+        tier=RiskTier.HEAVY,
+        confirm=ConfirmKind.YES,
+        keywords=("pack", "cleanup", "remove", "locked"),
+    ),
+    _verb(
         "models.download_3d",
         "Download the 3D packs",
         Group.MODELS,

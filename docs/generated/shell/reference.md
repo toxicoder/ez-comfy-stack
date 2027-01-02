@@ -381,6 +381,18 @@ Arguments:
 Returns:
   download-restore status
 
+### Command: download-pack
+
+Opt-in locked model pack fetch. Never part of download-models.
+Globals:
+  REPO_ROOT, MODELS_DIR, DOWNLOAD_LIMIT
+Arguments:
+  $@  download-pack subcommand, --pack, --accept-license, --json
+Outputs:
+  Pack status, then the fetch under the download-limit wrap when set
+Returns:
+  0 on success; non-zero on a gate refusal or a digest mismatch
+
 ### Command: download-3d
 
 Opt-in 3D packs (TRELLIS.2 native, DA3-BASE, BiRefNet matte).
@@ -1659,6 +1671,33 @@ Exit codes:
   0 success; 1 usage/tier/CLI errors.
 
 ### Command: download-music
+
+<!-- source: scripts/utilities/download-pack.sh -->
+## download-pack
+
+Fetch one locked model pack from config/model-packs.json. Every pack is
+opt-in and default: false; the default download-models pack is unchanged.
+Routes each file by the lock's `dest`, never by guessing from the filename.
+
+```bash
+Usage:
+  bazelisk run //scripts:run-utility -- download-pack list
+  bazelisk run //scripts:run-utility -- download-pack status --pack rife [--json]
+  bazelisk run //scripts:run-utility -- download-pack run --pack rife
+  bazelisk run //scripts:run-utility -- download-pack cleanup --pack rife
+
+```
+
+Environment:
+  MODELS_DIR, HF_TOKEN, LAB_MOCK_HF_DOWNLOAD
+
+!!! warning
+
+    Safety:
+      `capped` packs need --accept-license <id>; `deferred` packs are refused.
+      There is no --all: the open set alone is about 426 GB.
+
+### Command: download-pack
 
 <!-- source: scripts/utilities/download-podcast.sh -->
 ## download-podcast

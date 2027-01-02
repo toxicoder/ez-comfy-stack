@@ -158,6 +158,7 @@ def test_download_scripts_are_present() -> None:
         "download-3d.sh",
         "download-longcat.sh",
         "download-dreamx.sh",
+        "download-pack.sh",
         "download-restore.sh",
         "download-llm.sh",
     ):
