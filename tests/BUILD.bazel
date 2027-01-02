@@ -256,6 +256,7 @@ filegroup(
         "python/test_ltx_spatial_runtime.py",
         "python/test_ltx_timing.py",
         "python/test_mcp_runtime.py",
+        "python/test_ez_model_packs.py",
         "python/test_model_manifest.py",
         "python/test_model_packs.py",
         "python/test_music_fs.py",

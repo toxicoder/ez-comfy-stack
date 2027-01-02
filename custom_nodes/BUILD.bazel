@@ -298,6 +298,7 @@ filegroup(
         "ez_quality/js/ez_quality.js",
         "ez_quality/js/ez_quality_presets.js",
         "ez_quality/nodes.py",
+        "ez_quality/pack_index.py",
         "ez_quality/presets.py",
         "ez_quality/routes.py",
         "ez_raster/__init__.py",
