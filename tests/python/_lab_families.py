@@ -45,13 +45,23 @@ FAMILIES: tuple[str, ...] = (
 FAMILY_NONE = "none"
 
 # Loader node types that carry a weight filename in their widgets. Comfy core
-# loaders plus the vision-encoder loader the TRELLIS chain uses.
+# loaders, the vision-encoder loader the TRELLIS chain uses, and the core
+# auxiliary loaders the creator-suite packs land on (latent upscale, matting,
+# depth, frame interpolation, optical flow, conditioning, audio encoding).
 LOADER_TYPES: tuple[str, ...] = (
     "UNETLoader",
     "CLIPLoader",
     "VAELoader",
     "CheckpointLoaderSimple",
     "CLIPVisionLoader",
+    "LoraLoaderModelOnly",
+    "LatentUpscaleModelLoader",
+    "LoadBackgroundRemovalModel",
+    "LoadDA3Model",
+    "FrameInterpolationModelLoader",
+    "OpticalFlowLoader",
+    "ConditioningLoader",
+    "AudioEncoderLoader",
 )
 
 # Filename needles per stack, most specific first so a shared substring cannot
@@ -69,7 +79,9 @@ _STACK_NEEDLES: tuple[tuple[str, tuple[str, ...]], ...] = (
     (FAMILY_WAN, ("wan2.2", "wan2.1", "wan_2.1", "wan22", "vace", "umt5_xxl")),
     (FAMILY_LTX, ("ltx-2.5", "ltx_2.5", "ltxv", "gemma4-12b-with-proj-ltx")),
     (FAMILY_TRELLIS, ("trellis_2", "trellis-2", "dino_v3")),
-    (FAMILY_AUDIO, ("ace_step", "ace-step", "kokoro")),
+    # ACE-Step 1.5: the turbo AIO, the `acestep_` drop naming, and the XL
+    # text encoder the lock fetches as qwen_4b_ace15.
+    (FAMILY_AUDIO, ("ace_step", "ace-step", "acestep", "ace15", "kokoro")),
 )
 
 # Weights more than one stack legitimately loads. They name no stack on their

@@ -114,6 +114,10 @@ def test_weight_files_takes_the_basename() -> None:
         ("trellis_2_int8_convrot.safetensors", FAMILY_TRELLIS),
         ("dino_v3_vit_l.safetensors", FAMILY_TRELLIS),
         ("ace_step_1.5_turbo_aio.safetensors", FAMILY_AUDIO),
+        # The ACE-Step 1.5 XL encoder the pack lock fetches, and the `acestep_`
+        # drop naming the brief calls out.
+        ("qwen_4b_ace15.safetensors", FAMILY_AUDIO),
+        ("acestep_v1.5.safetensors", FAMILY_AUDIO),
     ],
 )
 def test_stack_of_pin_names_the_stack(name: str, stack: str) -> None:
