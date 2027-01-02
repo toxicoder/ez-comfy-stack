@@ -383,6 +383,9 @@ Commands:
                     Queue one shipped album then zip (compose must already be up)
   download-restore [--tier seedvr2-3b]
                     Opt-in SeedVR2-3B Apache restore pack (post-concat; not download-models)
+  download-pack list|status|run|cleanup --pack ID [--accept-license ID] [--json]
+                    Opt-in locked model pack from config/model-packs.json. Dependencies
+                    first. capped needs --accept-license; deferred is refused. No --all.
   download-3d [--tier trellis2|da3-base|birefnet|all]
                     Opt-in Comfy-Org TRELLIS.2 INT8 (MIT, no nvdiffrast) + DA3-BASE (Apache)
                     + BiRefNet matte (MIT, the EZCutout input-prep weights)
@@ -1511,6 +1514,61 @@ cmd_download_restore() {
   bash "${REPO_ROOT}/scripts/utilities/download-restore.sh" "$@"
 }
 
+# @command download-pack
+#######################################
+# Opt-in locked model pack fetch. Never part of download-models.
+# Globals:
+#   REPO_ROOT, MODELS_DIR, DOWNLOAD_LIMIT
+# Arguments:
+#   $@  download-pack subcommand, --pack, --accept-license, --json
+# Outputs:
+#   Pack status, then the fetch under the download-limit wrap when set
+# Returns:
+#   0 on success; non-zero on a gate refusal or a digest mismatch
+#######################################
+cmd_download_pack() {
+  local limit="${DOWNLOAD_LIMIT:-auto}"
+  local verb=""
+  local arg
+  for arg in "$@"; do
+    case "${arg}" in
+      list | status | run | cleanup)
+        verb="${arg}"
+        break
+        ;;
+    esac
+  done
+  case "${limit}" in
+    auto | off | 0) ;;
+    *)
+      if [[ ! ${limit} =~ ^[0-9]+$ || ${limit} -le 0 ]]; then
+        err "Invalid DOWNLOAD_LIMIT '${limit}' (use auto, off, or a positive integer Mbps)"
+        return 1
+      fi
+      ;;
+  esac
+  local -a inner=("${REPO_ROOT}/scripts/utilities/download-pack.sh")
+  for arg in "$@"; do
+    inner+=("${arg}")
+  done
+  local rc=0
+  if [[ ${verb} == "run" && ${limit} != "off" && ${limit} != "0" ]]; then
+    local -a wrap=("${REPO_ROOT}/scripts/utilities/download-limit.sh" wrap --limit "${limit}" --)
+    wrap+=("${inner[@]}")
+    bash "${wrap[@]}" || rc=$?
+  else
+    if [[ ${limit} == "off" || ${limit} == "0" ]]; then
+      warn "DOWNLOAD_LIMIT=off - saturating the link may lock remote SSH"
+    fi
+    MODELS_DIR="${MODELS_DIR}" bash "${inner[@]}" || rc=$?
+  fi
+  if [[ ${rc} -ne 0 ]]; then
+    err "download-pack: subcommand did not complete under ${MODELS_DIR}"
+    return 1
+  fi
+  return 0
+}
+
 # @command download-3d
 #######################################
 # Opt-in 3D packs (TRELLIS.2 native, DA3-BASE, BiRefNet matte).
@@ -2213,6 +2271,7 @@ main() {
     promote-workflow) cmd_promote_workflow "$@" ;;
     album-render) cmd_album_render "$@" ;;
     download-restore) cmd_download_restore "$@" ;;
+    download-pack) cmd_download_pack "$@" ;;
     download-3d) cmd_download_3d "$@" ;;
     download-llm) cmd_download_llm "$@" ;;
     occupancy) cmd_occupancy "$@" ;;

@@ -56,6 +56,7 @@ FROZEN_MANAGE_VERBS=(
   promote-workflow
   album-render
   download-restore
+  download-pack
   download-3d
   blender
   export-guides
@@ -155,6 +156,7 @@ FROZEN_MANAGE_VERBS=(
   [[ "${output}" == *"film-proxies"* ]]
   [[ "${output}" == *"take-promote"* ]]
   [[ "${output}" == *"download-restore"* ]]
+  [[ "${output}" == *"download-pack"* ]]
   [[ "${output}" == *"download-3d"* ]]
   [[ "${output}" == *"blender"* ]]
   [[ "${output}" == *"film-accept"* ]]
@@ -490,6 +492,40 @@ FROZEN_MANAGE_VERBS=(
   export LAB_CONFIRM_TOKEN=DELETE
   run cmd_cleanup
   [ "${status}" -eq 0 ]
+}
+
+@test "download-pack proxies every subcommand and wraps only run" {
+  export LAB_MOCK_HF_DOWNLOAD=1
+  export DOWNLOAD_LIMIT=off
+  run cmd_download_pack --help
+  [ "${status}" -eq 0 ]
+  [[ "${output}" == *"download-pack run --pack"* ]]
+  [[ "${output}" == *"config/model-packs.json"* ]]
+  run cmd_download_pack list
+  [ "${status}" -eq 0 ]
+  [[ "${output}" == *"rife"* ]]
+  # A read-only subcommand must not pay for the bandwidth wrap.
+  export DOWNLOAD_LIMIT=50
+  run cmd_download_pack status --pack rife
+  [ "${status}" -eq 0 ]
+  [[ "${output}" == *"rife"* ]]
+  run cmd_download_pack run --pack rife
+  [ "${status}" -eq 0 ]
+  [[ -e "${MODELS_DIR}/comfy/frame_interpolation/rife_v4.26.safetensors" ]]
+  tgt="$(readlink "${MODELS_DIR}/comfy/frame_interpolation/rife_v4.26.safetensors" || true)"
+  [[ -n ${tgt} && ${tgt} != /* ]]
+  # A deferred pack is refused before any download starts.
+  run cmd_download_pack run --pack stable-audio-3
+  [ "${status}" -ne 0 ]
+  # A capped pack needs an explicit accept.
+  run cmd_download_pack run --pack ltx-layout
+  [ "${status}" -ne 0 ]
+  [[ "${output}" == *"accept-license"* || "${output}" == *"capped"* ]]
+  # An invalid DOWNLOAD_LIMIT is rejected with a clear message.
+  export DOWNLOAD_LIMIT=banana
+  run cmd_download_pack list
+  [ "${status}" -ne 0 ]
+  [[ "${output}" == *"Invalid DOWNLOAD_LIMIT"* ]]
 }
 
 @test "download-models heals unwritable comfy layout and links lab weights" {

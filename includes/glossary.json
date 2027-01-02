@@ -576,6 +576,15 @@
     "see_also": ["headroom", "manage-sh", "dgx-spark"]
   },
   {
+    "id": "download-pack",
+    "title": "download-pack",
+    "aliases": ["model pack", "model-packs.json"],
+    "category": "Downloads",
+    "short": "Opt-in locked packs from config/model-packs.json. Every pack is default: false.",
+    "long": "`download-pack --pack ID` fetches one pack at the revision pinned in config/model-packs.json, dependencies first, and checks every blob against the sha256 resolved from the Hugging Face blobs API. Files route by the lock's `dest`, never guessed from the filename, and link into ${MODELS_DIR}/comfy/<dest>. `capped` packs need `--accept-license ID`; `deferred` packs are refused. There is no --all: the open set alone is about 426 GB. The default download-models pack is unchanged.",
+    "see_also": ["download-models", "download-tier", "reap-models", "cache-hit"]
+  },
+  {
     "id": "download-limit",
     "title": "download-limit",
     "aliases": ["download-limit", "download limit"],

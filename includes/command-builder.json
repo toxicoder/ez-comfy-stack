@@ -564,6 +564,54 @@
       ]
     },
     {
+      "id": "download-pack",
+      "title": "download-pack --pack ID",
+      "description": "Pass --pack ID with the pack id from config/model-packs.json for every subcommand but list. Every pack is default: false. Dependencies fetch first and each blob is checked against its sha256. capped packs need --accept-license; deferred packs are refused. There is no --all: the open set alone is about 426 GB.",
+      "argv": [
+        "bazelisk",
+        "run",
+        "//:manage",
+        "--",
+        "download-pack"
+      ],
+      "flags": [
+        {
+          "name": "subcommand",
+          "kind": "choice",
+          "required": true,
+          "default": "status",
+          "choices": [
+            {
+              "value": "list",
+              "label": "list - print every locked pack"
+            },
+            {
+              "value": "status",
+              "label": "status - is one pack already on disk"
+            },
+            {
+              "value": "run",
+              "label": "run - fetch one pack at its pinned revision"
+            },
+            {
+              "value": "cleanup",
+              "label": "cleanup - remove one pack's links and blobs"
+            }
+          ]
+        },
+        {
+          "name": "accept-license",
+          "kind": "bool",
+          "help": "accept a capped pack's license, for example ltx-layout"
+        },
+        {
+          "name": "json",
+          "kind": "bool",
+          "help": "emit JSON"
+        }
+      ]
+    },
+    {
       "id": "download-llm",
       "title": "download-llm --tier",
       "description": "Default enhance is the Qwen3-4B prompt-enhance GGUF (already in download-models). qwen36-35b-a3b is the opt-in ~23 GB occupancy llm-desk pack. describe is the opt-in Qwen2.5-VL caption GGUF. Missing 35B or describe is not a doctor failure.",
