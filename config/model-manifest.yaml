@@ -273,21 +273,6 @@ packs:
     files:
       - qwen_image_2.1_vae_bf16.safetensors
     cmd: download-image --tier qwen-image-vae
-  wan-fun-inp:
-    default: false
-    min_gb: 40
-    tier_dir: alibaba-pai__Wan2.2-Fun-A14B-InP_fun-inp
-    files:
-      - diffusion_pytorch_model.safetensors
-    cmd: download-wan --tier fun-inp
-  seedvr2-3b:
-    default: false
-    min_gb: 15
-    tier_dir: ByteDance-Seed__SeedVR2-3B_seedvr2-3b
-    files:
-      - seedvr2_ema_3b.pth
-      - ema_vae.pth
-    cmd: download-restore --tier seedvr2-3b
   wan-ti2v-5b:
     default: true
     min_gb: 12
@@ -368,13 +353,6 @@ packs:
       - trellis_2_texture_vae_bf16.safetensors
       - dino_v3_vit_l.safetensors
     cmd: download-3d --tier trellis2
-  da3-base:
-    default: false
-    min_gb: 1
-    tier_dir: depth-anything__DA3-BASE_da3-base
-    files:
-      - model.safetensors
-    cmd: download-3d --tier da3-base
   birefnet:
     default: false
     min_gb: 2
@@ -392,13 +370,6 @@ packs:
     files:
       - diffusion_pytorch_model.safetensors
     cmd: download-wan --tier vace
-  wan-s2v:
-    default: false
-    min_gb: 20
-    tier_dir: Wan-AI__Wan2.2-S2V-14B_s2v
-    files:
-      - diffusion_pytorch_model.safetensors
-    cmd: download-wan --tier s2v
   longcat-video:
     default: false
     min_gb: 20
@@ -413,16 +384,6 @@ packs:
     files:
       - cross_attn_weights.safetensors
     cmd: download-dreamx --tier creator
-  triposplat:
-    default: false
-    min_gb: 8
-    tier_dir: triposplat_optin
-    files:
-      - triposplat.safetensors
-    shares:
-      - flux2-vae
-    cmd: download-splat --tier triposplat
-
 # download-pack rows: config/model-packs.json is the lock for these. Every row is
 # default: false, so no pack here joins the default download-models keep-set. Blobs
 # live under ${MODELS_DIR}/packs/<repo> and are linked into ${MODELS_DIR}/comfy/<dest>.

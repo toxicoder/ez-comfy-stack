@@ -244,6 +244,41 @@ def test_cli_keep_set() -> None:
     assert mm._cli(["--manifest", str(MANIFEST), "pack", "nope"]) == 1  # noqa: SLF001
 
 
+def test_no_manifest_id_is_declared_twice() -> None:
+    """A repeated top-level id is dead text, because the parser keeps the last row.
+
+    ``load_manifest`` assigns into a dict keyed by id, so a second row under an
+    id already seen silently replaces the first. Five ids were declared twice
+    when the download-pack rows were appended (``wan-fun-inp``, ``seedvr2-3b``,
+    ``da3-base``, ``wan-s2v`` and ``triposplat``): the surviving row was the pack
+    row, and the shadowed one still named a ``cmd``, a ``tier_dir`` and weight
+    files no command fetches any more. The parser stays lenient about shape, so
+    this test is what rejects the shadowing.
+    """
+    text = MANIFEST.read_text(encoding="utf-8")
+    section = ""
+    first: dict[str, str] = {}
+    dupes: list[str] = []
+    for raw in text.splitlines():
+        line = raw.split("#", 1)[0].rstrip()
+        if not line.strip():
+            continue
+        if line in {"refuse:", "research:", "packs:"}:
+            section = line[:-1]
+            continue
+        if section in {"research", "packs"} and line.startswith("  ") and not line.startswith("    "):
+            if line.strip().endswith(":"):
+                pack_id = line.strip()[:-1]
+                if pack_id in first:
+                    dupes.append(f"{pack_id} (in {first[pack_id]} and in {section})")
+                else:
+                    first[pack_id] = section
+    assert not dupes, f"{MANIFEST.name} declares these ids twice: {'; '.join(dupes)}"
+    assert len(first) == len(mm.load_manifest(MANIFEST)["packs"]) + len(
+        mm.load_manifest(MANIFEST)["research"]
+    )
+
+
 def test_load_manifest_skips_orphan_lines(tmp_path: Path) -> None:
     path = tmp_path / "man.yaml"
     path.write_text(
